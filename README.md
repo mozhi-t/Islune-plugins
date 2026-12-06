@@ -3,6 +3,8 @@
 五个官方插件位于 `plugins/official/`，每个目录包含自己的代码、清单、设置、数据结构和版本。
 `plugins/examples/focus-timer` 是可构建和安装的第三方插件示例。
 
+插件开发在 `dev` 分支进行。`main` 受保护，维护者准备好合并后通过 PR 提交。
+
 ## 开发
 
 使用 Node.js 24、仓库声明的 pnpm 版本，以及 [工具安装脚本](docs/plugin-development/install-tools.ps1)。

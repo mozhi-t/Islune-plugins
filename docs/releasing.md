@@ -11,3 +11,4 @@ pnpm release prepare 2026-12-30
 草稿标题为 **2026-12-30 · Islune 官方插件更新**。正文从第一项插件标题开始，三类条目和清单同时生成。每批上传 `.islune-plugin`、`manifest.json` 和 `manifest.json.sig`。
 
 维护者检查草稿中的版本、更新说明和附件后公开发布。发布日期为示例，可换成实际批次日期。
+正式发布工作流从 `main` 启动，`dev` 用于构建和验收。
