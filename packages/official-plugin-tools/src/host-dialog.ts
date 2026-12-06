@@ -1,4 +1,4 @@
-import { invoke } from './host-core';
+import { invoke } from '@islune/official-plugin-tools/host-core';
 
 type PickerOptions = {
   multiple?: boolean;

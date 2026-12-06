@@ -9,7 +9,7 @@ import tailwindcss from '@tailwindcss/postcss';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 /** Plain HTML pages keep working; src/ui.tsx opts into the bundled React entrypoint. */
-export async function buildPluginUI(directory, manifest) {
+export async function buildPluginUI(directory, manifest, { aliases = {} } = {}) {
   const entry = join(directory, 'src/ui.tsx');
   const exists = await stat(entry).then(
     () => true,
@@ -50,7 +50,7 @@ export async function buildPluginUI(directory, manifest) {
     target: 'es2022',
     jsx: 'automatic',
     // All official and third-party components share the plugin's React instance.
-    alias: { react: dependency('react'), 'react-dom': dependency('react-dom') },
+    alias: { ...aliases, react: dependency('react'), 'react-dom': dependency('react-dom') },
     minify: true,
     define: {
       'process.env.NODE_ENV': '"production"',

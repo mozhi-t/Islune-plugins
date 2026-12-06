@@ -7,6 +7,8 @@
 
 ## 开发
 
+`pnpm test` 运行发布工具和插件单元测试。安装 Chromium 测试浏览器后，`pnpm test:e2e` 运行插件界面回归测试。
+
 使用 Node.js 24、仓库声明的 pnpm 版本，以及 [工具安装脚本](docs/plugin-development/install-tools.ps1)。
 `packages/` 保存此仓库构建所需的 SDK、CLI、协议和共享组件快照。
 
