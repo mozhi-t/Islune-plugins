@@ -27,12 +27,17 @@ export function releaseTitle(date) {
 }
 
 export function releaseBody(entries) {
-  return entries.map(({ name, version, changes }) => {
-    const sections = [['新增', changes.added], ['修复', changes.fixed], ['其他', changes.other]];
-    return ['## '+name+' v'+version, ...sections.map(([label, lines]) =>
-      '### '+label+'\n'+(lines.length ? lines : ['无']).map((line) => '- '+line).join('\n'),
-    )].join('\n\n');
-  }).join('\n\n')+'\n';
+  const plugins = entries.map(({ name, version, changes }) => {
+    const sections = [
+      ['新增', changes.added],
+      ['修复', changes.fixed],
+      ['其他', changes.other],
+    ]
+      .filter(([, lines]) => lines?.length)
+      .map(([label, lines]) => [`### ${label}`, ...lines.map((line) => `- ${line}`)].join('\n'));
+    return [`## ${name} v${version}`, ...sections].join('\n\n');
+  });
+  return plugins.join('\n\n') + '\n';
 }
 
 async function build(batch) {
@@ -68,7 +73,7 @@ async function publishAssets() {
     if (!semver.validRange(change.hostVersionRange?.replaceAll(',', ' ')) || !change.hostVersionRange.trim()) throw new Error('Invalid host range: '+slug);
     const changes = {};
     for (const group of ['added','fixed','other']) {
-      const lines = change[group];
+      const lines = change[group] === undefined ? [] : change[group];
       if (!Array.isArray(lines) || lines.length > 100 || lines.some((line) => typeof line!=='string' || !line.trim() || line.length>1000 || /[\r\n]/.test(line)))
         throw new Error('Invalid changelog group '+group+' for '+slug);
       changes[group] = lines;
