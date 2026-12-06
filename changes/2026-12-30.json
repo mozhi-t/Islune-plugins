@@ -1,0 +1,44 @@
+{
+  "plugins": {
+    "notes": {
+      "hostVersionRange": ">=0.1.0, <1.0.0",
+      "added": [
+        "发布独立安装包"
+      ],
+      "fixed": [],
+      "other": []
+    },
+    "task-list": {
+      "hostVersionRange": ">=0.1.0, <1.0.0",
+      "added": [
+        "发布独立安装包"
+      ],
+      "fixed": [],
+      "other": []
+    },
+    "fragments": {
+      "hostVersionRange": ">=0.1.0, <1.0.0",
+      "added": [
+        "发布独立安装包"
+      ],
+      "fixed": [],
+      "other": []
+    },
+    "subscriptions": {
+      "hostVersionRange": ">=0.1.0, <1.0.0",
+      "added": [
+        "发布独立安装包"
+      ],
+      "fixed": [],
+      "other": []
+    },
+    "whiteboard": {
+      "hostVersionRange": ">=0.1.0, <1.0.0",
+      "added": [
+        "发布独立安装包"
+      ],
+      "fixed": [],
+      "other": []
+    }
+  }
+}

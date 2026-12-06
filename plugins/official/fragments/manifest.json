@@ -1,0 +1,114 @@
+{
+  "id": "official.fragments",
+  "name": "碎片笔记",
+  "version": "1.0.0",
+  "apiVersion": "1.x",
+  "dbNamespace": "fragments",
+  "author": "Islune",
+  "description": "随手记录碎片笔记，用多级标签连接想法。",
+  "permissions": [
+    "storage.own",
+    "resources.read",
+    "resources.write"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "fragments",
+        "path": "ui/index.html",
+        "icon": "lightbulb",
+        "name": "碎片笔记"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "nav-fragments",
+        "pageId": "fragments",
+        "icon": "lightbulb",
+        "name": "碎片笔记"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "quick-fragment",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "快速记录",
+        "entrypoint": "quick_fragment"
+      },
+      {
+        "id": "recent-fragments",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "最近笔记",
+        "entrypoint": "recent_fragments"
+      },
+      {
+        "id": "note-count",
+        "defaultSize": {
+          "w": 3,
+          "h": 2
+        },
+        "name": "笔记总数",
+        "entrypoint": "note_count"
+      },
+      {
+        "id": "random-fragment",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "灵感回顾",
+        "entrypoint": "random_fragment"
+      }
+    ],
+    "commands": [
+      {
+        "id": "fragments.capture",
+        "name": "记录笔记",
+        "entrypoint": "fragments_capture"
+      }
+    ],
+    "resources": [
+      {
+        "type": "items",
+        "table": "items",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "items",
+        "id": "resource-items"
+      },
+      {
+        "type": "tags",
+        "table": "tags",
+        "actions": [
+          "read"
+        ],
+        "name": "tags",
+        "id": "resource-tags"
+      }
+    ],
+    "search": [
+      {
+        "id": "search-records",
+        "name": "搜索碎片笔记",
+        "entrypoint": "search_records"
+      }
+    ]
+  },
+  "entrypoints": {
+    "wasm": "engine.wasm",
+    "ui": "ui/index.html",
+    "actions": [
+      "list_records",
+      "save_record",
+      "delete_record"
+    ]
+  }
+}

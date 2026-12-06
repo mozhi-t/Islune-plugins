@@ -1,0 +1,54 @@
+name: Official plugin release
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: Batch date in YYYY-MM-DD format
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: plugin-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: ./docs/plugin-development/install-tools.ps1
+      - name: Create signed release draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH_DATE: ${{ inputs.date }}
+          ISLUNE_PLUGIN_SIGNING_KEY: ${{ secrets.ISLUNE_PLUGIN_SIGNING_KEY }}
+        run: |
+          if ($env:BATCH_DATE -notmatch '^\d{4}-\d{2}-\d{2}$') { throw 'Invalid batch date' }
+          if (-not $env:ISLUNE_PLUGIN_SIGNING_KEY) { throw 'Missing release signing key' }
+          $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE = Join-Path $env:RUNNER_TEMP 'islune-plugin-release.pem'
+          Set-Content -LiteralPath $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE -Value $env:ISLUNE_PLUGIN_SIGNING_KEY
+          Remove-Item Env:ISLUNE_PLUGIN_SIGNING_KEY
+          try {
+            pnpm release prepare $env:BATCH_DATE
+            if ($LASTEXITCODE -ne 0) { throw 'Plugin release preparation failed' }
+            $release = Join-Path 'dist' "release-$env:BATCH_DATE"
+            $title = (Get-Content -LiteralPath (Join-Path $release 'release-title.txt') -Raw).Trim()
+            $attachments = @((Get-ChildItem -LiteralPath $release -Filter '*.islune-plugin').FullName)
+            $attachments += Join-Path $release 'manifest.json'
+            $attachments += Join-Path $release 'manifest.json.sig'
+            gh release create "plugins-$env:BATCH_DATE" @attachments --target $env:GITHUB_SHA --draft --title $title --notes-file (Join-Path $release 'release-notes.md')
+            if ($LASTEXITCODE -ne 0) { throw 'GitHub could not create the release draft' }
+          } finally {
+            Remove-Item -LiteralPath $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE
+          }

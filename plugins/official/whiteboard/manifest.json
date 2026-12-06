@@ -1,0 +1,89 @@
+{
+  "id": "official.whiteboard",
+  "name": "白板",
+  "version": "1.0.0",
+  "apiVersion": "1.x",
+  "dbNamespace": "whiteboard",
+  "author": "Islune",
+  "description": "星序官方白板插件",
+  "permissions": [
+    "storage.own",
+    "resources.read",
+    "resources.write"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "whiteboard",
+        "path": "ui/index.html",
+        "icon": "presentation",
+        "name": "白板"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "nav-whiteboard",
+        "pageId": "whiteboard",
+        "icon": "presentation",
+        "name": "白板"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "recent-boards",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "最近白板",
+        "entrypoint": "recent_boards"
+      },
+      {
+        "id": "favorite-boards",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "收藏白板",
+        "entrypoint": "favorite_boards"
+      },
+      {
+        "id": "board-preview",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "白板预览",
+        "entrypoint": "board_preview"
+      }
+    ],
+    "resources": [
+      {
+        "type": "boards",
+        "table": "boards",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "boards",
+        "id": "resource-boards"
+      }
+    ],
+    "search": [
+      {
+        "id": "search-records",
+        "name": "搜索白板",
+        "entrypoint": "search_records"
+      }
+    ]
+  },
+  "entrypoints": {
+    "wasm": "engine.wasm",
+    "ui": "ui/index.html",
+    "actions": [
+      "list_records",
+      "save_record",
+      "delete_record"
+    ]
+  }
+}

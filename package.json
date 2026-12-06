@@ -1,0 +1,22 @@
+{
+  "name": "islune-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "plugin": "pnpm --filter @workspace/plugin-cli start",
+    "build": "node scripts/release.mjs build",
+    "test": "node --test scripts/*.test.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.0.5",
+    "semver": "7.8.1"
+  }
+}

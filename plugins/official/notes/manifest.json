@@ -1,0 +1,120 @@
+{
+  "id": "official.notes",
+  "name": "笔记",
+  "version": "1.0.0",
+  "apiVersion": "1.x",
+  "dbNamespace": "notes",
+  "author": "Islune",
+  "description": "记录、整理和连接你的想法，支持富文本、标签与历史版本。",
+  "permissions": [
+    "storage.own",
+    "resources.read",
+    "resources.write"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "notes",
+        "path": "ui/index.html",
+        "icon": "book-open",
+        "name": "笔记"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "nav-notes",
+        "pageId": "notes",
+        "icon": "book-open",
+        "name": "笔记"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "recent-notes",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "最近笔记",
+        "entrypoint": "recent_notes"
+      },
+      {
+        "id": "favorite-notes",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "收藏笔记",
+        "entrypoint": "favorite_notes"
+      },
+      {
+        "id": "quick-note",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "快速笔记",
+        "entrypoint": "quick_note"
+      },
+      {
+        "id": "note-preview",
+        "defaultSize": {
+          "w": 4,
+          "h": 4
+        },
+        "name": "笔记预览",
+        "entrypoint": "note_preview"
+      }
+    ],
+    "commands": [
+      {
+        "id": "notes.new",
+        "name": "新建笔记",
+        "entrypoint": "notes_new"
+      },
+      {
+        "id": "notes.search",
+        "name": "搜索笔记",
+        "entrypoint": "notes_search"
+      }
+    ],
+    "resources": [
+      {
+        "type": "documents",
+        "table": "documents",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "documents",
+        "id": "resource-documents"
+      },
+      {
+        "type": "tags",
+        "table": "tags",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "tags",
+        "id": "resource-tags"
+      }
+    ],
+    "search": [
+      {
+        "id": "search-records",
+        "name": "搜索笔记",
+        "entrypoint": "search_records"
+      }
+    ]
+  },
+  "entrypoints": {
+    "wasm": "engine.wasm",
+    "ui": "ui/index.html",
+    "actions": [
+      "list_records",
+      "save_record",
+      "delete_record"
+    ]
+  }
+}

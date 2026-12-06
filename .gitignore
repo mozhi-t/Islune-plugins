@@ -1,0 +1,12 @@
+node_modules/
+.tools/
+.build/
+dist/
+.secrets/
+*.pem
+*.key
+*.wasm
+**/ui/plugin-ui.js
+**/ui/plugin-ui.css
+**/ui/assets/
+**/ui/excalidraw/

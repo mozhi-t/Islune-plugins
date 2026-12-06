@@ -1,0 +1,135 @@
+{
+  "id": "official.subscriptions",
+  "name": "订阅与开销",
+  "version": "1.0.0",
+  "apiVersion": "1.x",
+  "dbNamespace": "subs",
+  "author": "Islune",
+  "description": "看清每一笔订阅，管理扣费日期、付款记录与月度开销。",
+  "permissions": [
+    "storage.own",
+    "resources.read",
+    "resources.write",
+    "notifications.send"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "subscriptions",
+        "path": "ui/index.html",
+        "icon": "credit-card",
+        "name": "订阅与开销"
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "nav-subscriptions",
+        "pageId": "subscriptions",
+        "icon": "credit-card",
+        "name": "订阅与开销"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "monthly-cost",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "月均订阅成本",
+        "entrypoint": "monthly_cost"
+      },
+      {
+        "id": "upcoming-bills",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "即将扣费",
+        "entrypoint": "upcoming_bills"
+      },
+      {
+        "id": "expiring-services",
+        "defaultSize": {
+          "w": 4,
+          "h": 3
+        },
+        "name": "即将到期",
+        "entrypoint": "expiring_services"
+      },
+      {
+        "id": "subscription-count",
+        "defaultSize": {
+          "w": 3,
+          "h": 2
+        },
+        "name": "订阅数量",
+        "entrypoint": "subscription_count"
+      },
+      {
+        "id": "category-expenses",
+        "defaultSize": {
+          "w": 4,
+          "h": 4
+        },
+        "name": "分类开销",
+        "entrypoint": "category_expenses"
+      }
+    ],
+    "commands": [
+      {
+        "id": "subscriptions.new",
+        "name": "添加订阅",
+        "entrypoint": "subscriptions_new"
+      }
+    ],
+    "resources": [
+      {
+        "type": "services",
+        "table": "services",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "services",
+        "id": "resource-services"
+      },
+      {
+        "type": "payments",
+        "table": "payments",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "payments",
+        "id": "resource-payments"
+      },
+      {
+        "type": "categories",
+        "table": "categories",
+        "actions": [
+          "read",
+          "create"
+        ],
+        "name": "categories",
+        "id": "resource-categories"
+      }
+    ],
+    "search": [
+      {
+        "id": "search-records",
+        "name": "搜索订阅与开销",
+        "entrypoint": "search_records"
+      }
+    ]
+  },
+  "entrypoints": {
+    "wasm": "engine.wasm",
+    "ui": "ui/index.html",
+    "actions": [
+      "list_records",
+      "save_record",
+      "delete_record"
+    ]
+  }
+}

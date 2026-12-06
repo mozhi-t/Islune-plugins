@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "tables": [
+    {
+      "name": "services",
+      "columns": [
+        {
+          "name": "name",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "price_minor",
+          "type": "INTEGER",
+          "default": 0,
+          "notNull": true
+        },
+        {
+          "name": "currency",
+          "type": "TEXT",
+          "default": "CNY",
+          "notNull": true
+        },
+        {
+          "name": "billing_cycle",
+          "type": "TEXT",
+          "default": "month",
+          "notNull": true
+        },
+        {
+          "name": "billing_interval",
+          "type": "INTEGER",
+          "default": 1,
+          "notNull": true
+        },
+        {
+          "name": "start_date",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "next_billing_date",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "trial_end_date",
+          "type": "TEXT"
+        },
+        {
+          "name": "cancel_before_date",
+          "type": "TEXT"
+        },
+        {
+          "name": "auto_renew",
+          "type": "INTEGER",
+          "default": 1,
+          "notNull": true
+        },
+        {
+          "name": "payment_method",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "default": "active",
+          "notNull": true
+        },
+        {
+          "name": "reminder_policy",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        },
+        {
+          "name": "url",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "reminder_days",
+          "type": "INTEGER",
+          "default": 3,
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "payments",
+      "columns": [
+        {
+          "name": "service_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "amount_minor",
+          "type": "INTEGER",
+          "default": 0,
+          "notNull": true
+        },
+        {
+          "name": "currency",
+          "type": "TEXT",
+          "default": "CNY",
+          "notNull": true
+        },
+        {
+          "name": "paid_at",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "categories",
+      "columns": [
+        {
+          "name": "name",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "color",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "icon",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "reminders",
+      "columns": [
+        {
+          "name": "service_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "remind_at",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "default": "billing",
+          "notNull": true
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "default": "pending",
+          "notNull": true
+        }
+      ]
+    }
+  ]
+}

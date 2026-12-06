@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "tables": [
+    {
+      "name": "boards",
+      "columns": [
+        {
+          "name": "title",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "elements",
+          "type": "JSON",
+          "default": [],
+          "notNull": true
+        },
+        {
+          "name": "app_state",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        },
+        {
+          "name": "files",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        },
+        {
+          "name": "favorite",
+          "type": "INTEGER",
+          "default": 0,
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "revisions",
+      "columns": [
+        {
+          "name": "board_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "elements",
+          "type": "JSON",
+          "default": [],
+          "notNull": true
+        },
+        {
+          "name": "app_state",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        },
+        {
+          "name": "files",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        },
+        {
+          "name": "board_version",
+          "type": "INTEGER",
+          "default": 1,
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "resources",
+      "columns": [
+        {
+          "name": "board_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "element_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "plugin_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "resource_type",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "resource_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        }
+      ]
+    }
+  ]
+}

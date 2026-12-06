@@ -1,0 +1,13 @@
+# 批量发布
+
+维护者在有足够更新时选择批次日期。添加 `changes/YYYY-MM-DD.json`，只列出有更新的插件。
+每个条目填写 `hostVersionRange`、`added`、`fixed`、`other` 三类更新条目，并提升插件版本。首发批次示例见 `changes/2026-12-30.json`。
+
+```powershell
+pnpm release prepare 2026-12-30
+```
+
+设置 `ISLUNE_PLUGIN_SIGNING_KEY_FILE` 指向宿主认可的 Ed25519 私钥文件。GitHub Actions 使用受保护的 `plugin-release` 环境中的 `ISLUNE_PLUGIN_SIGNING_KEY` secret。
+草稿标题为 **2026-12-30 · Islune 官方插件更新**。正文从第一项插件标题开始，三类条目和清单同时生成。每批上传 `.islune-plugin`、`manifest.json` 和 `manifest.json.sig`。
+
+维护者检查草稿中的版本、更新说明和附件后公开发布。发布日期为示例，可换成实际批次日期。
