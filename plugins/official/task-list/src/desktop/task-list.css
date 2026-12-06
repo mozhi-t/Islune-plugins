@@ -4,7 +4,12 @@
   display: none;
 }
 .task-sidebar {
+  min-inline-size: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+}
+.task-sidebar > .task-sidebar-divider {
+  inline-size: auto;
 }
 
 .task-heading {

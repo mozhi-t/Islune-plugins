@@ -2,42 +2,32 @@
   "plugins": {
     "notes": {
       "hostVersionRange": ">=0.1.0, <1.0.0",
-      "added": [
-        "发布独立安装包"
-      ],
-      "fixed": [],
+      "added": ["发布独立安装包"],
+      "fixed": ["修复窗口缩放时笔记工作区边缘留白和侧栏高度不足的问题"],
       "other": []
     },
     "task-list": {
       "hostVersionRange": ">=0.1.0, <1.0.0",
-      "added": [
-        "发布独立安装包"
-      ],
-      "fixed": [],
+      "added": ["发布独立安装包"],
+      "fixed": ["修复任务工作区高度不足和分类侧栏出现横向滚动条的问题"],
       "other": []
     },
     "fragments": {
       "hostVersionRange": ">=0.1.0, <1.0.0",
-      "added": [
-        "发布独立安装包"
-      ],
-      "fixed": [],
+      "added": ["发布独立安装包"],
+      "fixed": ["修复碎片笔记在缩放窗口时出现多层滚动和内容区留白的问题"],
       "other": []
     },
     "subscriptions": {
       "hostVersionRange": ">=0.1.0, <1.0.0",
-      "added": [
-        "发布独立安装包"
-      ],
-      "fixed": [],
+      "added": ["发布独立安装包"],
+      "fixed": ["修复订阅列表在窄窗口中的内容边距和滚动区域"],
       "other": []
     },
     "whiteboard": {
       "hostVersionRange": ">=0.1.0, <1.0.0",
-      "added": [
-        "发布独立安装包"
-      ],
-      "fixed": [],
+      "added": ["发布独立安装包"],
+      "fixed": ["修复窗口缩放时画布高度与工作区不一致的问题"],
       "other": []
     }
   }

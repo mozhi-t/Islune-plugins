@@ -1,4 +1,28 @@
-html, body, #root { width: 100%; height: 100%; margin: 0; }
-body { background: var(--background); color: var(--foreground); }
-#root { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
-#root > :first-child { min-width: 0; }
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+#root > :first-child {
+  min-width: 0;
+}
+
+#root:has(> .official-page-content) {
+  overflow: hidden;
+}
+.official-page-content {
+  min-block-size: 0;
+  padding-inline: clamp(16px, 3.5vw, 40px);
+}

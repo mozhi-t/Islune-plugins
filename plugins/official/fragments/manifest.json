@@ -1,7 +1,7 @@
 {
   "id": "official.fragments",
   "name": "碎片笔记",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": "1.x",
   "dbNamespace": "fragments",
   "author": "Islune",

@@ -1,7 +1,7 @@
 {
   "id": "official.task-list",
   "name": "任务清单",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": "1.x",
   "dbNamespace": "task_list",
   "author": "Islune",

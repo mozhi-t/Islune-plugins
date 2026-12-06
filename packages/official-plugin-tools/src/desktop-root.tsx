@@ -113,7 +113,9 @@ function PluginSurface({
           <OfficialWidget widget={widgetDraft} />
         </div>
       ) : (
-        <Page />
+        <div className="content official-page-content">
+          <Page />
+        </div>
       )}
       <DialogHost />
       <ToastViewport aria-live="polite">

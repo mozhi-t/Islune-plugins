@@ -1,1 +1,17 @@
 @import '@islune/ui/recipes/pages-whiteboard-whiteboard.css';
+
+.official-page-content:has(> .whiteboard-editor) {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: 24px;
+}
+
+.official-page-content > .whiteboard-editor {
+  flex: 1;
+  min-block-size: 0;
+  block-size: auto;
+}
+
+.official-page-content .whiteboard-canvas {
+  min-block-size: 0;
+}
