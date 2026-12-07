@@ -732,25 +732,25 @@ test('large notes paint navigation before opening the editor and cancel a supers
   const firstBatch = await page.evaluate(async () => {
     document.querySelector<HTMLElement>('.notes-library-row')!.click();
     const started = performance.now();
-    let skeletons = 0;
+    let starPieces = 0;
     while (performance.now() - started < 5000) {
       await new Promise(requestAnimationFrame);
-      skeletons ||= document.querySelectorAll('.notes-body-skeleton > .skeleton').length;
+      starPieces ||= document.querySelectorAll('.notes-body-loading .islune-star path').length;
       const editor = document.querySelector('.notes-editor .tiptap');
       if (editor?.querySelector('[data-block-id="heading-0"]'))
         return {
           editable: editor.getAttribute('contenteditable'),
           includesLast: !!editor.querySelector('[data-block-id="heading-1499"]'),
-          skeletons,
+          starPieces,
         };
     }
     return null;
   });
-  expect(firstBatch).toEqual({ editable: 'false', includesLast: false, skeletons: 4 });
+  expect(firstBatch).toEqual({ editable: 'false', includesLast: false, starPieces: 4 });
   const last = body.locator('[data-block-id="heading-1499"]');
   await expect(last).toHaveCount(1);
   await expect(body).toHaveAttribute('contenteditable', 'true');
-  await expect(page.locator('.notes-body-skeleton')).toHaveCount(0);
+  await expect(page.locator('.notes-body-loading')).toHaveCount(0);
   await expect(body.locator(':scope > [data-block-id^="heading-"]')).toHaveCount(1500);
   await expect(body.locator(':scope > p:not(:last-child)')).toHaveCount(0);
   await expect(page.locator('.note-block-marker')).toHaveCount(0);

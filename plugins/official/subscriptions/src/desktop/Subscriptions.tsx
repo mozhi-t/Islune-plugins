@@ -13,6 +13,7 @@ import {
   Field,
   Switch,
   Input,
+  PageLoading,
 } from '@islune/ui';
 import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
@@ -166,6 +167,9 @@ export default function Subscriptions() {
       monthlyCost(services)[currency] || 0,
     ]),
   );
+  if (!records.error && !payments.error && (records.isPending || payments.isPending)) {
+    return <PageLoading label="正在加载订阅与开销" />;
+  }
   return (
     <>
       <PageHeader

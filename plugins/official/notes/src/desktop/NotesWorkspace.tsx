@@ -18,6 +18,7 @@ import {
   Button,
   Empty,
   IconButton,
+  PageLoading,
   ScrollShadow,
   useReducedUiMotion,
 } from '@islune/ui';
@@ -29,7 +30,6 @@ import { loadRecentNotes, recordRecentNote, type RecentNote } from '../../../../
 import { trashCountdown, trashRetentionDays } from '../../../../../packages/official-plugin-tools/src/desktop/services/trash-retention';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { NoteEditor } from './Notes';
-import { NoteBodySkeleton } from './NoteBodySkeleton';
 import { NoteBreadcrumb, type NoteBreadcrumbFolder } from './NoteBreadcrumb';
 import { NoteLibraryMenu } from './NoteLibraryMenu';
 import { NoteRowMotion } from './NoteRowMotion';
@@ -602,10 +602,7 @@ export default function NotesWorkspace() {
             <h1 className="editor-title notes-static-title">
               {selected ? text(selected, 'title') || '未命名笔记' : '笔记'}
             </h1>
-            <span className="sr-only" role="status">
-              正在加载正文…
-            </span>
-            <NoteBodySkeleton />
+            <PageLoading className="notes-body-loading" size={56} label="正在加载正文" />
           </section>
         ) : selected ? (
           <NoteEditor
@@ -737,15 +734,11 @@ export default function NotesWorkspace() {
                   );
                 })}
               </NoteRowMotion>
+            ) : records.isLoading ? (
+              <PageLoading size={64} label="正在读取笔记" />
             ) : (
               <Empty
-                title={
-                  records.isLoading
-                    ? '正在读取笔记…'
-                    : search.trim()
-                      ? '未找到匹配的笔记'
-                      : '暂无笔记'
-                }
+                title={search.trim() ? '未找到匹配的笔记' : '暂无笔记'}
               />
             )}
           </section>

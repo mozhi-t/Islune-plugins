@@ -20,6 +20,7 @@ import {
   FloatingMenu,
   FloatingMenuItem,
   FloatingMenuSeparator,
+  PageLoading,
   confirmDialog,
 } from '@islune/ui';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
@@ -322,9 +323,7 @@ export default function Fragments() {
           )}
           <QueryError error={feed.error} retry={feed.refetch} />
           {feed.isPending && (
-            <div className="fragment-loading" role="status">
-              正在读取笔记…
-            </div>
+            <PageLoading className="fragment-loading" size={64} label="正在读取碎片笔记" />
           )}
           <div className="fragment-card-list">
             {rows.map((row) => (

@@ -19,11 +19,10 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   History,
   RotateCcw,
 } from 'lucide-react';
-import { Button, Empty, Switch, Input, Typography } from '@islune/ui';
+import { Button, Empty, Switch, Input, PageLoading, Typography } from '@islune/ui';
 import { db } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import AttachmentImage from './AttachmentImage';
 import { NoteBlocks, noteNodeTypes } from './NoteBlocks';
@@ -365,9 +364,11 @@ export function NoteHistory({
             }
           />
         ) : query.isPending || completing || (newest && comparison.isPending) ? (
-          <div className="notes-history-loading" role="status">
-            <Clock3 size={22} />
-            {completing ? '正在补全这个时段的更改记录…' : '正在读取历史内容…'}
+          <div className="notes-history-loading">
+            <PageLoading
+              size={56}
+              label={completing ? '正在补全这个时段的更改记录' : '正在读取历史内容'}
+            />
           </div>
         ) : !events.length ? (
           <Empty

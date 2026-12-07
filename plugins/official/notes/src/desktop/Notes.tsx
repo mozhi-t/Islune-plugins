@@ -15,7 +15,6 @@ import { NoteMenus } from './NoteMenus';
 import { NoteHistory } from './NoteHistory';
 import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { noteTypography } from './note-typography';
-import { NoteBodySkeleton } from './NoteBodySkeleton';
 import { NoteTrashMenuItems } from './NoteTrashMenuItems';
 import { changeNoteTrash, type NoteTrashOperation } from './note-trash';
 import { AnimatePresence } from 'motion/react';
@@ -54,6 +53,7 @@ import {
   Input,
   FloatingMenu,
   FloatingMenuItem,
+  PageLoading,
   Typography,
   useReducedUiMotion,
 } from '@islune/ui';
@@ -851,7 +851,9 @@ export const NoteEditor = memo(function NoteEditor({
               }
             }}
           >
-            {waitingForFirstBatch && <NoteBodySkeleton />}
+            {waitingForFirstBatch && (
+              <PageLoading className="notes-body-loading" size={56} label="正在加载正文" />
+            )}
             <NoteImageEditing.Provider value={imageEditing}>
               <EditorContent editor={editor} hidden={waitingForFirstBatch} />
             </NoteImageEditing.Provider>
