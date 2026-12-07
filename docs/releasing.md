@@ -1,29 +1,29 @@
-# 批量发布
+# 官方插件打包与发布
 
-维护者在有足够更新时选择批次日期。添加 `changes/YYYY-MM-DD.json`，只列出有更新的插件。
-每个条目填写 `hostVersionRange`，并在 `added`、`fixed`、`other` 中填写至少一条更新。空分类可以省略。发布前由维护者提升本批插件版本。首发批次示例见 `changes/2026-12-30.json`。
+## 打包
+
+发布前提升本批插件版本，把要打包的插件和主程序兼容范围写入一份单独的 JSON 文件。文件可保存在任意本地位置，打包命令读取传入的文件路径。可以填写 `added`、`fixed`、`other` 数组，供应用内的插件更新界面显示。
+
+```json
+{
+  "plugins": {
+    "notes": {
+      "hostVersionRange": ">=0.1.0, <1.0.0"
+    }
+  }
+}
+```
+
+设置 `ISLUNE_PLUGIN_SIGNING_KEY_FILE` 指向宿主认可的 Ed25519 私钥文件，传入实际的批次日期和 JSON 文件路径。
 
 ```powershell
-pnpm release prepare 2026-12-30
+pnpm release prepare YYYY-MM-DD path/to/package-input.json
 ```
 
-设置 `ISLUNE_PLUGIN_SIGNING_KEY_FILE` 指向宿主认可的 Ed25519 私钥文件。GitHub Actions 使用受保护的 `plugin-release` 环境中的 `ISLUNE_PLUGIN_SIGNING_KEY` secret。
-草稿标题为 **2026-12-30 · Islune 官方插件更新**。正文从第一项插件标题开始，三类条目和清单同时生成。每批上传 `.islune-plugin`、`manifest.json` 和 `manifest.json.sig`。
+打包产物保存在 `dist/release-YYYY-MM-DD/`，包括插件包、`manifest.json` 和 `manifest.json.sig`。也可以从 `main` 手动运行 GitHub Actions 的签名打包工作流，输入日期和同一份 JSON，再下载构建产物。
 
-每个参与本批更新的插件使用一组标题，正文只显示有条目的分类。
+## 发布与归档
 
-```markdown
-## <插件名称> v<版本>
+维护者根据上一版以来的 Git 提交和 PR 撰写发布说明，手动创建 GitHub Release。使用签名清单中的 `releaseTag` 作为标签，上传清单列出的插件包、清单及签名，也可以按需上传截图等页面附件。
 
-### 新增
-- <新增能力及其用途>
-
-### 修复
-- <已修复的问题及其触发场景>
-
-### 其他
-- <兼容性、权限或其他变更>
-```
-
-维护者检查草稿中的版本、更新说明和附件后公开发布。发布日期为示例，可换成实际批次日期。
-正式发布工作流从 `main` 启动，`dev` 用于构建和验收。
+`releases/` 是发布页面的归档。每次发布可以创建一个目录，存放标题、正文、截图和实际上传的附件副本。文件命名按每次发布的需要决定。

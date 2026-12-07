@@ -1,4 +1,4 @@
-name: Official plugin release
+name: Build signed official plugin packages
 on:
   workflow_dispatch:
     inputs:
@@ -6,17 +6,19 @@ on:
         description: Batch date in YYYY-MM-DD format
         required: true
         type: string
+      packaging_input:
+        description: JSON packaging input for the selected plugins
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  draft:
+  package:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     environment: plugin-release
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -27,28 +29,31 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: ./docs/plugin-development/install-tools.ps1
-      - name: Create signed release draft
+      - name: Build signed packages
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
           BATCH_DATE: ${{ inputs.date }}
+          PACKAGING_INPUT: ${{ inputs.packaging_input }}
           ISLUNE_PLUGIN_SIGNING_KEY: ${{ secrets.ISLUNE_PLUGIN_SIGNING_KEY }}
         run: |
           if ($env:BATCH_DATE -notmatch '^\d{4}-\d{2}-\d{2}$') { throw 'Invalid batch date' }
           if (-not $env:ISLUNE_PLUGIN_SIGNING_KEY) { throw 'Missing release signing key' }
           $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE = Join-Path $env:RUNNER_TEMP 'islune-plugin-release.pem'
-          Set-Content -LiteralPath $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE -Value $env:ISLUNE_PLUGIN_SIGNING_KEY
-          Remove-Item Env:ISLUNE_PLUGIN_SIGNING_KEY
+          $inputPath = Join-Path $env:RUNNER_TEMP 'islune-plugin-package-input.json'
           try {
-            pnpm release prepare $env:BATCH_DATE
+            Set-Content -LiteralPath $inputPath -Value $env:PACKAGING_INPUT -NoNewline -Encoding utf8
+            Set-Content -LiteralPath $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE -Value $env:ISLUNE_PLUGIN_SIGNING_KEY
+            Remove-Item Env:ISLUNE_PLUGIN_SIGNING_KEY
+            pnpm release prepare $env:BATCH_DATE $inputPath
             if ($LASTEXITCODE -ne 0) { throw 'Plugin release preparation failed' }
-            $release = Join-Path 'dist' "release-$env:BATCH_DATE"
-            $title = (Get-Content -LiteralPath (Join-Path $release 'release-title.txt') -Raw).Trim()
-            $attachments = @((Get-ChildItem -LiteralPath $release -Filter '*.islune-plugin').FullName)
-            $attachments += Join-Path $release 'manifest.json'
-            $attachments += Join-Path $release 'manifest.json.sig'
-            gh release create "plugins-$env:BATCH_DATE" @attachments --target $env:GITHUB_SHA --draft --title $title --notes-file (Join-Path $release 'release-notes.md')
-            if ($LASTEXITCODE -ne 0) { throw 'GitHub could not create the release draft' }
           } finally {
-            Remove-Item -LiteralPath $env:ISLUNE_PLUGIN_SIGNING_KEY_FILE
+            foreach ($temporaryFile in @($env:ISLUNE_PLUGIN_SIGNING_KEY_FILE, $inputPath)) {
+              if (Test-Path -LiteralPath $temporaryFile) { Remove-Item -LiteralPath $temporaryFile }
+            }
           }
+      - name: Upload signed packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: official-plugins-${{ inputs.date }}
+          path: dist/release-${{ inputs.date }}/
+          if-no-files-found: error
