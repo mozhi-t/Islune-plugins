@@ -139,12 +139,18 @@ export function renderDesktopPlugin(
   Page: ComponentType,
   Settings: ComponentType<PluginSettingsSheetProps> = PluginSettingsPanel,
 ) {
-  createRoot(document.getElementById('root')!).render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[initial]}>
-        <PluginSurface Page={Page} Settings={Settings} />
-      </MemoryRouter>
-      <ToastProvider />
-    </QueryClientProvider>,
+  const hostFonts = Array.from(document.fonts).filter((font) =>
+    ['HarmonyOS Sans', 'HarmonyOS Sans SC'].includes(font.family.replace(/["']/g, '')),
   );
+  // An embedded page may be preloaded while hidden, so request the fonts before mounting.
+  void Promise.allSettled(hostFonts.map((font) => font.load())).then(() => {
+    createRoot(document.getElementById('root')!).render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[initial]}>
+          <PluginSurface Page={Page} Settings={Settings} />
+        </MemoryRouter>
+        <ToastProvider />
+      </QueryClientProvider>,
+    );
+  });
 }

@@ -60,6 +60,7 @@ export async function buildPluginUI(directory, manifest, { aliases = {} } = {}) 
       __ISLUNE_BUILD_PLUGIN_ID__: JSON.stringify(manifest.id),
     },
     metafile: true,
+    external: ['/islune-host/fonts/harmonyos-sans.css'],
     loader: { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' },
     assetNames: 'assets/[name]-[hash]',
     plugins: [
