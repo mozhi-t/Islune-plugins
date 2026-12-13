@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
+import { officialPluginKeyId, officialPluginPublicKey } from './official-plugin-key.mjs';
 
 export const catalogFile = 'official-plugins.json';
 export const pluginIds = ['notes', 'task-list', 'fragments', 'subscriptions', 'whiteboard'].map(
@@ -192,13 +193,9 @@ async function readSigningKey() {
     throw new Error('The plugin signing key could not be read.');
   }
   requireCondition(key.asymmetricKeyType === 'ed25519', 'Use an Ed25519 signing key.');
-  const expected = Buffer.from(
-    (await readFile(join(root, 'keys/official-release.pub'), 'utf8')).trim(),
-    'base64',
-  );
   const publicKey = createPublicKey(key);
   requireCondition(
-    publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).equals(expected),
+    publicKey.equals(officialPluginPublicKey),
     'The signing key must match the public key pinned by Islune.',
   );
   return { key, publicKey };
@@ -285,7 +282,7 @@ async function stage(date, directory, previousTag) {
           '--sign-key',
           keyPath,
           '--key-id',
-          'islune-official-1',
+          officialPluginKeyId,
         );
         bytes = await archiveBytes(target);
       } else {

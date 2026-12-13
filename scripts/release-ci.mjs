@@ -1,7 +1,8 @@
-import { createPublicKey, verify } from 'node:crypto';
+import { verify } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFile, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { officialPluginPublicKey } from './official-plugin-key.mjs';
 import {
   batchTag,
   catalogFile,
@@ -195,17 +196,8 @@ async function draft(tag, directory, notes) {
   );
   const manifestBytes = await readFile(join(directory, 'manifest.json'));
   const signature = (await readFile(join(directory, 'manifest.json.sig'), 'utf8')).trim();
-  const rawKey = Buffer.from(
-    (await readFile('keys/official-release.pub', 'utf8')).trim(),
-    'base64',
-  );
-  const publicKey = createPublicKey({
-    key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), rawKey]),
-    format: 'der',
-    type: 'spki',
-  });
   requireCondition(
-    verify(null, manifestBytes, publicKey, Buffer.from(signature, 'base64')),
+    verify(null, manifestBytes, officialPluginPublicKey, Buffer.from(signature, 'base64')),
     'The staged manifest signature is invalid.',
   );
   const metadata = JSON.parse(manifestBytes);
