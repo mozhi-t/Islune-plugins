@@ -1,29 +1,23 @@
 # 官方插件打包与发布
 
-## 打包
+## 插件目录
 
-发布前提升本批插件版本，把要打包的插件和主程序兼容范围写入一份单独的 JSON 文件。文件可保存在任意本地位置，打包命令读取传入的文件路径。可以填写 `added`、`fixed`、`other` 数组，供应用内的插件更新界面显示。
+- 根目录的 [official-plugins.json](../official-plugins.json) 由维护者编辑。每个插件记录 ID、中英文名称、版本、描述和最低宿主版本。最低版本 `0.0.0` 允许所有宿主版本。
+- 根目录的 [third-party-plugins.json](../third-party-plugins.json) 由维护者在审核后更新。作者在 GitHub Issues 选择「提交插件」，填写名称、仓库、版本检测源、下载源和描述。目录条目使用 `name`、`repositoryUrl`、`versionCheckSource`、`downloadSource` 和 `description`，来源地址使用 HTTPS。
+- CI 以只读权限运行构建和签名，逐字节复制已提交的官方插件表。草稿任务将附件中的官方表与仓库原件核对，再上传附件。
 
-```json
-{
-  "plugins": {
-    "notes": {
-      "hostVersionRange": ">=0.1.0, <1.0.0"
-    }
-  }
-}
-```
+## 提交批次
 
-设置 `ISLUNE_PLUGIN_SIGNING_KEY_FILE` 指向宿主认可的 Ed25519 私钥文件，传入实际的批次日期和 JSON 文件路径。
+1. 在普通开发提交中完成代码和验证。需要更新的插件在对应目录的 `manifest.json` 和 `package.json` 同步升版。首次发布可使用已有版本，并将五个插件都列入清单。
+2. 在发版分支建立 `releases/YYYY-MM-DD/manifest.json`。参考 [清单样例](../releases/2026-12-13-example/manifest.json)，为本批变更的插件分别填写简体中文和英文的 `added`、`fixed`、`other`。每种语言至少有一条说明。
+3. 编辑根目录的官方插件表，将 `releaseTag` 指向 `plugins-YYYY-MM-DD`，同步所列插件的版本。其余插件的版本保持原值。
+4. 发版分支先同步到最新的 `main`。最后一笔发版提交只添加日期清单并修改官方插件表。为该提交打上 `plugins-YYYY-MM-DD` tag，推送 `release/` 分支及 tag，提交标题为 `repo(releases): plugins-YYYY-MM-DD` 的 PR 至 `main`。日期必须晚于上一批，tag 必须指向 PR 的最后提交。
+5. PR 校验通过并合并后，Actions 构建本批升版的插件。签名步骤从 `plugin-release` 环境的 `ISLUNE_PLUGIN_SIGNING_KEY` 读取 Ed25519 PEM 私钥。环境只开放给 `main`，配套公钥须与桌面端信任的公钥一致。
+6. CI 从上一个已公开的正式批次读取签名清单，按包的版本、大小和 SHA-256 验证并复用未升版的插件。随后签名本批清单，核对附件并创建 GitHub Release 草稿。草稿包含 `manifest.json`、`manifest.json.sig`、根目录官方表的原样副本和全部五个插件包。
+7. 核对草稿后手动发布为最新正式 Release。桌面端读取该发布的清单和官方插件表，先验签和比对官方表哈希，再比较本机版本与最低宿主版本。
 
-```powershell
-pnpm release prepare YYYY-MM-DD path/to/package-input.json
-```
+## 仓库配置
 
-打包产物保存在 `dist/release-YYYY-MM-DD/`，包括插件包、`manifest.json` 和 `manifest.json.sig`。也可以从 `main` 手动运行 GitHub Actions 的签名打包工作流，输入日期和同一份 JSON，再下载构建产物。
+将工作流合入默认分支后，启用 `main` 的 PR 合并保护，要求 `Plugin Release PR` 校验通过并禁止绕过。维护者在 GitHub 创建 `plugin-release` 环境，将签名私钥添加为该环境的 Secret。桌面构建依赖一个已公开的插件批次，通过主仓库变量 `ISLUNE_OFFICIAL_PLUGIN_TAG` 指向该批次。
 
-## 发布与归档
-
-维护者根据上一版以来的 Git 提交和 PR 撰写发布说明，手动创建 GitHub Release。使用签名清单中的 `releaseTag` 作为标签，上传清单列出的插件包、清单及签名，也可以按需上传截图等页面附件。
-
-`releases/` 是发布页面的归档。每次发布可以创建一个目录，存放标题、正文、截图和实际上传的附件副本。文件命名按每次发布的需要决定。
+[发布页样例](../releases/RELEASE.example.md)与 [CI 附件清单样例](../releases/2026-12-13-example/attachment-manifest.example.json)用于核对内容和格式。样例中的包大小和插件包 SHA-256 是演示数据。

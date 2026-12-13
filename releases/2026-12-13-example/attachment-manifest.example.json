@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "version": "plugins-2026-12-13",
+  "beta": false,
+  "releaseDate": "2026-12-13",
+  "officialCatalogSha256": "4562c0b17057d000f6d1992a0e0fbb9aaffbd9184650d02704669f4c859bf003",
+  "plugins": [
+    {
+      "id": "official.notes",
+      "name": "笔记",
+      "nameEn": "Notes",
+      "version": "1.0.2",
+      "description": "记录、整理和连接想法，支持富文本、标签和历史版本。",
+      "minimumHostVersion": "0.1.0",
+      "asset": "official.notes-1.0.2.islune-plugin",
+      "size": 14700000,
+      "sha256": "49d8a43290cce47784215985dd11205f774fb6dbde58b99a2ed9c17586c7bcd6",
+      "changes": {
+        "zh-CN": {
+          "added": ["搜索结果可直接定位到对应笔记。"],
+          "fixed": ["修复切换页面后笔记列表滚动位置丢失的问题。"],
+          "other": ["调整搜索结果的空状态提示。"]
+        },
+        "en": {
+          "added": ["Jump directly to a note from the search results."],
+          "fixed": [
+            "Fixed the note list losing its scroll position when switching pages."
+          ],
+          "other": [
+            "Updated the message shown when a search returns no results."
+          ]
+        }
+      }
+    },
+    {
+      "id": "official.task-list",
+      "name": "任务清单",
+      "nameEn": "Task List",
+      "version": "1.0.1",
+      "description": "管理任务、截止日期和提醒。",
+      "minimumHostVersion": "0.1.0",
+      "asset": "official.task-list-1.0.1.islune-plugin",
+      "size": 14873142,
+      "sha256": "4c94678ded2fa60cf918ffb4744b06506782a3adb544d9f6a61f30e64e108317",
+      "changes": null
+    },
+    {
+      "id": "official.fragments",
+      "name": "碎片笔记",
+      "nameEn": "Fragments",
+      "version": "1.0.1",
+      "description": "随手记录碎片笔记，用多级标签连接想法。",
+      "minimumHostVersion": "0.1.0",
+      "asset": "official.fragments-1.0.1.islune-plugin",
+      "size": 15046284,
+      "sha256": "f8b8d7899501b3a9202f2af351af2f0fa2ab8609cfb785ebe137fac4d633c1c9",
+      "changes": null
+    },
+    {
+      "id": "official.subscriptions",
+      "name": "订阅与开销",
+      "nameEn": "Subscriptions & Expenses",
+      "version": "1.0.1",
+      "description": "管理订阅、扣费日期、付款记录和月度开销。",
+      "minimumHostVersion": "0.1.0",
+      "asset": "official.subscriptions-1.0.1.islune-plugin",
+      "size": 15219426,
+      "sha256": "7b817c2c50a80d0062821df9d2a16933be3bc2fb3160895acc09c6e199c67078",
+      "changes": null
+    },
+    {
+      "id": "official.whiteboard",
+      "name": "白板",
+      "nameEn": "Whiteboard",
+      "version": "1.0.2",
+      "description": "在画布中绘图、整理想法和展示内容。",
+      "minimumHostVersion": "0.1.0",
+      "asset": "official.whiteboard-1.0.2.islune-plugin",
+      "size": 15392568,
+      "sha256": "373f36bbd950caeee0baffad989b324361c03c45de20bf50e00d7260f0aa5602",
+      "changes": {
+        "zh-CN": {
+          "added": [],
+          "fixed": ["修复重新打开白板时画布缩放比例恢复不准确的问题。"],
+          "other": ["优化大画布的打开速度。"]
+        },
+        "en": {
+          "added": [],
+          "fixed": ["Fixed the canvas reopening at the wrong zoom level."],
+          "other": ["Improved loading times for large canvases."]
+        }
+      }
+    }
+  ]
+}

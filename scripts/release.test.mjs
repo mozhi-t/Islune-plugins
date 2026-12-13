@@ -1,31 +1,60 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { readPackagingInput } from './release.mjs';
+import { batchTag, pluginIds, releaseNotes, sha256, validateBatch } from './release.mjs';
 
-test('signed packaging requires an explicit input file', async () => {
-  await assert.rejects(readPackagingInput(), /<package-input\.json>/);
+const example = new URL('../releases/2026-12-13-example/', import.meta.url);
+const read = (name) => readFile(new URL(name, example), 'utf8');
+const batch = JSON.parse(await read('manifest.json'));
+const catalogText = await read('official-plugins.json');
+const catalog = JSON.parse(catalogText);
+const previous = {
+  ...catalog,
+  releaseTag: 'plugins-2026-12-12',
+  plugins: catalog.plugins.map((entry) => ({ ...entry, version: '1.0.1' })),
+};
+
+test('date tags only accept an actual calendar day', () => {
+  assert.equal(batchTag('2028-02-29'), 'plugins-2028-02-29');
+  for (const date of ['2026-02-29', '2026-13-12', '0000-12-12', '2026-1-1', null]) {
+    assert.throws(() => batchTag(date), /real release date/);
+  }
 });
 
-test('packaging reads plugin metadata from the supplied file without a release archive', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'islune-release-test-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const file = join(root, 'signed packages.json');
-  const change = { hostVersionRange: '>=0.1.0', fixed: ['修复搜索'] };
-  await writeFile(
-    file,
-    JSON.stringify({ plugins: { notes: change, whiteboard: { hostVersionRange: '>=0.1.0' } } }),
+test('a partial batch only increases versions for plugins in the source manifest', () => {
+  const result = validateBatch(batch, catalog, batch.releaseDate, previous);
+  assert.deepEqual([...result.changed], ['official.notes', 'official.whiteboard']);
+  assert.equal(result.entries.size, pluginIds.length);
+  assert.throws(() => validateBatch(batch, catalog, batch.releaseDate, catalog), /later/);
+  assert.throws(
+    () =>
+      validateBatch(batch, catalog, batch.releaseDate, {
+        ...previous,
+        releaseTag: null,
+      }),
+    /first release/,
   );
-  assert.deepEqual(await readPackagingInput(file), {
-    notes: {
-      hostVersionRange: '>=0.1.0',
-      changes: { added: [], fixed: ['修复搜索'], other: [] },
-    },
-    whiteboard: {
-      hostVersionRange: '>=0.1.0',
-      changes: { added: [], fixed: [], other: [] },
-    },
-  });
+  const missingChange = { ...batch, plugins: [batch.plugins[0]] };
+  assert.throws(
+    () => validateBatch(missingChange, catalog, batch.releaseDate, previous),
+    /official.whiteboard must increase its version exactly when listed/,
+  );
+});
+
+test('the full attachment and grouped release notes examples match the source example', async () => {
+  const attachment = JSON.parse(await read('attachment-manifest.example.json'));
+  assert.equal(attachment.version, batch.version);
+  assert.equal(attachment.officialCatalogSha256, sha256(catalogText));
+  assert.deepEqual(
+    attachment.plugins.map((entry) => entry.id),
+    pluginIds,
+  );
+  assert.equal(attachment.plugins.find((entry) => entry.id === 'official.fragments').changes, null);
+  const { entries } = validateBatch(batch, catalog, batch.releaseDate, previous);
+  const notes = releaseNotes(batch, entries);
+  assert.match(notes, /### 笔记 · v1\.0\.2/);
+  assert.match(notes, /### Whiteboard · v1\.0\.2/);
+  assert.doesNotMatch(notes, /### Fragments|下载|Downloads/);
+  const sample = await readFile(new URL('../releases/RELEASE.example.md', import.meta.url), 'utf8');
+  assert.equal(sample.replaceAll('\r\n', '\n'), '# ' + batch.version + '\n\n' + notes);
 });
