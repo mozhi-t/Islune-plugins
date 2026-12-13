@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseTag": null,
+  "releaseTag": "plugins-2026-12-13",
   "plugins": [
     {
       "id": "official.notes",
