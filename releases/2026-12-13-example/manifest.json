@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "version": "plugins-2026-12-13",
+  "beta": false,
+  "releaseDate": "2026-12-13",
+  "plugins": [
+    {
+      "id": "official.notes",
+      "version": "1.0.2",
+      "changes": {
+        "zh-CN": {
+          "added": ["搜索结果可直接定位到对应笔记。"],
+          "fixed": ["修复切换页面后笔记列表滚动位置丢失的问题。"],
+          "other": ["调整搜索结果的空状态提示。"]
+        },
+        "en": {
+          "added": ["Jump directly to a note from the search results."],
+          "fixed": [
+            "Fixed the note list losing its scroll position when switching pages."
+          ],
+          "other": [
+            "Updated the message shown when a search returns no results."
+          ]
+        }
+      }
+    },
+    {
+      "id": "official.whiteboard",
+      "version": "1.0.2",
+      "changes": {
+        "zh-CN": {
+          "added": [],
+          "fixed": ["修复重新打开白板时画布缩放比例恢复不准确的问题。"],
+          "other": ["优化大画布的打开速度。"]
+        },
+        "en": {
+          "added": [],
+          "fixed": ["Fixed the canvas reopening at the wrong zoom level."],
+          "other": ["Improved loading times for large canvases."]
+        }
+      }
+    }
+  ]
+}

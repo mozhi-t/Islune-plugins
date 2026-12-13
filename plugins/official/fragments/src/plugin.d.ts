@@ -1,0 +1,12 @@
+declare module "main" {
+  export function activate(): void;
+  export function list_records(): void;
+  export function save_record(): void;
+  export function delete_record(): void;
+  export function search_records(): void;
+  export function quick_fragment(): void;
+  export function recent_fragments(): void;
+  export function note_count(): void;
+  export function random_fragment(): void;
+  export function fragments_capture(): void;
+}

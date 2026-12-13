@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "version": "plugins-2026-12-13",
+  "beta": false,
+  "releaseDate": "2026-12-13",
+  "plugins": [
+    {
+      "id": "official.notes",
+      "version": "1.0.1",
+      "changes": {
+        "zh-CN": {
+          "added": [
+            "首批发布笔记插件，提供富文本编辑、标签整理和历史版本。"
+          ],
+          "fixed": [],
+          "other": []
+        },
+        "en": {
+          "added": [
+            "First official release of Notes with rich-text editing, tags, and version history."
+          ],
+          "fixed": [],
+          "other": []
+        }
+      }
+    },
+    {
+      "id": "official.task-list",
+      "version": "1.0.1",
+      "changes": {
+        "zh-CN": {
+          "added": [
+            "首批发布任务清单插件，提供任务分类、截止日期、提醒和重复规则。"
+          ],
+          "fixed": [],
+          "other": []
+        },
+        "en": {
+          "added": [
+            "First official release of Task List with categories, due dates, reminders, and recurring tasks."
+          ],
+          "fixed": [],
+          "other": []
+        }
+      }
+    },
+    {
+      "id": "official.fragments",
+      "version": "1.0.1",
+      "changes": {
+        "zh-CN": {
+          "added": [
+            "首批发布碎片笔记插件，支持随手记录和多级标签。"
+          ],
+          "fixed": [],
+          "other": []
+        },
+        "en": {
+          "added": [
+            "First official release of Fragments with quick capture and nested tags."
+          ],
+          "fixed": [],
+          "other": []
+        }
+      }
+    },
+    {
+      "id": "official.subscriptions",
+      "version": "1.0.1",
+      "changes": {
+        "zh-CN": {
+          "added": [
+            "首批发布订阅与开销插件，提供订阅、扣费日期和付款记录管理。"
+          ],
+          "fixed": [],
+          "other": []
+        },
+        "en": {
+          "added": [
+            "First official release of Subscriptions & Expenses with subscription, billing date, and payment tracking."
+          ],
+          "fixed": [],
+          "other": []
+        }
+      }
+    },
+    {
+      "id": "official.whiteboard",
+      "version": "1.0.1",
+      "changes": {
+        "zh-CN": {
+          "added": [
+            "首批发布白板插件，提供用于绘图和整理想法的画布。"
+          ],
+          "fixed": [],
+          "other": []
+        },
+        "en": {
+          "added": [
+            "First official release of Whiteboard with a canvas for drawing and organizing ideas."
+          ],
+          "fixed": [],
+          "other": []
+        }
+      }
+    }
+  ]
+}

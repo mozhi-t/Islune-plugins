@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 4,
+  "tables": [
+    {
+      "name": "items",
+      "columns": [
+        {
+          "name": "title",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "document",
+          "type": "JSON"
+        },
+        {
+          "name": "purged_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "trash_expires_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "url",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "default": "inbox",
+          "notNull": true
+        },
+        {
+          "name": "favorite",
+          "type": "INTEGER",
+          "default": 0,
+          "notNull": true
+        },
+        {
+          "name": "tags",
+          "type": "JSON",
+          "default": [],
+          "notNull": true
+        },
+        {
+          "name": "attachment_ids",
+          "type": "JSON",
+          "default": [],
+          "notNull": true
+        },
+        {
+          "name": "converted_to",
+          "type": "JSON",
+          "default": {},
+          "notNull": true
+        }
+      ]
+    },
+    {
+      "name": "tags",
+      "columns": [
+        {
+          "name": "name",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "color",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "path",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "parent_id",
+          "type": "TEXT"
+        }
+      ]
+    },
+    {
+      "name": "item_tags",
+      "columns": [
+        {
+          "name": "item_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        },
+        {
+          "name": "tag_id",
+          "type": "TEXT",
+          "default": "",
+          "notNull": true
+        }
+      ]
+    }
+  ]
+}

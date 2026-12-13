@@ -1,0 +1,38 @@
+name: 提交插件
+description: 申请将第三方插件加入 Islune 插件目录
+title: "[插件提交] "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 插件名称
+    validations:
+      required: true
+  - type: input
+    id: repository-url
+    attributes:
+      label: 仓库地址
+      placeholder: https://github.com/owner/repository
+    validations:
+      required: true
+  - type: input
+    id: version-check-source
+    attributes:
+      label: 版本检测源
+      description: 提供可查询插件当前发布版本的 HTTPS 地址。
+    validations:
+      required: true
+  - type: input
+    id: download-source
+    attributes:
+      label: 插件下载源
+      description: 提供可以获取插件安装包的 HTTPS 地址。
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 插件描述
+      description: 说明用途、所需权限和适用版本，供维护者审核。
+    validations:
+      required: true

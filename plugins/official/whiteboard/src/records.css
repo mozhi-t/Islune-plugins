@@ -1,0 +1,3 @@
+.record-panel { max-width: 48rem; margin: 2rem auto; padding: 0 1.5rem; }
+.record-panel form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.record-panel li button { max-width: 100%; overflow-wrap: anywhere; }
