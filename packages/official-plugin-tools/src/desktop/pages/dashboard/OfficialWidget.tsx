@@ -152,10 +152,10 @@ const sourceLink = (plugin: string, id: string) => `${route(plugin)}?id=${encode
 
 function WidgetEmpty({ children, to }: { children: ReactNode; to: string }) {
   return (
-    <div className="widget-empty">
+    <div className="widget-empty official-widget-empty">
       <p>{children}</p>
       <Link to={to}>
-        前往查看 <ChevronRight size={11} />
+        前往查看 <ChevronRight size={11} aria-hidden="true" />
       </Link>
     </div>
   );
