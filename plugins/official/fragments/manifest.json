@@ -9,7 +9,8 @@
   "permissions": [
     "storage.own",
     "resources.read",
-    "resources.write"
+    "resources.write",
+    "notifications.send"
   ],
   "contributes": {
     "pages": [

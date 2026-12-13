@@ -480,7 +480,7 @@ function BoardEditor({
         const message = (failure as Error).message;
         setStatus('保存失败');
         setError(message);
-        notify(message, 'error');
+        notify('白板保存失败', 'error', { temporary: false, description: message });
       }
       throw failure;
     } finally {

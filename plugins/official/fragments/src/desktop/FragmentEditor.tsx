@@ -139,7 +139,7 @@ export function FragmentEditor({
     dirty.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      void persist().catch((e) => notify(`草稿保存失败：${e.message}`, 'error'));
+      void persist().catch((e) => notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }));
     }, 500);
   };
   const editor = useEditor({
@@ -226,7 +226,7 @@ export function FragmentEditor({
       alive.current = false;
       unregister();
       if (timer.current) clearTimeout(timer.current);
-      void persist().catch((e) => notify(`草稿保存失败：${e.message}`, 'error'));
+      void persist().catch((e) => notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }));
     };
   }, [editor, draftKey]);
   useEffect(() => {

@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DialogHost, Toast, ToastProvider, ToastViewport } from '@islune/ui';
+import { DialogHost } from '@islune/ui';
 import { useAppStore } from './desktop/stores/app';
 import { flushAll } from './desktop/services/autosave';
 import {
@@ -38,8 +38,6 @@ function PluginSurface({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const toasts = useAppStore((state) => state.toasts);
-  const dismiss = useAppStore((state) => state.dismissToast);
   const setTheme = useAppStore((state) => state.setTheme);
   const [widgetDraft, setWidgetDraft] = useState(widget);
   useEffect(() => {
@@ -54,6 +52,9 @@ function PluginSurface({
         lastRoute = input.route;
         void navigate(lastRoute, { replace: true });
       }
+      if (input?.type === 'islune-notification-action')
+        useAppStore.getState().toasts.find((n) => n.id === input.id)?.action?.onPress();
+      if (input?.type === 'islune-notification-close') useAppStore.getState().dismissToast(input.id);
       if (input?.type === 'islune-plugin-refresh') void client.invalidateQueries();
       if (input?.type === 'islune-plugin-flush') {
         void flushAll()
@@ -118,19 +119,6 @@ function PluginSurface({
         </div>
       )}
       <DialogHost />
-      <ToastViewport aria-live="polite">
-        {toasts.map((toast) => (
-          <Toast
-            key={toast.id}
-            kind={toast.kind}
-            duration={toast.duration}
-            action={toast.action}
-            onClose={() => dismiss(toast.id)}
-          >
-            {toast.message}
-          </Toast>
-        ))}
-      </ToastViewport>
     </>
   );
 }
@@ -149,7 +137,6 @@ export function renderDesktopPlugin(
         <MemoryRouter initialEntries={[initial]}>
           <PluginSurface Page={Page} Settings={Settings} />
         </MemoryRouter>
-        <ToastProvider />
       </QueryClientProvider>,
     );
   });

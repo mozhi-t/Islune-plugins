@@ -1,3 +1,4 @@
+import { invoke, isTauri } from '../../host-core';
 import { create } from 'zustand';
 import type { ThemeScheme } from '@islune/ui/appearance';
 
@@ -8,6 +9,9 @@ export interface Tab {
 }
 export interface ToastOptions {
   duration?: number;
+  temporary?: boolean;
+  description?: string;
+  priority?: number;
   action?: { label: string; onPress: () => void; disabled?: boolean };
   onClose?: () => void;
 }
@@ -73,10 +77,30 @@ export const useAppStore = create<AppState>((set, get) => ({
     const id = options.id ?? crypto.randomUUID();
     if (!get().toasts.some((t) => t.id === id))
       set({ toasts: [...get().toasts, { id, message, kind, duration: 5000, ...options }] });
+    if (isTauri()) {
+      const { duration, temporary = true, description, priority, action } = options;
+      void invoke('notification_send', {
+        id,
+        title: message,
+        kind,
+        duration,
+        temporary,
+        description,
+        priority,
+        action: action?.label,
+      }).catch(() => get().dismissToast(id));
+    }
     return id;
   },
-  updateToast: (id, patch) =>
-    set({ toasts: get().toasts.map((t) => (t.id === id ? { ...t, ...patch } : t)) }),
+  updateToast: (id, patch) => {
+    set({ toasts: get().toasts.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
+    if (isTauri() && patch.action)
+      void invoke('notification_update', {
+        id,
+        action: patch.action.label,
+        disabled: patch.action.disabled,
+      }).catch(console.error);
+  },
   dismissToast: (id) => {
     const entry = get().toasts.find((t) => t.id === id);
     set({ toasts: get().toasts.filter((t) => t.id !== id) });

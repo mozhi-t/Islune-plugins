@@ -320,7 +320,7 @@ export const NoteEditor = memo(function NoteEditor({
           setSaveState('版本冲突，草稿已保留');
         } else setSaveState('保存失败，保留草稿');
         await persistDraft().catch(() => {});
-        notify((e as Error).message, 'error');
+        notify('笔记自动保存失败', 'error', { temporary: false, description: (e as Error).message });
         throw e;
       } finally {
         pending.current--;
