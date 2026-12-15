@@ -2,15 +2,15 @@
 
 新插件页面需要满足 [插件基础动效规范](motion.md)。
 
-主程序、官方插件和共享基础组件统一使用 HeroUI v3，通过 `@workspace/plugin-sdk/ui` 向插件开放。新增或修改共享组件、官方插件组件时，必须先使用 HeroUI React MCP 查阅对应版本的官方文档和示例，遵循 [组件开发要求](../design-system/heroui.md#组件开发要求)。第三方独立插件仍可自定义界面或引入其他组件库；这不改变主程序的通用组件选型。
+主程序、官方插件和共享基础组件统一使用 HeroUI v3，通过 `@workspace/plugin-sdk/ui` 向插件开放。新增或修改共享组件、官方插件组件时，必须先使用 HeroUI React MCP 查阅对应版本的官方文档和示例，遵循 [组件开发要求](https://github.com/mozhi-t/Islune/blob/dev/docs/design-system/heroui.md#组件开发要求)。第三方独立插件仍可自定义界面或引入其他组件库；这不改变主程序的通用组件选型。
 
-旧 Glass／Liquid 前缀已移除，插件需更新组件名和声明式 type 后重新打包。名称对应见 [HeroUI 迁移](../design-system/heroui.md#命名迁移)。
+旧 Glass／Liquid 前缀已移除，插件需更新组件名和声明式 type 后重新打包。名称对应见 [HeroUI 迁移](https://github.com/mozhi-t/Islune/blob/dev/docs/design-system/heroui.md#命名迁移)。
 
 ## 完整 React 组件库
 
 独立页面通过 `@workspace/plugin-sdk/ui` 访问 `@islune/ui` 的全部公开导出；两者使用同一份实现，没有为插件复制精简版本。以后共享库新增导出，SDK 入口也会一并开放。
 
-开放范围按整个桌面源码盘点，完整来源及导出清单见 [UI 开放清单](ui-inventory.md)，机器检查清单为 [ui-inventory.json](ui-inventory.json)。`pnpm audit:ui` 逐项核对宿主组合、全部桌面样式、公开组件、第三方视图库和视觉结构变化。
+开放范围按整个桌面源码盘点，完整来源及导出清单见 [UI 开放清单](ui-inventory.md)，机器检查清单为 [ui-inventory.json](ui-inventory.json)。在主仓库中运行 `pnpm audit:ui` 可 逐项核对宿主组合、全部桌面样式、公开组件、第三方视图库和视觉结构变化。
 
 | 用途               | 导出                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -135,7 +135,7 @@ pnpm plugin build plugins/examples/my-plugin
 pnpm plugin pack plugins/examples/my-plugin
 ```
 
-`--ui` 创建 React 入口 `src/ui.tsx` 和 `ui/index.html`，并声明 `entrypoints.ui` 与插件页面。CLI 在编译 WASM 后，将浏览器入口和依赖打包为 `ui/plugin-ui.js` 与 `ui/plugin-ui.css`，图片和字体等导入资源输出到 `ui/assets/`，随 `.workspace-plugin` 离线分发。HTML 需要引用这两个文件；位于子目录的 HTML 应相应调整相对路径。`dev` 会监听 `src/`，因此页面代码和自定义 CSS 放在该目录中。
+`--ui` 创建 React 入口 `src/ui.tsx` 和 `ui/index.html`，并声明 `entrypoints.ui` 与插件页面。CLI 在编译 WASM 后，将浏览器入口和依赖打包为 `ui/plugin-ui.js` 与 `ui/plugin-ui.css`，图片和字体等导入资源输出到 `ui/assets/`，随 `.islune-plugin` 离线分发。HTML 需要引用这两个文件；位于子目录的 HTML 应相应调整相对路径。`dev` 会监听 `src/`，因此页面代码和自定义 CSS 放在该目录中。
 
 已有纯 HTML 页面继续直接打包；只有存在 `src/ui.tsx` 时才启用内置 React 构建。使用其他构建工具时，将最终 HTML、JS、CSS 与资源放入 `ui/`，再执行 `pack`。第三方组件及资源应打入插件包，不依赖远程 CDN。
 
@@ -158,4 +158,4 @@ pnpm plugin pack plugins/examples/my-plugin
 
 开关事件包含布尔 `checked` / `value` 与 `fieldId`；滑块事件在提交时包含数值 `value` 与 `fieldId`，当前值也加入表单 `payload.values`。`Dialog` 关闭时立即本地关闭，并向 action 传递 `{ open: false }`；插件应保存关闭状态，再通过 `open: true` 重新打开。`DialogFooter` 仍使用宿主的固定底部布局。复杂组件组合、自定义交互和第三方 UI 使用独立页面完成。
 
-完整可构建示例见 [`plugins/examples/ui-components`](../../plugins/examples/ui-components/README.md)。
+完整可构建示例见 [`plugins/examples/ui-components`](https://github.com/mozhi-t/Islune/blob/dev/plugins/examples/ui-components/README.md)。

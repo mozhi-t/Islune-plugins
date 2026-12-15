@@ -1,26 +1,28 @@
 # Islune 官方插件
 
-五个官方插件位于 `plugins/official/`，每个目录包含自己的代码、清单、设置、数据结构和版本。
-`plugins/examples/focus-timer` 是可构建和安装的第三方插件示例。
+本仓库维护 [Islune](https://github.com/mozhi-t/Islune) 的官方插件源码和发布版本。点击插件名称可查看源码，版本及兼容性信息见[插件清单](official-plugins.json)。
 
-插件开发在 `dev` 分支进行。`main` 受保护，维护者准备好合并后通过 PR 提交。
+## 官方插件表
 
-## 开发
+| 插件名称                                     | 用途                         | 主要功能                                      | 小组件样式                         |
+| -------------------------------------------- | ---------------------------- | --------------------------------------------- | ---------------------------------- |
+| [笔记](plugins/official/notes)               | 记笔记，串联相关内容         | 富文本编辑、双向链接、历史版本、Markdown 导出 | 最近笔记、收藏笔记、笔记预览等     |
+| [任务清单](plugins/official/task-list)       | 安排待办，跟进任务进度       | 分类与优先级、截止提醒、重复任务              | 今日待办、近7天任务、任务进度等    |
+| [碎片笔记](plugins/official/fragments)       | 随手记下灵感，回顾过去的想法 | 快速记录、多级标签、插入链接                  | 快速记录、笔记总数、灵感回顾等     |
+| [订阅与开销](plugins/official/subscriptions) | 管理订阅，了解每月花费       | 扣费提醒、付款记录、分类统计                  | 月均订阅成本、即将扣费、分类开销等 |
+| [白板](plugins/official/whiteboard)          | 画草图，用图形梳理思路       | 自由绘图、资源引用、画布导入与导出            | 最近白板、收藏白板、白板预览       |
 
-`pnpm test` 运行发布工具和插件单元测试。安装 Chromium 测试浏览器后，`pnpm test:e2e` 运行插件界面回归测试。
+## 安装插件
 
-使用 Node.js 24、仓库声明的 pnpm 版本，以及 [工具安装脚本](docs/plugin-development/install-tools.ps1)。
-`packages/` 保存此仓库构建所需的 SDK、CLI、协议和共享组件快照。
+**官方插件**
 
-```powershell
-pnpm install --frozen-lockfile
-./docs/plugin-development/install-tools.ps1
-pnpm plugin build plugins/examples/focus-timer
-pnpm plugin pack plugins/examples/focus-timer
-```
+1. 打开 Islune 的「插件管理」，点击「插件市场」旁的「浏览」。
+2. 在「官方插件」中找到需要的插件，点击「安装」。如果插件已安装但处于停用状态，点击「启用」即可。
 
-在 Islune 的「设置 → 插件」启用第三方安装，再导入示例 `dist` 下的 `.islune-plugin` 文件。
+**第三方插件**
 
-- [插件开发入门](docs/plugin-development/getting-started.md)
-- [拉取请求要求](CONTRIBUTING.md)
-- [批量发布说明](docs/releasing.md)
+1. 从插件作者的发布页下载 `.islune-plugin` 安装包。
+2. 在「插件管理」中开启「允许安装第三方插件」，进入「插件市场 → 第三方插件」。
+3. 点击「导入插件」，选择安装包，核对来源和所需权限后确认安装。
+
+插件启用后，如果它提供了小组件，可以在主页点击「编辑主页 → 添加组件」，选择小组件并保存布局。

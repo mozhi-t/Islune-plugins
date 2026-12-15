@@ -1,12 +1,12 @@
 # UI 开放核对清单
 
-核对日期：2026-11-05。范围覆盖 `apps/desktop/src` 全部 TSX 与 CSS、`packages/ui/src` 全部共享组件，以及实际渲染的第三方视图库。
+清单列出主仓库的桌面界面、插件页面和共享组件。宿主源码链接指向主仓库的 `dev` 分支。
 
-当前登记 81 个宿主界面组合、85 个共享组件、10 个共享样式来源及 511 个公共样式类。Windows 壁纸材质按用户要求另保留1个桌面端原生样式来源，单独以hash复核，不进入共享UI和SDK。所有通用导出从 `@workspace/plugin-sdk/ui` 或相应子路径使用。
+Windows 壁纸材质由桌面端原生样式提供，单独校验文件哈希。插件通过 SDK 使用共享组件。所有通用导出从 `@workspace/plugin-sdk/ui` 或相应子路径使用。
 
 ## 共享组件
 
-通用控件统一采用 HeroUI v3。新增或修改组件前，必须通过 HeroUI React MCP 查阅对应版本的官方文档和示例，遵循 [组件开发要求](../design-system/heroui.md#组件开发要求)。
+通用控件统一采用 HeroUI v3。新增或修改组件前，必须通过 HeroUI React MCP 查阅对应版本的官方文档和示例，遵循 [组件开发要求](https://github.com/mozhi-t/Islune/blob/dev/docs/design-system/heroui.md#组件开发要求)。
 
 共享入口还直接开放 DatePicker、DateField、TimeField、Calendar、SelectControl（官方 Select）、ListBox、Dropdown、RadioGroup、Radio、CheckboxGroup、NumberField、Disclosure 和 ColorPicker 系列组件；宿主与 SDK 使用同一实现。
 
@@ -16,7 +16,7 @@
 
 新增 `SettingChildren` 与 `SettingChildrenProps`，提供父项控制的弹性弹出、渐弱模糊、缩进、竖直引导线和组尾分隔线；从 `@workspace/plugin-sdk/ui` 导出。`Toggle` 可传入通用输入属性以关联子组。云母开关和着色持久化仍属于桌面宿主。
 
-新增 [WindowTitleBar](../../packages/ui/src/window-title-bar.tsx) 及其 props 类型，供主程序与插件复用自绘标题栏样式和窗口按钮状态。宿主 [WindowChrome](../../apps/desktop/src/shell/WindowChrome.tsx) 只保留 Tauri 事件与窗口动作；壁纸云母由桌面端 window-material.ts 与 window-material.css 管理，使用系统 Mica Alt，原生材质不进入共享 UI。呈现、样式和动作回调保持分离。
+新增 [WindowTitleBar](../../packages/ui/src/window-title-bar.tsx) 及其 props 类型，供主程序与插件复用自绘标题栏样式和窗口按钮状态。宿主 [WindowChrome](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/shell/WindowChrome.tsx) 只保留 Tauri 事件与窗口动作；壁纸云母由桌面端 window-material.ts 与 window-material.css 管理，使用系统 Mica Alt，原生材质不进入共享 UI。呈现、样式和动作回调保持分离。
 
 | 源文件                                                                                         | 共享组件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,41 +43,40 @@
 
 基础设施还包括 `confirmDialog`、`PluginUIProvider` 及相关 props 类型。`UiElement`/`uiClassNames` 提供全部公共 CSS 类，普通 HTML/SVG 元素也沿用统一字体、配色及表单样式。
 
-## 全部宿主组合
+## 宿主和插件界面
 
 业务组合由共享组件、统一样式、第三方视图及原生元素构成。插件提供自身数据、路由与事件回调；主页展开逻辑保持在调用方。图片状态、设置行、标题、查询状态、图表和虚拟列表已经直接改用共享实现。
 
 | 宿主源文件                                                                                                             | 已核对的界面组合                                                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/desktop/src/app/App.tsx](../../apps/desktop/src/app/App.tsx)                                                     | `App`、`CaptureWindow`、`DesktopApp`、`NotificationPanel`、`Onboarding`、`PageBoundary`、`PluginPage`                                                                                                                 |
-| [apps/desktop/src/shell/WindowChrome.tsx](../../apps/desktop/src/shell/WindowChrome.tsx)                               | `WindowChrome`                                                                                                                                                                                                        |
-| [apps/desktop/src/components/Bookmarks.tsx](../../apps/desktop/src/components/Bookmarks.tsx)                           | `BookmarkEditor`、`BookmarksSidebar`、`PageBookmarkToggle`                                                                                                                                                            |
-| [apps/desktop/src/components/DeclarativePlugin.tsx](../../apps/desktop/src/components/DeclarativePlugin.tsx)           | `DeclarativeNode`、`PluginBoundary`、`PluginChart`、`PluginCheckbox`、`PluginDialog`、`PluginInput`、`PluginSelect`、`PluginSlider`、`PluginWidget`、`WidgetError`                                                    |
-| [apps/desktop/src/components/PageActions.tsx](../../apps/desktop/src/components/PageActions.tsx)                       | `DraggableCircle`、`PageActions`                                                                                                                                                                                      |
-| [apps/desktop/src/components/PageHeader.tsx](../../apps/desktop/src/components/PageHeader.tsx)                         | `PageHeader`                                                                                                                                                                                                          |
-| [apps/desktop/src/components/PluginContributions.tsx](../../apps/desktop/src/components/PluginContributions.tsx)       | `ContributionLinks`、`PluginPages`、`PluginSettings`                                                                                                                                                                  |
-| [apps/desktop/src/components/ShortcutSettings.tsx](../../apps/desktop/src/components/ShortcutSettings.tsx)             | `ShortcutSettings`                                                                                                                                                                                                    |
-| [apps/desktop/src/pages/task-list/TaskList.tsx](../../apps/desktop/src/pages/task-list/TaskList.tsx)                   | `TaskList`                                                                                                                                                                                                            |
-| [apps/desktop/src/pages/task-list/TaskDateFields.tsx](../../apps/desktop/src/pages/task-list/TaskDateFields.tsx) | `TaskDatePicker`、`TaskTimeField` |
-| [apps/desktop/src/pages/task-list/TaskForm.tsx](../../apps/desktop/src/pages/task-list/TaskForm.tsx) | `RepeatFields`、`TaskForm` |
-| [apps/desktop/src/pages/task-list/TaskMenus.tsx](../../apps/desktop/src/pages/task-list/TaskMenus.tsx) | `CategoryMenu`、`TaskMenu` |
-| [apps/desktop/src/pages/dashboard/Dashboard.tsx](../../apps/desktop/src/pages/dashboard/Dashboard.tsx)                 | `Dashboard`                                                                                                                                                                                                           |
-| [apps/desktop/src/pages/dashboard/OfficialWidget.tsx](../../apps/desktop/src/pages/dashboard/OfficialWidget.tsx)       | `BoardPreview`、`TaskListWidget`、`FragmentsWidget`、`NotesWidget`、`OfficialWidget`、`OfficialWidgetSettings`、`RecordList`、`SubscriptionsWidget`、`WhiteboardWidget`、`WidgetEmpty`、`WidgetError`、`WidgetFooter` |
-| [apps/desktop/src/pages/fragments/Fragments.tsx](../../apps/desktop/src/pages/fragments/Fragments.tsx)                 | `Fragments`、`FragmentBody`                                                                                                                                                                                           |
-| [apps/desktop/src/pages/fragments/FragmentEditor.tsx](../../apps/desktop/src/pages/fragments/FragmentEditor.tsx)       | `FragmentEditor`、`FragmentImages`、`FragmentImage`                                                                                                                                                                   |
-| [apps/desktop/src/pages/notes/AttachmentImage.tsx](../../apps/desktop/src/pages/notes/AttachmentImage.tsx)             | `AttachmentImageView`                                                                                                                                                                                                 |
-| [apps/desktop/src/pages/notes/NoteResources.tsx](../../apps/desktop/src/pages/notes/NoteResources.tsx)                 | `NoteResources`                                                                                                                                                                                                       |
-| [apps/desktop/src/pages/notes/Notes.tsx](../../apps/desktop/src/pages/notes/Notes.tsx)                                 | `NoteEditor`                                                                                                                                                                                                          |
-| [apps/desktop/src/pages/plugins/Plugins.tsx](../../apps/desktop/src/pages/plugins/Plugins.tsx)                         | `PermissionChoices`、`PluginIcon`、`Plugins`                                                                                                                                                                          |
-| [apps/desktop/src/pages/settings/AttachmentCleanup.tsx](../../apps/desktop/src/pages/settings/AttachmentCleanup.tsx)   | `AttachmentCleanup`                                                                                                                                                                                                   |
-| [apps/desktop/src/pages/settings/Settings.tsx](../../apps/desktop/src/pages/settings/Settings.tsx)                     | `SettingsPage`                                                                                                                                                                                                        |
-| [StorageSourceSettings.tsx](../../apps/desktop/src/pages/settings/StorageSourceSettings.tsx) | `StorageSourceSettings` |
-| [StorageVerification.tsx](../../apps/desktop/src/pages/settings/StorageVerification.tsx) | `StorageVerification` |
-| [RetainedDatabases.tsx](../../apps/desktop/src/pages/settings/RetainedDatabases.tsx) | `RetainedDatabases` |
-| [apps/desktop/src/pages/settings/SyncSettings.tsx](../../apps/desktop/src/pages/settings/SyncSettings.tsx)             | `SyncSettings`                                                                                                                                                                                                        |
-| [apps/desktop/src/pages/subscriptions/Subscriptions.tsx](../../apps/desktop/src/pages/subscriptions/Subscriptions.tsx) | `PaymentForm`、`ServiceForm`、`Subscriptions`                                                                                                                                                                         |
-| [apps/desktop/src/pages/whiteboard/Whiteboard.tsx](../../apps/desktop/src/pages/whiteboard/Whiteboard.tsx)             | `BoardEditor`、`Whiteboard`                                                                                                                                                                                           |
-| [apps/desktop/src/shell/CommandPalette.tsx](../../apps/desktop/src/shell/CommandPalette.tsx)                           | `CommandPalette`、`QuickCapture`                                                                                                                                                                                      |
+| [apps/desktop/src/app/App.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/app/App.tsx)                                                     | `App`、`CaptureWindow`、`DesktopApp`、`NotificationPanel`、`Onboarding`、`PageBoundary`、`PluginPage`                                                                                                                 |
+| [apps/desktop/src/shell/WindowChrome.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/shell/WindowChrome.tsx)                               | `WindowChrome`                                                                                                                                                                                                        |
+| [apps/desktop/src/components/Bookmarks.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/Bookmarks.tsx)                           | `BookmarkEditor`、`BookmarksSidebar`、`PageBookmarkToggle`                                                                                                                                                            |
+| [apps/desktop/src/components/DeclarativePlugin.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/DeclarativePlugin.tsx)           | `DeclarativeNode`、`PluginBoundary`、`PluginChart`、`PluginCheckbox`、`PluginDialog`、`PluginInput`、`PluginSelect`、`PluginSlider`、`PluginWidget`、`WidgetError`                                                    |
+| [apps/desktop/src/components/PageActions.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/PageActions.tsx)                       | `DraggableCircle`、`PageActions`                                                                                                                                                                                      |
+| [apps/desktop/src/components/PageHeader.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/PageHeader.tsx)                         | `PageHeader`                                                                                                                                                                                                          |
+| [apps/desktop/src/components/PluginContributions.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/PluginContributions.tsx)       | `ContributionLinks`、`PluginPages`、`PluginSettings`                                                                                                                                                                  |
+| [apps/desktop/src/components/ShortcutSettings.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/ShortcutSettings.tsx)             | `ShortcutSettings`                                                                                                                                                                                                    |
+| [plugins/official/task-list/src/desktop/TaskList.tsx](../../plugins/official/task-list/src/desktop/TaskList.tsx)                   | `TaskList`                                                                                                                                                                                                            |
+| [plugins/official/task-list/src/desktop/TaskDateFields.tsx](../../plugins/official/task-list/src/desktop/TaskDateFields.tsx) | `TaskDatePicker`、`TaskTimeField` |
+| [plugins/official/task-list/src/desktop/TaskForm.tsx](../../plugins/official/task-list/src/desktop/TaskForm.tsx) | `RepeatFields`、`TaskForm` |
+| [plugins/official/task-list/src/desktop/TaskMenus.tsx](../../plugins/official/task-list/src/desktop/TaskMenus.tsx) | `CategoryMenu`、`TaskMenu` |
+| [apps/desktop/src/pages/dashboard/Dashboard.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/dashboard/Dashboard.tsx)                 | `Dashboard`                                                                                                                                                                                                           |
+| [plugins/official/fragments/src/desktop/Fragments.tsx](../../plugins/official/fragments/src/desktop/Fragments.tsx)                 | `Fragments`、`FragmentBody`                                                                                                                                                                                           |
+| [plugins/official/fragments/src/desktop/FragmentEditor.tsx](../../plugins/official/fragments/src/desktop/FragmentEditor.tsx)       | `FragmentEditor`、`FragmentImages`、`FragmentImage`                                                                                                                                                                   |
+| [plugins/official/notes/src/desktop/AttachmentImage.tsx](../../plugins/official/notes/src/desktop/AttachmentImage.tsx)             | `AttachmentImageView`                                                                                                                                                                                                 |
+| [plugins/official/notes/src/desktop/NoteResources.tsx](../../plugins/official/notes/src/desktop/NoteResources.tsx)                 | `NoteResources`                                                                                                                                                                                                       |
+| [plugins/official/notes/src/desktop/Notes.tsx](../../plugins/official/notes/src/desktop/Notes.tsx)                                 | `NoteEditor`                                                                                                                                                                                                          |
+| [apps/desktop/src/pages/plugins/Plugins.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/plugins/Plugins.tsx)                         | `PermissionChoices`、`PluginIcon`、`Plugins`                                                                                                                                                                          |
+| [apps/desktop/src/pages/settings/AttachmentCleanup.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/AttachmentCleanup.tsx)   | `AttachmentCleanup`                                                                                                                                                                                                   |
+| [apps/desktop/src/pages/settings/Settings.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/Settings.tsx)                     | `SettingsPage`                                                                                                                                                                                                        |
+| [StorageSourceSettings.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/StorageSourceSettings.tsx) | `StorageSourceSettings` |
+| [StorageVerification.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/StorageVerification.tsx) | `StorageVerification` |
+| [RetainedDatabases.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/RetainedDatabases.tsx) | `RetainedDatabases` |
+| [apps/desktop/src/pages/settings/SyncSettings.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/settings/SyncSettings.tsx)             | `SyncSettings`                                                                                                                                                                                                        |
+| [plugins/official/subscriptions/src/desktop/Subscriptions.tsx](../../plugins/official/subscriptions/src/desktop/Subscriptions.tsx) | `PaymentForm`、`ServiceForm`、`Subscriptions`                                                                                                                                                                         |
+| [plugins/official/whiteboard/src/desktop/Whiteboard.tsx](../../plugins/official/whiteboard/src/desktop/Whiteboard.tsx)             | `BoardEditor`、`Whiteboard`                                                                                                                                                                                           |
+| [apps/desktop/src/shell/CommandPalette.tsx](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/shell/CommandPalette.tsx)                           | `CommandPalette`、`QuickCapture`                                                                                                                                                                                      |
 
 ## 全部样式来源
 
@@ -85,14 +84,14 @@
 
 | 桌面入口                                                                                                         | 唯一共享实现                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [apps/desktop/src/components/DeclarativePlugin.css](../../apps/desktop/src/components/DeclarativePlugin.css)     | [packages/ui/src/recipes/components-DeclarativePlugin.css](../../packages/ui/src/recipes/components-DeclarativePlugin.css)     |
-| [apps/desktop/src/components/PluginContributions.css](../../apps/desktop/src/components/PluginContributions.css) | [packages/ui/src/recipes/components-PluginContributions.css](../../packages/ui/src/recipes/components-PluginContributions.css) |
-| [apps/desktop/src/components/action-island.css](../../apps/desktop/src/components/action-island.css)             | [packages/ui/src/recipes/components-action-island.css](../../packages/ui/src/recipes/components-action-island.css)             |
-| [apps/desktop/src/components/bookmarks.css](../../apps/desktop/src/components/bookmarks.css)                     | [packages/ui/src/recipes/components-bookmarks.css](../../packages/ui/src/recipes/components-bookmarks.css)                     |
-| [apps/desktop/src/pages/task-list/task-list.css](../../apps/desktop/src/pages/task-list/task-list.css)           | [packages/ui/src/recipes/pages-task-list.css](../../packages/ui/src/recipes/pages-task-list.css)                               |
-| [apps/desktop/src/pages/plugins/plugins.css](../../apps/desktop/src/pages/plugins/plugins.css)                   | [packages/ui/src/recipes/pages-plugins-plugins.css](../../packages/ui/src/recipes/pages-plugins-plugins.css)                   |
-| [apps/desktop/src/pages/whiteboard/whiteboard.css](../../apps/desktop/src/pages/whiteboard/whiteboard.css)       | [packages/ui/src/recipes/pages-whiteboard-whiteboard.css](../../packages/ui/src/recipes/pages-whiteboard-whiteboard.css)       |
-| [apps/desktop/src/styles/app.css](../../apps/desktop/src/styles/app.css)                                         | [packages/ui/src/recipes/styles-app.css](../../packages/ui/src/recipes/styles-app.css)                                         |
+| [apps/desktop/src/components/DeclarativePlugin.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/DeclarativePlugin.css)     | [packages/ui/src/recipes/components-DeclarativePlugin.css](../../packages/ui/src/recipes/components-DeclarativePlugin.css)     |
+| [apps/desktop/src/components/PluginContributions.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/PluginContributions.css) | [packages/ui/src/recipes/components-PluginContributions.css](../../packages/ui/src/recipes/components-PluginContributions.css) |
+| [apps/desktop/src/components/action-island.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/action-island.css)             | [packages/ui/src/recipes/components-action-island.css](../../packages/ui/src/recipes/components-action-island.css)             |
+| [apps/desktop/src/components/bookmarks.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/components/bookmarks.css)                     | [packages/ui/src/recipes/components-bookmarks.css](../../packages/ui/src/recipes/components-bookmarks.css)                     |
+| [plugins/official/task-list/src/desktop/task-list.css](../../plugins/official/task-list/src/desktop/task-list.css)           | [packages/ui/src/recipes/pages-task-list.css](../../packages/ui/src/recipes/pages-task-list.css)                               |
+| [apps/desktop/src/pages/plugins/plugins.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/pages/plugins/plugins.css)                   | [packages/ui/src/recipes/pages-plugins-plugins.css](../../packages/ui/src/recipes/pages-plugins-plugins.css)                   |
+| [plugins/official/whiteboard/src/desktop/whiteboard.css](../../plugins/official/whiteboard/src/desktop/whiteboard.css)       | [packages/ui/src/recipes/pages-whiteboard-whiteboard.css](../../packages/ui/src/recipes/pages-whiteboard-whiteboard.css)       |
+| [apps/desktop/src/styles/app.css](https://github.com/mozhi-t/Islune/blob/dev/apps/desktop/src/styles/app.css)                                         | [packages/ui/src/recipes/styles-app.css](../../packages/ui/src/recipes/styles-app.css)                                         |
 
 ## 第三方视图与原生控件
 
@@ -102,14 +101,14 @@ Input、Textarea、Select、Checkbox、Progress 等共享控件采用 HeroUI。�
 
 ## 防遗漏检查
 
-`pnpm audit:ui` 和 `tests/ui-coverage.test.ts` 会：
+主仓库中的 `pnpm audit:ui` 和 `tests/ui-coverage.test.ts` 会：
 
 - 扫描所有宿主界面定义与 JSX 呈现结构，遇到未登记的界面或改变后的呈现结构时失败。
 - 检查每一个桌面 CSS 都导入公共样式，并校验样式类清单。
 - 检查所有共享呈现组件都能从插件 SDK 访问，且共享源不引用桌面原生服务。
 - 核对实际使用的第三方 UI 依赖及 SDK 入口。
 
-当前逐项记录在 [ui-inventory.json](ui-inventory.json)。界面变化后应审查并更新相应记录；新增公共样式类后运行 `pnpm audit:ui --write-classes` 更新类型清单。构建测试还会实际打包全部第三方入口与白板字体；浏览器测试在现有插件 CSP 下渲染编辑器、图表、网格、白板及通用组件。
+当前逐项记录在 [ui-inventory.json](ui-inventory.json)。界面变化后应审查并更新相应记录；新增公共样式类后在主仓库运行 `pnpm audit:ui --write-classes` 更新类型清单。构建测试还会实际打包全部第三方入口与白板字体；浏览器测试在现有插件 CSP 下渲染编辑器、图表、网格、白板及通用组件。
 
 ## 笔记与通用悬浮菜单
 

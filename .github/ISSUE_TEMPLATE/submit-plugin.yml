@@ -1,5 +1,5 @@
-name: 提交插件
-description: 申请将第三方插件加入 Islune 插件目录
+name: 第三方插件提交
+description: 提交已发布的独立插件，申请收录到 Islune 官方插件市场
 title: "[插件提交] "
 body:
   - type: input

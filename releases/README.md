@@ -7,4 +7,4 @@
 - [GitHub Release 附件清单样例](2026-12-13-example/attachment-manifest.example.json)
 - [中英文发布页样例](RELEASE.example.md)
 
-样例目录带有 `-example` 后缀，版本和包校验数据仅用于审阅。其中笔记和白板演示升版，其余三个插件演示复用。实际发布步骤见 [打包与发布说明](../docs/releasing.md)。
+样例目录带有 `-example` 后缀，版本和包校验数据仅用于审阅。示例同时展示了如何升级有变更的插件和复用其余插件包。实际发布步骤见 [打包与发布说明](../docs/releasing.md)。
