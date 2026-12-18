@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    {
+      "id": "recent-notes",
+      "defaultSize": {
+        "w": 3,
+        "h": 2
+      },
+      "name": "最近笔记",
+      "entrypoint": "recent_notes",
+      "group": "文档",
+      "preview": {
+        "rows": [
+          "旅行手记",
+          "读书摘录",
+          "工作周报"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "favorite-notes",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "收藏笔记",
+      "entrypoint": "favorite_notes",
+      "group": "文档",
+      "preview": {
+        "rows": [
+          "书单",
+          "会议模板"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "quick-note",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "快速笔记",
+      "entrypoint": "quick_note",
+      "group": "速记",
+      "preview": {
+        "rows": [
+          "春日出行",
+          "周六沿湖骑行，记得带相机。"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "id": "note-preview",
+      "defaultSize": {
+        "w": 4,
+        "h": 4
+      },
+      "name": "笔记预览",
+      "entrypoint": "note_preview",
+      "group": "文档",
+      "preview": {
+        "rows": [
+          "旅行手记",
+          "沿着海边的小路走到灯塔。"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 3
+      }
+    }
+  ]
+}

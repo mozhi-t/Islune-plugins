@@ -1,11 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
-import {
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PluginUIProvider, Toast } from '@workspace/plugin-sdk/ui';
 import '@workspace/plugin-sdk/ui/styles.css';
+import { OfficialWidget } from '../../../packages/official-plugin-tools/src/desktop/pages/dashboard/OfficialWidget';
 import TaskList from '../../../plugins/official/task-list/src/desktop/TaskList';
 import { useAppStore } from '../../../packages/official-plugin-tools/src/desktop/stores/app';
 import type { Row } from '../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -148,6 +146,13 @@ Object.assign(window, {
 });
 function Fixture() {
   const store = useAppStore();
+  const widgetId = new URLSearchParams(location.search).get('widget');
+  if (widgetId)
+    return (
+      <div className="widget-body" data-view={widgetId}>
+        <OfficialWidget widget={{ widgetId, pluginId: 'official.task-list', settings: {} }} />
+      </div>
+    );
   return (
     <>
       <main className="content" style={{ height: '100vh', boxSizing: 'border-box' }}>

@@ -29,44 +29,6 @@
         "name": "笔记"
       }
     ],
-    "widgets": [
-      {
-        "id": "recent-notes",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "最近笔记",
-        "entrypoint": "recent_notes"
-      },
-      {
-        "id": "favorite-notes",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "收藏笔记",
-        "entrypoint": "favorite_notes"
-      },
-      {
-        "id": "quick-note",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "快速笔记",
-        "entrypoint": "quick_note"
-      },
-      {
-        "id": "note-preview",
-        "defaultSize": {
-          "w": 4,
-          "h": 4
-        },
-        "name": "笔记预览",
-        "entrypoint": "note_preview"
-      }
-    ],
     "commands": [
       {
         "id": "notes.new",

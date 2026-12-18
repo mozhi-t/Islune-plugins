@@ -978,3 +978,73 @@ test('saving one recurring occurrence never stops later occurrences', async ({ p
   await page.getByRole('button', { name: '停止后续重复', exact: true }).click();
   expect(await page.evaluate(() => (window as any).taskFixture.series[0].enabled)).toBe(0);
 });
+
+test('task widgets use the live feed, include date-only tasks and complete with the current version', async ({
+  page,
+}) => {
+  const show = (id: string) => page.goto('/__task_list__/index.html?widget=' + id);
+  await page.setViewportSize({ width: 143, height: 102 });
+  await show('task-count');
+  await expect(page.locator('.task-widget-count b')).toHaveText('4');
+  for (const [id, remaining] of [
+    ['task-progress', 4],
+    ['today-progress', 1],
+  ] as const) {
+    await show(id);
+    const bar = page.getByRole('progressbar');
+    await expect(bar).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.locator('.completion-totals')).toContainText('未完成 ' + remaining);
+    await page.evaluate(() => {
+      const { tasks } = (
+        window as unknown as { taskFixture: { tasks: { id: string; completed: number }[] } }
+      ).taskFixture;
+      tasks.find((row) => row.id === 'today')!.completed = 1;
+      window.dispatchEvent(new Event('task-list-changed'));
+    });
+    await expect(bar).toHaveAttribute('aria-valuenow', String(100 / remaining));
+    await expect(page.locator('.completion-totals')).toContainText('已完成 1');
+    const dial = (await page.locator('.completion-dial').boundingBox())!;
+    const counts = (await page.locator('.completion-totals').boundingBox())!;
+    expect(dial.x + dial.width).toBeLessThan(counts.x);
+    await expect(page.locator('.completion-totals svg')).toHaveCount(2);
+    expect(
+      await page
+        .locator('.completion-totals b')
+        .evaluateAll((nodes) => new Set(nodes.map((n) => getComputedStyle(n).color)).size),
+    ).toBe(2);
+
+    await expect(page.locator('.completion-totals')).toContainText('未完成 ' + (remaining - 1));
+    expect(
+      await page
+        .locator('.widget-body')
+        .evaluate(
+          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1,
+        ),
+    ).toBe(true);
+  }
+  await show('today-pending');
+  await expect(page.locator('.task-widget-count b')).toHaveText('1');
+  await page.setViewportSize({ width: 297, height: 102 });
+  await show('seven-day-tasks');
+  await expect(page.locator('.agenda-entry')).toHaveCount(2);
+  await expect(page.locator('.agenda-total b')).toHaveText('2');
+  await expect(page.locator('.widget-list-row')).toHaveCount(0);
+  await expect
+    .poll(() => page.locator('.widget-body').evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBe(0);
+  await page.screenshot({
+    path: join(root, '.test-runtime', 'task-widget.png'),
+    animations: 'disabled',
+  });
+  await show('today-tasks');
+  await expect(page.getByText('全天')).toBeVisible();
+  const first = (await page.locator('.agenda-entry').boundingBox())!;
+  const total = (await page.locator('.agenda-total').boundingBox())!;
+  expect(first.y).toBeLessThan(8);
+  expect(total.y).toBeGreaterThan(first.y);
+
+  await expect(page.locator('.agenda-priority')).toHaveAttribute('data-priority', '2');
+  await expect(page.getByText('查看全部')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: '完成 完成任务清单的交互设计' }).press('Space');
+  await expect(page.getByText('今天没有到期的待办')).toBeVisible();
+});

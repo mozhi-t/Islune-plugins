@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    {
+      "id": "monthly-cost",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "月均订阅成本",
+      "entrypoint": "monthly_cost",
+      "group": "统计",
+      "preview": {
+        "value": "¥ 168.00"
+      },
+      "minSize": {
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "id": "upcoming-bills",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "即将扣费",
+      "entrypoint": "upcoming_bills",
+      "group": "账单",
+      "preview": {
+        "rows": [
+          "音乐会员 · 明天",
+          "云存储 · 周五"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "expiring-services",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "即将到期",
+      "entrypoint": "expiring_services",
+      "group": "账单",
+      "preview": {
+        "rows": [
+          "视频会员 · 还剩 5 天",
+          "云盘 · 还剩 8 天"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "subscription-count",
+      "defaultSize": {
+        "w": 2,
+        "h": 2
+      },
+      "name": "订阅数量",
+      "entrypoint": "subscription_count",
+      "group": "统计",
+      "preview": {
+        "value": "8"
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "category-expenses",
+      "defaultSize": {
+        "w": 4,
+        "h": 4
+      },
+      "name": "分类开销",
+      "entrypoint": "category_expenses",
+      "group": "统计",
+      "preview": {
+        "rows": [
+          "影音 · ¥ 36",
+          "工具 · ¥ 25",
+          "阅读 · ¥ 18"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    }
+  ]
+}

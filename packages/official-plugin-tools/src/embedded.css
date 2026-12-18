@@ -28,23 +28,3 @@ body {
   min-block-size: 0;
   padding-inline: clamp(16px, 3.5vw, 40px);
 }
-
-.widget-empty.official-widget-empty {
-  display: grid;
-  grid-template-rows: minmax(min-content, 1fr) auto;
-  justify-content: stretch;
-  justify-items: center;
-  gap: 8px;
-  min-height: 0;
-}
-
-.official-widget-empty > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.official-widget-empty > a > svg {
-  flex: none;
-}

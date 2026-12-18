@@ -9,3 +9,7 @@ export function seven_day_tasks() { widget("近7天任务"); }
 export function today_tasks() { widget("今日待办"); }
 export function upcoming_tasks() { widget("即将到期任务"); }
 export function task_progress() { widget("任务进度"); }
+
+export function today_progress() { widget("今日任务进度"); }
+export function task_count() { widget("任务总数"); }
+export function today_pending() { widget("今日未完成"); }

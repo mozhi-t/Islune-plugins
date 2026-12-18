@@ -53,8 +53,12 @@ function PluginSurface({
         void navigate(lastRoute, { replace: true });
       }
       if (input?.type === 'islune-notification-action')
-        useAppStore.getState().toasts.find((n) => n.id === input.id)?.action?.onPress();
-      if (input?.type === 'islune-notification-close') useAppStore.getState().dismissToast(input.id);
+        useAppStore
+          .getState()
+          .toasts.find((n) => n.id === input.id)
+          ?.action?.onPress();
+      if (input?.type === 'islune-notification-close')
+        useAppStore.getState().dismissToast(input.id);
       if (input?.type === 'islune-plugin-refresh') void client.invalidateQueries();
       if (input?.type === 'islune-plugin-flush') {
         void flushAll()
@@ -76,9 +80,21 @@ function PluginSurface({
         setTheme(input.theme);
       }
     }
+    function widgetMenu(event: MouseEvent) {
+      if (!widget || configureWidget) return;
+      event.preventDefault();
+      window.parent.postMessage(
+        { type: 'islune-widget-menu', x: event.clientX, y: event.clientY },
+        '*',
+      );
+    }
+    window.addEventListener('contextmenu', widgetMenu, true);
     window.addEventListener('message', accept);
     window.parent.postMessage({ type: 'islune-plugin-ready' }, '*');
-    return () => window.removeEventListener('message', accept);
+    return () => {
+      window.removeEventListener('contextmenu', widgetMenu, true);
+      window.removeEventListener('message', accept);
+    };
   }, [navigate, setTheme]);
 
   useEffect(() => {
@@ -110,7 +126,7 @@ function PluginSurface({
           }}
         />
       ) : widgetDraft ? (
-        <div className="widget-body">
+        <div className="widget-body" data-view={widgetDraft.widgetId}>
           <OfficialWidget widget={widgetDraft} />
         </div>
       ) : (
