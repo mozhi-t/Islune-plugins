@@ -1,8 +1,23 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
+  "syncFrom": 1,
   "tables": [
     {
       "name": "items",
+      "search": {
+        "title": "title",
+        "fields": [
+          "content",
+          "url",
+          "tags"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": false,
+        "preserve": []
+      },
       "columns": [
         {
           "name": "title",
@@ -74,6 +89,7 @@
     },
     {
       "name": "tags",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -101,6 +117,7 @@
     },
     {
       "name": "item_tags",
+      "search": {},
       "columns": [
         {
           "name": "item_id",

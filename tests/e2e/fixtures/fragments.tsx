@@ -54,29 +54,6 @@ const normalize = (row: Row) => {
   return row;
 };
 rows.forEach(normalize);
-const tree = () => {
-  const tags = new Map<
-    string,
-    { id: string; name: string; path: string; parentId: string | null; notes: Set<string> }
-  >();
-  for (const row of rows.filter((r) => !r.deleted_at))
-    for (const path of row.tags as string[]) {
-      const segments = path.split('/');
-      for (let i = 0; i < segments.length; i++) {
-        const part = segments.slice(0, i + 1).join('/');
-        if (!tags.has(part))
-          tags.set(part, {
-            id: part,
-            name: segments[i],
-            path: part,
-            parentId: i ? segments.slice(0, i).join('/') : null,
-            notes: new Set(),
-          });
-        tags.get(part)!.notes.add(row.id);
-      }
-    }
-  return [...tags.values()].map(({ notes, ...t }) => ({ ...t, count: notes.size }));
-};
 Object.assign(window, {
   isTauri: true,
   fragmentFixture: { rows, notifications },
@@ -89,25 +66,17 @@ Object.assign(window, {
       }
       if (command === 'database_request') {
         const { operation, payload } = args;
-        if (operation === 'fragments.tagTree') return tree();
-        if (operation === 'fragments.list')
-          return {
-            items: structuredClone(
-              rows
-                .filter(
-                  (r) =>
-                    Boolean(r.deleted_at) === Boolean(payload.deletedOnly) &&
-                    (!payload.tagPath ||
-                      (r.tags as string[]).some(
-                        (t) => t === payload.tagPath || t.startsWith(payload.tagPath + '/'),
-                      )),
-                )
-                .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
-            ),
-            nextCursor: null,
-          };
-        if (operation === 'select')
-          return structuredClone(rows.filter((r) => r.id === payload.where.id && !r.deleted_at));
+        if (operation === 'select') {
+          const filtered = rows.filter((row) =>
+            Boolean(row.deleted_at) === Boolean(payload.deletedOnly) &&
+            (!payload.where || row.id === payload.where.id) &&
+            (!payload.ids || payload.ids.includes(row.id)));
+          const field = payload.orderBy ?? 'created_at';
+          filtered.sort((a,b) => (String(a[field]).localeCompare(String(b[field])) || a.id.localeCompare(b.id)) * (payload.descending ? -1 : 1));
+          const start = payload.after ? filtered.findIndex(row => row.id === payload.after.id) + 1 : 0;
+          return structuredClone(filtered.slice(start, start + (payload.limit ?? 200)).map(row =>
+            payload.fields ? Object.fromEntries(payload.fields.map((key: string) => [key,row[key]])) : row));
+        }
         if (operation === 'insert') {
           const row = normalize({
             ...payload.values,
