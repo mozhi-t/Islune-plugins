@@ -36,6 +36,12 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
   }
 }
 export const db = {
+  transaction: (pluginId: string, operations: import('@workspace/plugin-sdk').DatabaseStep[]) =>
+    call<import('@workspace/plugin-sdk').DatabaseReceipt[]>('database_request', {
+      pluginId,
+      operation: 'transaction',
+      payload: { operations },
+    }),
   changeNoteTrash: (id: string, operation: 'delete' | 'restore' | 'purge', version?: number) =>
     call<Row>('database_request', {
       pluginId: 'official.notes',
