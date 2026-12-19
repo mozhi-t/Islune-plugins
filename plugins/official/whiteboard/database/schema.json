@@ -1,8 +1,24 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "syncFrom": 1,
   "tables": [
     {
       "name": "boards",
+      "search": {
+        "title": "title",
+        "fields": []
+      },
+      "beforeUpdate": {
+        "into": "revisions",
+        "setting": "historyEnabled",
+        "fields": {
+          "board_id": "id",
+          "elements": "elements",
+          "app_state": "app_state",
+          "files": "files",
+          "board_version": "version"
+        }
+      },
       "columns": [
         {
           "name": "title",
@@ -38,6 +54,7 @@
     },
     {
       "name": "revisions",
+      "search": {},
       "columns": [
         {
           "name": "board_id",
@@ -73,6 +90,7 @@
     },
     {
       "name": "resources",
+      "search": {},
       "columns": [
         {
           "name": "board_id",
