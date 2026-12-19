@@ -1,3 +1,4 @@
+import { noteActions } from './note-actions';
 import { Select } from '@islune/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -688,7 +689,7 @@ export const NoteEditor = memo(function NoteEditor({
     actionLock.current = true;
     try {
       await flush();
-      const saved = await db.restoreNoteHistory(note.id, revisionId, version.current);
+      const saved = await noteActions.restoreNoteHistory(note.id, revisionId, version.current);
       version.current = number(saved, 'version');
       snapshot.current = {
         ...snapshot.current,

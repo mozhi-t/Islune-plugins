@@ -42,47 +42,6 @@ export const db = {
       operation: 'transaction',
       payload: { operations },
     }),
-  changeNoteTrash: (id: string, operation: 'delete' | 'restore' | 'purge', version?: number) =>
-    call<Row>('database_request', {
-      pluginId: 'official.notes',
-      operation,
-      payload: { table: 'documents', where: { id, ...(version === undefined ? {} : { version }) } },
-    }),
-  noteHistory: (payload: {
-    documentId: string;
-    from?: string;
-    to?: string;
-    cursor?: { time: string; id: string; version: number } | null;
-    limit?: number;
-  }) =>
-    call<import('../../../../../plugins/official/notes/src/desktop/note-history').HistoryPage>('database_request', {
-      pluginId: 'official.notes',
-      operation: 'notes.history',
-      payload,
-    }),
-  noteHistoryDetail: (documentId: string, revisionId: string) =>
-    call<Row>('database_request', {
-      pluginId: 'official.notes',
-      operation: 'notes.historyDetail',
-      payload: { documentId, revisionId },
-    }),
-  restoreNoteHistory: (documentId: string, revisionId: string, expectedVersion: number) =>
-    call<Row>('database_request', {
-      pluginId: 'official.notes',
-      operation: 'notes.restoreHistory',
-      payload: { documentId, revisionId, expectedVersion },
-    }),
-  reorderNotes: (move: {
-    kind: 'folder' | 'note';
-    id: string;
-    parentId: string | null;
-    before?: { kind: 'folder' | 'note'; id: string } | null;
-  }) =>
-    call('database_request', {
-      pluginId: 'official.notes',
-      operation: 'notes.reorder',
-      payload: move,
-    }),
   select: (pluginId: string, table: string, options: Record<string, unknown> = {}) =>
     call<Row[]>('database_request', {
       pluginId,

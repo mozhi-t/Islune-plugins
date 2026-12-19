@@ -1,3 +1,4 @@
+import { noteActions } from './note-actions';
 import type { CSSProperties } from 'react';
 import { Select } from '@islune/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +24,6 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button, Empty, Switch, Input, PageLoading, Typography } from '@islune/ui';
-import { db } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import AttachmentImage from './AttachmentImage';
 import { NoteBlocks, noteNodeTypes } from './NoteBlocks';
 import { noteToEditor } from './note-format';
@@ -142,7 +142,7 @@ export function NoteHistory({
   const query = useInfiniteQuery({
     queryKey: ['notes-history', documentId, applied],
     initialPageParam: null as { time: string; id: string; version: number } | null,
-    queryFn: ({ pageParam }) => db.noteHistory({ documentId, ...applied, cursor: pageParam }),
+    queryFn: ({ pageParam }) => noteActions.noteHistory({ documentId, ...applied, cursor: pageParam }),
     getNextPageParam: (page) => page.cursor ?? undefined,
   });
   const events = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
@@ -175,9 +175,9 @@ export function NoteHistory({
     queryKey: ['notes-history-detail', documentId, oldest?.id, newest?.id],
     enabled: !!oldest && !!newest && !completing,
     queryFn: async () => {
-      const first = await db.noteHistoryDetail(documentId, oldest!.id);
+      const first = await noteActions.noteHistoryDetail(documentId, oldest!.id);
       const last =
-        oldest!.id === newest!.id ? first : await db.noteHistoryDetail(documentId, newest!.id);
+        oldest!.id === newest!.id ? first : await noteActions.noteHistoryDetail(documentId, newest!.id);
       return historyComparison(first, last, documentId);
     },
   });

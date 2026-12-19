@@ -1,9 +1,21 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "syncFrom": 1,
   "tables": [
     {
       "name": "documents",
+      "search": {
+        "title": "title",
+        "fields": [
+          "plain_text"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": true,
+        "preserve": []
+      },
       "history": {
         "setting": "historyEnabled",
         "enabledColumn": "history_enabled"
@@ -87,6 +99,7 @@
     },
     {
       "name": "folders",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -108,6 +121,7 @@
     },
     {
       "name": "block_revisions",
+      "search": {},
       "indexes": [
         { "name": "identity", "columns": ["document_id", "block_id", "revision"] }
       ],
@@ -146,6 +160,7 @@
     },
     {
       "name": "tags",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -163,6 +178,7 @@
     },
     {
       "name": "revisions",
+      "search": {},
       "indexes": [
         { "name": "timeline", "columns": ["document_id", "created_at", "document_version", "id"] }
       ],
@@ -221,6 +237,7 @@
     },
     {
       "name": "document_tags",
+      "search": {},
       "columns": [
         {
           "name": "document_id",
@@ -238,6 +255,7 @@
     },
     {
       "name": "links",
+      "search": {},
       "columns": [
         {
           "name": "source_id",

@@ -1,7 +1,8 @@
+import { noteActions } from './note-actions';
 import { confirmDialog } from '@islune/ui';
 import type { QueryClient } from '@tanstack/react-query';
 import { flushAll } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
-import { db, number } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { number } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 
 export type NoteTrashOperation = 'delete' | 'restore' | 'purge';
@@ -24,14 +25,14 @@ export async function changeNoteTrash(
   )
     return;
   if (operation === 'delete') await flushAll();
-  const row = await db.changeNoteTrash(id, operation);
+  const row = await noteActions.changeNoteTrash(id, operation);
   if (operation === 'delete') {
     let undoing = false;
     async function undo() {
       if (undoing) return;
       undoing = true;
       try {
-        await db.changeNoteTrash(id, 'restore', number(row, 'version'));
+        await noteActions.changeNoteTrash(id, 'restore', number(row, 'version'));
         updateToast(toastId, {
           action: { label: '已撤回', disabled: true, onPress: () => {} },
         });
