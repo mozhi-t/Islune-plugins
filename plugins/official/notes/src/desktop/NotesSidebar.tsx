@@ -53,7 +53,13 @@ import {
 } from '@islune/ui';
 import { NoteOutline } from './NoteOutline';
 import { NotesTreeViewport } from './NotesTreeViewport';
-import { db, number, settings, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  db,
+  number,
+  settings,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { flushAll } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { blockText, noteBlocks, type NoteDocument } from './note-format';
@@ -150,6 +156,14 @@ const TreeRow = memo(function TreeRow({
         className={`notes-tree-row ${selected ? 'selected' : ''} ${locating ? 'is-located' : ''} ${drag.isDragging ? 'is-dragging' : ''}`}
         style={{ paddingInlineStart: 4 + entry.depth * noteTreeIndent }}
       >
+        {Array.from({ length: entry.depth }, (_, level) => (
+          <span
+            key={level}
+            aria-hidden="true"
+            className="notes-tree-guide"
+            style={{ left: 14 + level * noteTreeIndent }}
+          />
+        ))}
         {folder ? (
           <button
             type="button"
@@ -206,7 +220,7 @@ const TreeRow = memo(function TreeRow({
             }}
             onClick={(event) => {
               if (event.detail > 1) return;
-              if (folder) onToggle();
+              if (folder && group) onToggle();
               else onSelect();
             }}
             onDoubleClick={(event) => {
@@ -253,6 +267,7 @@ export function NotesSidebar({
   document,
   group,
   onGroup,
+  onCreateNote,
   onSelect,
   onRefresh,
   onLocate,
@@ -274,6 +289,7 @@ export function NotesSidebar({
   document: NoteDocument | null;
   group: string;
   onGroup: (id: string) => void;
+  onCreateNote: (parent: string) => Promise<void>;
   onSelect: (id: string) => void;
   onRefresh: () => Promise<unknown>;
   onLocate: () => void;
@@ -605,6 +621,10 @@ export function NotesSidebar({
     onRename: startRename,
     onToggle: toggle,
     onSelect: (entry) => {
+      if (entry.kind !== 'note') {
+        onGroup(entry.kind === 'ungrouped' ? '' : entry.id);
+        return;
+      }
       onGroup(entry.parent === ungroupedId ? '' : (entry.parent ?? ''));
       onSelect(entry.id);
     },
@@ -951,6 +971,10 @@ export function NotesSidebar({
               <FloatingMenuItem onSelect={() => startRename(selectedMenu)}>
                 <Pencil size={16} />
                 重命名分组
+              </FloatingMenuItem>
+              <FloatingMenuItem onSelect={() => void onCreateNote(selectedMenu.id)}>
+                <FileText size={16} />
+                在此分组新建笔记
               </FloatingMenuItem>
               <FloatingMenuItem onSelect={() => createGroup(selectedMenu.id)}>
                 <FolderPlus size={16} />

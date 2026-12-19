@@ -1,4 +1,3 @@
-import { Button } from '@islune/ui';
 import { virtualRange } from '@islune/ui/virtual-range';
 import { ChevronRight } from 'lucide-react';
 import {
@@ -50,10 +49,9 @@ const OutlineRow = memo(function OutlineRow({
         } as CSSProperties
       }
     >
-      <Button
-        variant="ghost"
+      <button
         type="button"
-        className="notes-outline-row"
+        className="notes-outline-row islune-button"
         data-outline-id={entry.id}
         aria-current={active ? 'location' : undefined}
         aria-expanded={parent ? open : undefined}
@@ -61,7 +59,7 @@ const OutlineRow = memo(function OutlineRow({
         onClick={() => onActivate(entry.id)}
       >
         <span className="notes-outline-text">{entry.title}</span>
-      </Button>
+      </button>
       {entry.ancestors.map((ancestor, level) => (
         <span
           key={ancestor}
@@ -71,19 +69,18 @@ const OutlineRow = memo(function OutlineRow({
         />
       ))}
       {parent && (
-        <Button
-          variant="ghost"
+        <button
           type="button"
-          className="notes-outline-toggle"
+          className="notes-outline-toggle islune-button"
           data-outline-toggle={entry.id}
           aria-label={`${open ? '收起' : '展开'}：${entry.title}`}
           aria-expanded={open}
           tabIndex={-1}
-          preventFocusOnPress
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onToggle(entry.id)}
         >
           <ChevronRight size={14} />
-        </Button>
+        </button>
       )}
     </div>
   );
@@ -102,7 +99,7 @@ export const NoteOutline = memo(function NoteOutline({
   animate: boolean;
   onJump?: () => void;
 }) {
-  const entries = useMemo(() => noteOutline(document), [document]);
+  const entries = useMemo(() => noteOutline(enabled ? document : null), [document, enabled]);
   const indices = useMemo(
     () => new Map(entries.map((entry, index) => [entry.id, index])),
     [entries],
@@ -148,7 +145,8 @@ export const NoteOutline = memo(function NoteOutline({
           scroller.scrollTop +
           target.getBoundingClientRect().top -
           scroller.getBoundingClientRect().top -
-          72,
+          (scroller.querySelector('.notes-fixed-header')?.clientHeight ?? 60) -
+          12,
         behavior: 'instant',
       });
       setActive(id);
@@ -216,10 +214,10 @@ export const NoteOutline = memo(function NoteOutline({
     if (!scroller || !editor) return;
     // Cache DOM nodes once per document update. Scroll frames only measure O(log n) nodes.
     const blocks = new Map(
-      Array.from(editor.querySelectorAll<HTMLElement>('[data-block-id]'), (element) => [
-        element.dataset.blockId!,
-        element,
-      ]),
+      Array.from(
+        editor.querySelectorAll<HTMLElement>(':is(h1,h2,h3,h4,h5,h6)[data-block-id]'),
+        (element) => [element.dataset.blockId!, element],
+      ),
     );
     const ordered = entries.flatMap((entry) => {
       const element = blocks.get(entry.id);
@@ -228,9 +226,10 @@ export const NoteOutline = memo(function NoteOutline({
     headings.current = new Map(ordered.map(({ id, element }) => [id, element]));
     if (requested.current && !indices.has(requested.current)) requested.current = null;
     let frame = 0;
+    const header = scroller.querySelector('.notes-fixed-header');
     const read = () => {
       frame = 0;
-      const edge = scroller.getBoundingClientRect().top + 80;
+      const edge = scroller.getBoundingClientRect().top + (header?.clientHeight ?? 60) + 20;
       const index = outlineReadingIndex(
         ordered.length,
         (index) => ordered[index].element.getBoundingClientRect().top,

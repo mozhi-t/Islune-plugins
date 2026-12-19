@@ -100,6 +100,7 @@ export function NoteHistory({
   typography,
   title,
   locked,
+  recording,
   onClose,
   onRestore,
 }: {
@@ -107,6 +108,7 @@ export function NoteHistory({
   typography: CSSProperties;
   title: string;
   locked: boolean;
+  recording: boolean;
   onClose: () => void;
   onRestore: (revisionId: string) => Promise<void>;
 }) {
@@ -373,7 +375,11 @@ export function NoteHistory({
         ) : !events.length ? (
           <Empty
             title="这段时间没有更改记录"
-            description="尝试扩大时间范围，保存正文时会自动记录更改。"
+            description={
+              recording
+                ? '尝试扩大时间范围，保存正文时会自动记录更改。'
+                : '这篇笔记已暂停记录历史。'
+            }
           />
         ) : (
           comparison.data && (
@@ -614,7 +620,12 @@ export function NoteHistory({
             <span data-kind="delete">删除</span>
             <span data-kind="modify">格式 / 结构</span>
           </div>
-          <p>还原只恢复正文，并保存为一次新的更改。{locked ? '当前笔记已锁定。' : ''}</p>
+          <p>
+            {recording
+              ? '还原只恢复正文，并保存为一次新的更改。'
+              : '已暂停记录历史，还原将覆盖当前正文，不会创建新快照。'}
+            {locked ? '当前笔记已锁定。' : ''}
+          </p>
           {restoreError && (
             <p className="notes-history-error" role="alert">
               {restoreError}

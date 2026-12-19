@@ -1,14 +1,15 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
-import {
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PluginUIProvider, Toast } from '@workspace/plugin-sdk/ui';
 import '@workspace/plugin-sdk/ui/styles.css';
 import pluginSettings from '../../../plugins/official/notes/settings.json';
 import NotesWorkspace from '../../../plugins/official/notes/src/desktop/NotesWorkspace';
-import { db, settings, type Row } from '../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  db,
+  settings,
+  type Row,
+} from '../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../packages/official-plugin-tools/src/desktop/stores/app';
 const trashFlow = new URLSearchParams(location.search).has('trashFlow');
 if (!trashFlow)
@@ -127,7 +128,8 @@ db.noteHistory = async ({ documentId, from, to, cursor, limit = 100 }) => {
   const items = structuredClone(sorted.slice(start, start + limit));
   const last = items.at(-1);
   return {
-    items: items as import('../../../plugins/official/notes/src/desktop/note-history').HistoryEvent[],
+    items:
+      items as import('../../../plugins/official/notes/src/desktop/note-history').HistoryEvent[],
     cursor:
       sorted.length > start + items.length && last
         ? { id: last.id, time: String(last.created_at), version: Number(last.document_version) }
@@ -256,14 +258,14 @@ function FixtureToasts() {
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
 });
-client.setQueryData(
-  ['plugin-settings-options', 'official.notes'],
-  Object.fromEntries(
+client.setQueryData(['plugin-settings-options', 'official.notes'], {
+  ...Object.fromEntries(
     pluginSettings.groups.flatMap(({ options }) =>
       options.flatMap((option) => ('default' in option ? [[option.key, option.default]] : [])),
     ),
   ),
-);
+  historyEnabled: !workload.has('historyOff'),
+});
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={['/notes?id=sample']}>

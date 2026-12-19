@@ -117,6 +117,17 @@ export const NoteBlocks = Extension.create({
   addGlobalAttributes() {
     return [
       {
+        types: ['image', 'table'],
+        attributes: {
+          blockAlign: {
+            default: null,
+            parseHTML: (element) => element.dataset.blockAlign ?? null,
+            renderHTML: (attrs) =>
+              attrs.blockAlign ? { 'data-block-align': attrs.blockAlign } : {},
+          },
+        },
+      },
+      {
         types: noteNodeTypes,
         attributes: {
           blockId: {
@@ -233,7 +244,10 @@ export const NoteBlocks = Extension.create({
             if (!editor.isEditable) return clear();
             if (element && button?.contains(element)) return;
             if (!element || !view.dom.contains(element)) return clear();
-            const block = element.closest<HTMLElement>(markerBlockSelector);
+            const block =
+              element.closest<HTMLElement>('.tableWrapper') ??
+              element.closest('.note-code')?.querySelector<HTMLElement>('pre') ??
+              element.closest<HTMLElement>(markerBlockSelector);
             if (block && view.dom.contains(block)) {
               show(block);
               return;
@@ -253,6 +267,7 @@ export const NoteBlocks = Extension.create({
             clear();
           };
           const hover = (event: PointerEvent) => {
+            if (event.buttons && !pinned) return clear();
             pointer = { x: event.clientX, y: event.clientY };
             if (!editor.isEditable) return clear();
             if (!pinned) hoverAt(event.target instanceof Element ? event.target : null);
