@@ -31,7 +31,8 @@ import AttachmentImage, { attachmentImageNode, extractAttachmentIds } from './At
 import { NoteImagePaste } from './note-image-paste';
 import { NoteImageEditing } from './NoteImageResize';
 import { NoteResources } from './NoteResources';
-import { TableKit } from '@tiptap/extension-table';
+import { NoteCodeBlock } from './NoteCodeBlock';
+import { NoteTables } from './NoteTables';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from '@tiptap/markdown';
@@ -57,7 +58,15 @@ import {
   Typography,
   useReducedUiMotion,
 } from '@islune/ui';
-import { call, db, jsonArray, number, settings, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  call,
+  db,
+  jsonArray,
+  number,
+  settings,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { registerSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { NoteBreadcrumb, type NoteBreadcrumbFolder } from './NoteBreadcrumb';
@@ -93,7 +102,10 @@ export const NoteEditor = memo(function NoteEditor({
   navigation: ReactNode;
 }) {
   const client = useQueryClient();
-  const typography = noteTypography(usePluginOptions('official.notes'));
+  const options = usePluginOptions('official.notes');
+  const typography = noteTypography(options);
+  const historyEnabled = options.historyEnabled === true;
+  const recording = note.history_enabled !== 0;
   const notify = useAppStore((s) => s.notify);
   const navigate = useNavigate();
   const [title, setTitle] = useState(text(note, 'title'));
@@ -102,6 +114,9 @@ export const NoteEditor = memo(function NoteEditor({
   const [more, setMore] = useState<HTMLElement | null>(null);
   const [metadataOpen, setMetadataOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(() => {
+    if (!historyEnabled) setHistoryOpen(false);
+  }, [historyEnabled]);
   const historyHost = useRef<HTMLElement>(null);
   const [linkModal, setLinkModal] = useState(false);
   const [url, setUrl] = useState('');
@@ -140,11 +155,15 @@ export const NoteEditor = memo(function NoteEditor({
   const extensions = useMemo(
     () => [
       StarterKit.configure({
+        codeBlock: false,
+        // Headings already accept Enter. Selecting text must not append a paragraph.
+        trailingNode: { notAfter: ['heading'] },
         link: { protocols: ['islune'], openOnClick: false, HTMLAttributes: { target: null } },
       }),
       AttachmentImage,
       NoteImagePaste.configure({ noteId: note.id }),
-      TableKit,
+      NoteCodeBlock,
+      NoteTables,
       TaskList,
       TaskItem.configure({ nested: true }),
       Markdown,
@@ -171,6 +190,12 @@ export const NoteEditor = memo(function NoteEditor({
       ),
     [initialSnapshot, useBodyBatches],
   );
+  // Keep the immutable editor document until a draft or a durable save needs it.
+  const pendingBody = useRef<(() => void) | null>(null);
+  const materialize = useCallback(() => {
+    pendingBody.current?.();
+    pendingBody.current = null;
+  }, []);
   const editor = useEditor({
     extensions,
     content: initialContent,
@@ -179,15 +204,18 @@ export const NoteEditor = memo(function NoteEditor({
     enableContentCheck: useBodyBatches,
     onUpdate: ({ editor: current, transaction }) => {
       if (!current.isEditable || transaction.getMeta('noteRevisionUpdate')) return;
-      snapshot.current = {
-        ...snapshot.current,
-        content: noteFromEditor(current.getJSON(), note.id),
-        plain_text: current.getText(),
+      const doc = current.state.doc;
+      pendingBody.current = () => {
+        snapshot.current = {
+          ...snapshot.current,
+          content: noteFromEditor(doc.toJSON(), note.id),
+          plain_text: current.getText(),
+        };
+        onDocumentChange(note.id, snapshot.current.content);
       };
       editRevision.current++;
       dirty.current = true;
       setSaveState('尚未保存');
-      onDocumentChange(note.id, snapshot.current.content);
     },
   });
   useEffect(() => {
@@ -240,6 +268,11 @@ export const NoteEditor = memo(function NoteEditor({
   useEffect(() => {
     const editable = !trash && !locked && !busy && !historyOpen;
     if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
+    editor?.view.dom
+      .querySelectorAll<HTMLSelectElement>('.note-code-bar select')
+      .forEach((select) => {
+        select.disabled = !editable;
+      });
     if (locked) {
       editor?.commands.blur();
       setMore(null);
@@ -247,13 +280,14 @@ export const NoteEditor = memo(function NoteEditor({
   }, [editor, locked, trash, busy, historyOpen]);
   useEffect(() => setLocked(!!number(note, 'locked')), [note.locked]);
   const persistDraft = useCallback(() => {
+    materialize();
     const value = { title: titleRef.current, ...snapshot.current, version: version.current };
     const write = async () => {
       await settings.set(`draft.notes.${note.id}`, value);
     };
     draftQueue.current = draftQueue.current.catch(() => {}).then(write);
     return draftQueue.current;
-  }, [note.id]);
+  }, [note.id, materialize]);
   const clearDraft = useCallback(
     (revision: number) => {
       const write = async () => {
@@ -267,6 +301,7 @@ export const NoteEditor = memo(function NoteEditor({
   );
   const flush = useCallback(async () => {
     if (!dirty.current || trash) return saveQueue.current;
+    materialize();
     if (blocked.current) throw new Error('这篇笔记已有更新版本，请先另存草稿或载入最新版本');
     const revision = editRevision.current;
     const values = {
@@ -292,8 +327,9 @@ export const NoteEditor = memo(function NoteEditor({
         );
         version.current = number(saved, 'version');
         if (editor && !editor.isDestroyed) {
+          const savedContent = readNote(saved.content, note.id);
           const revisions = new Map(
-            noteBlocks(readNote(saved.content, note.id)).map((block) => [block.id, block.revision]),
+            noteBlocks(savedContent).map((block) => [block.id, block.revision]),
           );
           const transaction = editor.state.tr
             .setMeta('addToHistory', false)
@@ -303,9 +339,10 @@ export const NoteEditor = memo(function NoteEditor({
             if (revision && revision !== node.attrs.revision)
               transaction.setNodeMarkup(pos, undefined, { ...node.attrs, revision });
           });
-          if (transaction.docChanged) editor.view.dispatch(transaction);
-          snapshot.current.content = noteFromEditor(editor.getJSON(), note.id);
-          onDocumentChange(note.id, snapshot.current.content);
+          if (transaction.docChanged) {
+            editor.view.dispatch(transaction);
+            if (editRevision.current === revision) snapshot.current.content = savedContent;
+          }
         }
         if (!dirty.current && pending.current === 1 && editRevision.current === revision) {
           await clearDraft(revision);
@@ -320,7 +357,10 @@ export const NoteEditor = memo(function NoteEditor({
           setSaveState('版本冲突，草稿已保留');
         } else setSaveState('保存失败，保留草稿');
         await persistDraft().catch(() => {});
-        notify('笔记自动保存失败', 'error', { temporary: false, description: (e as Error).message });
+        notify('笔记自动保存失败', 'error', {
+          temporary: false,
+          description: (e as Error).message,
+        });
         throw e;
       } finally {
         pending.current--;
@@ -329,7 +369,7 @@ export const NoteEditor = memo(function NoteEditor({
     };
     saveQueue.current = saveQueue.current.catch(() => {}).then(write);
     return saveQueue.current;
-  }, [note.id, trash, persistDraft, clearDraft, client, notify, editor, onDocumentChange]);
+  }, [note.id, trash, persistDraft, clearDraft, client, notify, editor, materialize]);
   function scheduleSave() {
     setSaveState('尚未保存');
     void persistDraft().catch(() => {});
@@ -365,10 +405,20 @@ export const NoteEditor = memo(function NoteEditor({
   }, [flush, note.id, persistDraft]);
   useEffect(() => {
     if (!editor) return;
+    let draftTimer: number | undefined;
+    let started = 0;
     const onChange = ({ transaction }: { transaction: import('@tiptap/pm/state').Transaction }) => {
       if (transaction.getMeta('noteRevisionUpdate')) return;
       if (timer.current) clearTimeout(timer.current);
-      void persistDraft().catch(() => {});
+      window.clearTimeout(draftTimer);
+      started ||= performance.now();
+      draftTimer = window.setTimeout(
+        () => {
+          started = 0;
+          if (dirty.current) void persistDraft().catch(() => {});
+        },
+        Math.min(180, Math.max(0, started + 900 - performance.now())),
+      );
       timer.current = setTimeout(() => {
         if (!editor.view.composing) void flush().catch(() => {});
       }, 650);
@@ -376,6 +426,7 @@ export const NoteEditor = memo(function NoteEditor({
     editor.on('update', onChange);
     return () => {
       editor.off('update', onChange);
+      window.clearTimeout(draftTimer);
       if (timer.current) clearTimeout(timer.current);
     };
   }, [editor, flush, persistDraft]);
@@ -491,6 +542,7 @@ export const NoteEditor = memo(function NoteEditor({
       editor?.setEditable(false);
       await saveQueue.current.catch(() => {});
       const revision = editRevision.current;
+      materialize();
       if (copy) {
         const row = await db.insert('official.notes', 'documents', {
           title: `${titleRef.current}（本地副本）`,
@@ -615,7 +667,7 @@ export const NoteEditor = memo(function NoteEditor({
     }
   }
   async function showHistory() {
-    if (actionLock.current || trash) return;
+    if (!historyEnabled || actionLock.current || trash) return;
     actionLock.current = true;
     setActionBusy(true);
     editor?.setEditable(false, false);
@@ -675,70 +727,77 @@ export const NoteEditor = memo(function NoteEditor({
         aria-busy={busy}
         inert={historyOpen}
       >
-        <div className="notes-editor-topbar">
-          {navigation}
-          <NoteBreadcrumb
-            key={text(note, 'folder_id')}
-            folders={folderPath}
-            title={title || '未命名笔记'}
-          />
-          <div className="notes-editor-actions">
-            <span className={waitingForFirstBatch ? 'sr-only' : 'notes-save-status'} role="status">
-              {loadingContent ? '正在加载正文…' : saveState}
-            </span>
-            <Button
-              variant="ghost"
-              aria-label={locked ? '解锁笔记' : '锁定笔记'}
-              aria-pressed={locked}
-              disabled={trash || busy}
-              title={locked ? '解锁笔记' : '锁定笔记'}
-              onClick={() => runAction(toggleLock)}
-            >
-              {locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label="查看历史记录"
-              title="查看历史记录"
-              disabled={trash || busy}
-              onClick={() => runAction(showHistory)}
-            >
-              <History size={17} />
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label="笔记更多操作"
-              disabled={loadingContent}
-              aria-haspopup="menu"
-              aria-expanded={!!more}
-              onClick={(event) => {
-                const anchor = event.currentTarget;
-                setMore((current) => (current === anchor ? null : anchor));
-              }}
-            >
-              <MoreHorizontal size={18} />
-            </Button>
-          </div>
-        </div>
-        <div className="notes-title-field">
-          {locked || trash ? (
-            <h1 className="editor-title notes-static-title">{title || '未命名笔记'}</h1>
-          ) : (
-            <Input
-              className="editor-title"
-              aria-label="笔记标题"
-              placeholder="未命名笔记"
-              value={title}
-              disabled={busy}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                titleRef.current = event.target.value;
-                editRevision.current++;
-                dirty.current = true;
-                scheduleSave();
-              }}
+        <div className="notes-fixed-header">
+          <div className="notes-editor-topbar">
+            {navigation}
+            <NoteBreadcrumb
+              key={text(note, 'folder_id')}
+              folders={folderPath}
+              title={title || '未命名笔记'}
             />
-          )}
+            <div className="notes-editor-actions">
+              <span
+                className={waitingForFirstBatch ? 'sr-only' : 'notes-save-status'}
+                role="status"
+              >
+                {loadingContent ? '正在加载正文…' : saveState}
+              </span>
+              <Button
+                variant="ghost"
+                aria-label={locked ? '解锁笔记' : '锁定笔记'}
+                aria-pressed={locked}
+                disabled={trash || busy}
+                title={locked ? '解锁笔记' : '锁定笔记'}
+                onClick={() => runAction(toggleLock)}
+              >
+                {locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
+              </Button>
+              {historyEnabled && (
+                <Button
+                  variant="ghost"
+                  aria-label="查看历史记录"
+                  title={recording ? '查看历史记录' : '查看历史记录（已暂停记录）'}
+                  disabled={trash || busy}
+                  onClick={() => runAction(showHistory)}
+                >
+                  <History size={17} />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                aria-label="笔记更多操作"
+                disabled={loadingContent}
+                aria-haspopup="menu"
+                aria-expanded={!!more}
+                onClick={(event) => {
+                  const anchor = event.currentTarget;
+                  setMore((current) => (current === anchor ? null : anchor));
+                }}
+              >
+                <MoreHorizontal size={18} />
+              </Button>
+            </div>
+          </div>
+          <div className="notes-title-field">
+            {locked || trash ? (
+              <h1 className="editor-title notes-static-title">{title || '未命名笔记'}</h1>
+            ) : (
+              <Input
+                className="editor-title"
+                aria-label="笔记标题"
+                placeholder="未命名笔记"
+                value={title}
+                disabled={busy}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  titleRef.current = event.target.value;
+                  editRevision.current++;
+                  dirty.current = true;
+                  scheduleSave();
+                }}
+              />
+            )}
+          </div>
         </div>
         {trash && (
           <Button disabled={loadingContent} onClick={() => runAction(() => updateTrash('restore'))}>
@@ -767,10 +826,23 @@ export const NoteEditor = memo(function NoteEditor({
                 {number(note, 'favorite') ? '取消收藏' : '收藏笔记'}
               </FloatingMenuItem>
               <FloatingMenuItem onSelect={() => setMetadataOpen(true)}>标签与分组</FloatingMenuItem>
-              <FloatingMenuItem onSelect={() => runAction(showHistory)}>
-                <History size={16} />
-                版本历史
-              </FloatingMenuItem>
+              {historyEnabled && (
+                <>
+                  <FloatingMenuItem
+                    checked={recording}
+                    disabled={busy}
+                    onSelect={() =>
+                      runAction(() => updateMetadata({ history_enabled: recording ? 0 : 1 }))
+                    }
+                  >
+                    记录本篇历史
+                  </FloatingMenuItem>
+                  <FloatingMenuItem onSelect={() => runAction(showHistory)}>
+                    <History size={16} />
+                    版本历史
+                  </FloatingMenuItem>
+                </>
+              )}
               <FloatingMenuItem onSelect={() => runAction(exportMarkdown)}>
                 <Download size={16} />
                 导出 Markdown
@@ -918,6 +990,7 @@ export const NoteEditor = memo(function NoteEditor({
             typography={typography}
             title={title}
             locked={locked || trash}
+            recording={recording}
             onClose={() => setHistoryOpen(false)}
             onRestore={restoreHistory}
           />

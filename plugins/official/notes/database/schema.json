@@ -1,8 +1,13 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
+  "syncFrom": 1,
   "tables": [
     {
       "name": "documents",
+      "history": {
+        "setting": "historyEnabled",
+        "enabledColumn": "history_enabled"
+      },
       "columns": [
         {
           "name": "title",
@@ -59,6 +64,12 @@
           "notNull": true
         },
         {
+          "name": "history_enabled",
+          "type": "INTEGER",
+          "default": 1,
+          "notNull": true
+        },
+        {
           "name": "sort_order",
           "type": "INTEGER",
           "default": 0,
@@ -97,6 +108,9 @@
     },
     {
       "name": "block_revisions",
+      "indexes": [
+        { "name": "identity", "columns": ["document_id", "block_id", "revision"] }
+      ],
       "columns": [
         {
           "name": "document_id",
@@ -149,6 +163,9 @@
     },
     {
       "name": "revisions",
+      "indexes": [
+        { "name": "timeline", "columns": ["document_id", "created_at", "document_version", "id"] }
+      ],
       "columns": [
         {
           "name": "document_id",

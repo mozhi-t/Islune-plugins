@@ -1,3 +1,4 @@
+import { NoteObjectMenu } from './NoteObjectMenu';
 import { Button, Input } from '@islune/ui';
 import {
   useCallback,
@@ -506,6 +507,7 @@ export function NoteMenus({
     if (restore()) action();
   };
   const locateBlock = () => {
+    if (!block) return null;
     type Target = {
       pos: number;
       type: string;
@@ -746,168 +748,196 @@ export function NoteMenus({
         anchor={block?.anchor ?? null}
         placement="bottom-start"
         preserveFocus
-        label="段落格式"
+        label={
+          active?.type === 'table' ? '表格设置' : active?.type === 'image' ? '图片设置' : '段落格式'
+        }
       >
-        <div className="note-align">
-          {(
-            [
-              ['左对齐', AlignLeft, 'left'],
-              ['居中对齐', AlignCenter, 'center'],
-              ['右对齐', AlignRight, 'right'],
-              ['两端对齐', AlignJustify, 'justify'],
-              ['分散对齐', AlignHorizontalDistributeCenter, 'distribute'],
-            ] as const
-          ).map(([label, Icon, alignment]) => (
-            <FloatingMenuItem
-              key={alignment}
-              aria-label={label}
-              title={label}
-              checked={(active?.attrs.textAlign ?? 'left') === alignment}
-              onSelect={() =>
-                blockAction(() => {
-                  editor
-                    .chain()
-                    .focus(undefined, { scrollIntoView: false })
-                    .setTextAlign(alignment)
-                    .run();
-                })
-              }
-            >
-              <Icon size={16} />
-            </FloatingMenuItem>
-          ))}
-        </div>
-        <FloatingMenuSeparator />
-        <div className="note-heading-options" role="group" aria-label="段落类型">
-          <FloatingMenuItem
-            aria-label="正文"
-            title="正文"
-            checked={active?.type === 'paragraph' && !active.list && !active.quoted}
-            onSelect={() =>
-              blockAction(() => {
-                editor
-                  .chain()
-                  .focus(undefined, { scrollIntoView: false })
-                  .clearNodes()
-                  .setParagraph()
-                  .run();
-              })
-            }
-          >
-            <Pilcrow size={16} />
-          </FloatingMenuItem>
-          {([Heading1, Heading2, Heading3, Heading4] as const).map((Icon, index) => {
-            const level = (index + 1) as 1 | 2 | 3 | 4;
-            const label = `H${level} ${['一', '二', '三', '四'][index]}级标题`;
-            return (
+        {active && (active.type === 'table' || active.type === 'image') ? (
+          <NoteObjectMenu editor={editor} target={active} setAttrs={setBlockAttrs} />
+        ) : (
+          <>
+            <div className="note-align">
+              {(
+                [
+                  ['左对齐', AlignLeft, 'left'],
+                  ['居中对齐', AlignCenter, 'center'],
+                  ['右对齐', AlignRight, 'right'],
+                  ['两端对齐', AlignJustify, 'justify'],
+                  ['分散对齐', AlignHorizontalDistributeCenter, 'distribute'],
+                ] as const
+              ).map(([label, Icon, alignment]) => (
+                <FloatingMenuItem
+                  key={alignment}
+                  aria-label={label}
+                  title={label}
+                  checked={(active?.attrs.textAlign ?? 'left') === alignment}
+                  onSelect={() =>
+                    blockAction(() => {
+                      editor
+                        .chain()
+                        .focus(undefined, { scrollIntoView: false })
+                        .setTextAlign(alignment)
+                        .run();
+                    })
+                  }
+                >
+                  <Icon size={16} />
+                </FloatingMenuItem>
+              ))}
+            </div>
+            <FloatingMenuSeparator />
+            <div className="note-heading-options" role="group" aria-label="段落类型">
               <FloatingMenuItem
-                key={level}
-                aria-label={label}
-                title={label}
-                checked={active?.type === 'heading' && active.attrs.level === level}
+                aria-label="正文"
+                title="正文"
+                checked={active?.type === 'paragraph' && !active.list && !active.quoted}
                 onSelect={() =>
                   blockAction(() => {
                     editor
                       .chain()
                       .focus(undefined, { scrollIntoView: false })
-                      .setHeading({ level })
+                      .clearNodes()
+                      .setParagraph()
                       .run();
                   })
                 }
               >
-                <Icon size={16} />
+                <Pilcrow size={16} />
               </FloatingMenuItem>
-            );
-          })}
-        </div>
-        <FloatingMenuSeparator />
-        {(
-          [
-            [
-              '无序列表',
-              List,
-              () =>
-                editor.chain().focus(undefined, { scrollIntoView: false }).toggleBulletList().run(),
-            ],
-            [
-              '有序列表',
-              ListOrdered,
-              () =>
-                editor
-                  .chain()
-                  .focus(undefined, { scrollIntoView: false })
-                  .toggleOrderedList()
-                  .run(),
-            ],
-            [
-              '任务列表',
-              ListChecks,
-              () =>
-                editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(),
-            ],
-            [
-              '引用',
-              Quote,
-              () =>
-                editor.chain().focus(undefined, { scrollIntoView: false }).toggleBlockquote().run(),
-            ],
-            [
-              '代码块',
-              CodeXml,
-              () =>
-                editor.chain().focus(undefined, { scrollIntoView: false }).toggleCodeBlock().run(),
-            ],
-            [
-              '分隔线',
-              Minus,
-              () =>
-                editor
-                  .chain()
-                  .focus(undefined, { scrollIntoView: false })
-                  .setHorizontalRule()
-                  .run(),
-            ],
-            ['插入图片', ImagePlus, onImage],
-            [
-              '插入表格',
-              Table,
-              () =>
-                editor
-                  .chain()
-                  .focus(undefined, { scrollIntoView: false })
-                  .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                  .run(),
-            ],
-          ] as const
-        ).map(([label, Icon, action]) => (
-          <FloatingMenuItem
-            key={label}
-            checked={formatStates[label]}
-            onSelect={() => blockAction(action)}
-          >
-            <Icon size={16} />
-            {label}
-          </FloatingMenuItem>
-        ))}
-        <FloatingMenuSeparator />
+              {([Heading1, Heading2, Heading3, Heading4] as const).map((Icon, index) => {
+                const level = (index + 1) as 1 | 2 | 3 | 4;
+                const label = `H${level} ${['一', '二', '三', '四'][index]}级标题`;
+                return (
+                  <FloatingMenuItem
+                    key={level}
+                    aria-label={label}
+                    title={label}
+                    checked={active?.type === 'heading' && active.attrs.level === level}
+                    onSelect={() =>
+                      blockAction(() => {
+                        editor
+                          .chain()
+                          .focus(undefined, { scrollIntoView: false })
+                          .setHeading({ level })
+                          .run();
+                      })
+                    }
+                  >
+                    <Icon size={16} />
+                  </FloatingMenuItem>
+                );
+              })}
+            </div>
+            <FloatingMenuSeparator />
+            {(
+              [
+                [
+                  '无序列表',
+                  List,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .toggleBulletList()
+                      .run(),
+                ],
+                [
+                  '有序列表',
+                  ListOrdered,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .toggleOrderedList()
+                      .run(),
+                ],
+                [
+                  '任务列表',
+                  ListChecks,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .toggleTaskList()
+                      .run(),
+                ],
+                [
+                  '引用',
+                  Quote,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .toggleBlockquote()
+                      .run(),
+                ],
+                [
+                  '代码块',
+                  CodeXml,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .toggleCodeBlock()
+                      .run(),
+                ],
+                [
+                  '分隔线',
+                  Minus,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .setHorizontalRule()
+                      .run(),
+                ],
+                ['插入图片', ImagePlus, onImage],
+                [
+                  '插入表格',
+                  Table,
+                  () =>
+                    editor
+                      .chain()
+                      .focus(undefined, { scrollIntoView: false })
+                      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                      .run(),
+                ],
+              ] as const
+            ).map(([label, Icon, action]) => (
+              <FloatingMenuItem
+                key={label}
+                checked={formatStates[label]}
+                onSelect={() => blockAction(action)}
+              >
+                <Icon size={16} />
+                {label}
+              </FloatingMenuItem>
+            ))}
+            <FloatingMenuSeparator />
+          </>
+        )}
         <FloatingMenuItem onSelect={() => setBlockAttrs({ bookmarked: !active?.attrs.bookmarked })}>
           {active?.attrs.bookmarked ? <BookmarkMinus size={16} /> : <Bookmark size={16} />}
           {active?.attrs.bookmarked ? '取消书签' : '添加书签'}
         </FloatingMenuItem>
-        <FloatingMenuItem
-          closeOnSelect={false}
-          onSelect={() => setPalette(palette === 'text' ? null : 'text')}
-        >
-          <Palette size={16} />
-          段落文字颜色
-        </FloatingMenuItem>
-        <FloatingMenuItem
-          closeOnSelect={false}
-          onSelect={() => setPalette(palette === 'background' ? null : 'background')}
-        >
-          <Highlighter size={16} />
-          段落背景颜色
-        </FloatingMenuItem>
+        {active?.type !== 'table' && active?.type !== 'image' && (
+          <>
+            <FloatingMenuItem
+              closeOnSelect={false}
+              onSelect={() => setPalette(palette === 'text' ? null : 'text')}
+            >
+              <Palette size={16} />
+              段落文字颜色
+            </FloatingMenuItem>
+            <FloatingMenuItem
+              closeOnSelect={false}
+              onSelect={() => setPalette(palette === 'background' ? null : 'background')}
+            >
+              <Highlighter size={16} />
+              段落背景颜色
+            </FloatingMenuItem>
+          </>
+        )}
         {palette && (
           <ColorPalette
             background={palette === 'background'}

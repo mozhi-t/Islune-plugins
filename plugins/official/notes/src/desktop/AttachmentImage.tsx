@@ -46,6 +46,7 @@ function AttachmentImageView({ node, editor, getPos, updateAttributes }: NodeVie
       contentEditable={false}
       data-drag-handle
       data-attachment-id={attachmentId || undefined}
+      data-block-align={node.attrs.blockAlign || undefined}
       data-block-id={node.attrs.blockId || undefined}
       style={{
         margin: '18px 0',

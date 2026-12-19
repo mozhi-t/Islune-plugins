@@ -7,12 +7,13 @@
     "./manifest": "./manifest.json"
   },
   "dependencies": {
-    "@workspace/plugin-sdk": "workspace:*",
     "@date-fns/tz": "^1.4.1",
     "@dnd-kit/core": "6.3.1",
     "@excalidraw/excalidraw": "0.18.1",
+    "@islune/official-plugin-tools": "workspace:*",
     "@islune/ui": "workspace:*",
     "@tanstack/react-query": "^5.104.5",
+    "@tiptap/extension-code-block": "3.32.0",
     "@tiptap/extension-highlight": "3.32.0",
     "@tiptap/extension-image": "3.32.0",
     "@tiptap/extension-subscript": "3.32.0",
@@ -28,7 +29,9 @@
     "@tiptap/react": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",
     "@workspace/plugin-protocol": "workspace:*",
+    "@workspace/plugin-sdk": "workspace:*",
     "date-fns": "^4.1.0",
+    "lowlight": "3.3.0",
     "lucide": "1.61.0",
     "lucide-react": "^1.61.0",
     "lunar-typescript": "1.8.6",
@@ -41,7 +44,6 @@
     "recharts": "^3.0.0",
     "rrule": "^2.8.1",
     "zod": "^4.0.0",
-    "zustand": "^5.0.16",
-    "@islune/official-plugin-tools": "workspace:*"
+    "zustand": "^5.0.16"
   }
 }

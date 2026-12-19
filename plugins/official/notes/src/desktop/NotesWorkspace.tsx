@@ -25,9 +25,23 @@ import {
 import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
 import { flushSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
-import { call, jsonArray, number, settings, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import { loadRecentNotes, recordRecentNote, type RecentNote } from '../../../../../packages/official-plugin-tools/src/desktop/services/recent';
-import { trashCountdown, trashRetentionDays } from '../../../../../packages/official-plugin-tools/src/desktop/services/trash-retention';
+import {
+  call,
+  jsonArray,
+  number,
+  settings,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  loadRecentNotes,
+  recordRecentNote,
+  type RecentNote,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/recent';
+import {
+  trashCountdown,
+  trashRetentionDays,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/trash-retention';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { NoteEditor } from './Notes';
 import { NoteBreadcrumb, type NoteBreadcrumbFolder } from './NoteBreadcrumb';
@@ -347,21 +361,21 @@ export default function NotesWorkspace() {
       : (storedDocument?.blocks.length ?? 0) < noteBodyBatchThreshold
         ? storedDocument
         : null;
-  async function create() {
+  async function create(parent = group) {
     cancelReveal();
     try {
       const row = await records.insert.mutateAsync({
         title: '未命名笔记',
         content: { format: 'islune.note', blocks: [] },
-        folder_id: group || null,
+        folder_id: parent || null,
         sort_order:
           Math.max(
             0,
             ...records.rows
-              .filter((row) => text(row, 'folder_id') === group)
+              .filter((row) => text(row, 'folder_id') === parent)
               .map((row) => number(row, 'sort_order')),
             ...folders.rows
-              .filter((row) => text(row, 'parent_id') === group)
+              .filter((row) => text(row, 'parent_id') === parent)
               .map((row) => number(row, 'sort_order')),
           ) + 1024,
       });
@@ -508,6 +522,7 @@ export default function NotesWorkspace() {
         document={document}
         group={group}
         onGroup={setGroup}
+        onCreateNote={create}
         onSelect={(id) => {
           cancelReveal();
           openedFromList.current = undefined;
@@ -737,9 +752,7 @@ export default function NotesWorkspace() {
             ) : records.isLoading ? (
               <PageLoading size={64} label="正在读取笔记" />
             ) : (
-              <Empty
-                title={search.trim() ? '未找到匹配的笔记' : '暂无笔记'}
-              />
+              <Empty title={search.trim() ? '未找到匹配的笔记' : '暂无笔记'} />
             )}
           </section>
         )}

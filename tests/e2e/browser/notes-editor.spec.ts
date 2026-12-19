@@ -1112,7 +1112,18 @@ test('paragraph controls align vertically with the first text line across block 
 test('collapsing a text selection closes its toolbar once without reopening', async ({ page }) => {
   const paragraph = page.locator('.tiptap p').first();
   await paragraph.click({ position: { x: 16, y: 12 } });
+  await expect(page.locator('.tiptap')).toBeFocused();
   await page.keyboard.press('Home');
+  // Wait for ProseMirror and the browser to agree on the caret after initial focus.
+  await expect
+    .poll(() =>
+      paragraph.evaluate((element) => {
+        const editor = (element.closest('.tiptap') as any).editor;
+        const selection = window.getSelection();
+        return [editor.state.selection.from, selection?.anchorOffset, selection?.isCollapsed];
+      }),
+    )
+    .toEqual([1, 0, true]);
   await page.keyboard.down('Shift');
   await page.keyboard.press('End');
   await page.keyboard.up('Shift');
@@ -1221,7 +1232,11 @@ test('note prose uses the HeroUI type scale in editing and locked reading', asyn
   });
   const typography = () =>
     editor.evaluate((element) =>
-      [...element.querySelectorAll(':scope > :is(h1, h2, h3, h4, h5, h6, p, pre)')].map((block) => {
+      [
+        ...element.querySelectorAll(
+          ':scope > :is(h1, h2, h3, h4, h5, h6, p), :scope > .note-code > pre',
+        ),
+      ].map((block) => {
         const style = getComputedStyle(block);
         return [style.fontSize, style.lineHeight, style.fontWeight];
       }),
@@ -1387,6 +1402,13 @@ test('note images resize from their handles or dimensions and reopen at the save
     });
   await expect(select).toBeVisible();
   await positionImage();
+  await image.hover();
+  await page.getByRole('button', { name: '段落格式：图片' }).click();
+  await page.getByRole('menuitemcheckbox', { name: '图片位置居中' }).click();
+  await expect(photo).toHaveAttribute('data-block-align', 'center');
+  await image.hover();
+  await page.getByRole('button', { name: '段落格式：图片' }).click();
+  await page.getByRole('menuitemcheckbox', { name: '图片位置左对齐' }).click();
   await image.click();
   const menu = page.getByRole('dialog', { name: '图片尺寸' });
   await expect(menu).toBeVisible();
@@ -2836,7 +2858,7 @@ test('paragraph colors, tables and reduced motion keep the same editor and menu 
   await expect
     .poll(async () => {
       const rect = await page
-        .locator('.floating-menu[aria-label="段落格式"][data-state="open"]')
+        .locator('.floating-menu[aria-label="表格设置"][data-state="open"]')
         .boundingBox();
       return !!rect && rect.x >= 0 && rect.y >= 0 && rect.y + rect.height <= viewport.height + 1;
     })
@@ -2859,6 +2881,9 @@ test('group names toggle, root indentation matches, creation and double-click re
       (element) => getComputedStyle(element.closest('.notes-tree-row')!).paddingLeft,
     ),
   );
+  await group.click();
+  await expect(group).toHaveClass(/group-selected/);
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
   await group.click();
   await expect(page.getByRole('button', { name: '段落编辑验证', exact: true })).toBeHidden();
   await group.click();
@@ -2901,7 +2926,7 @@ test('rapid menu toggles keep every item and the text layer unclipped', async ({
   }
   await expect(
     page.getByRole('menu', { name: '笔记与分组管理' }).getByRole('menuitem'),
-  ).toHaveCount(4);
+  ).toHaveCount(5);
   await expect(page.locator('.floating-menu-interior')).toHaveCSS('clip-path', 'none');
   await expect(page.locator('.floating-menu-interior')).toHaveCSS('filter', 'none');
   await page.keyboard.press('Escape');
@@ -3032,4 +3057,128 @@ test('dragging a group carries its subtree and auto-opens the destination', asyn
   );
   await page.getByRole('button', { name: '界面设计', exact: true }).click();
   await expect(page.getByRole('button', { name: '段落编辑验证', exact: true })).toBeVisible();
+});
+
+test('note history is gated globally and separately for each note', async ({ page }) => {
+  const more = page.getByRole('button', { name: '笔记更多操作' });
+  await more.click();
+  const toggle = page.getByRole('menuitemcheckbox', { name: '记录本篇历史' });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).noteFixture.documents[0].history_enabled))
+    .toBe(0);
+  await more.click();
+  await expect(toggle).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.goto('/__notes_editor__/index.html?historyOff');
+  await more.click();
+  await expect(toggle).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '查看历史记录' })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: '版本历史' })).toHaveCount(0);
+});
+
+test('note title stays fixed and selecting a closed folder sets the new note parent', async ({
+  page,
+}) => {
+  await page.goto('/__notes_editor__/index.html?headingCount=150');
+  const title = page.getByRole('textbox', { name: '笔记标题' });
+  const top = (await title.boundingBox())!.y;
+  await page.locator('.notes-main').evaluate((el) => (el.scrollTop = 1200));
+  await expect.poll(async () => (await title.boundingBox())!.y).toBeCloseTo(top, 0);
+  const folder = page.getByRole('button', { name: '归档', exact: true });
+  await page.getByRole('button', { name: '笔记列表' }).click();
+  await folder.click();
+  await expect(folder).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: '新建笔记', exact: true }).click();
+  await expect(title).toHaveValue('未命名笔记');
+  expect(await page.evaluate(() => (window as any).noteFixture.documents.at(-1).folder_id)).toBe(
+    'archive',
+  );
+});
+
+test('note code language highlights text and copies just the source', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const editor = page.locator('.notes-editor .tiptap');
+  await editor.evaluate((el) =>
+    (el as any).editor.commands.setContent({
+      type: 'doc',
+      content: [{ type: 'codeBlock', content: [{ type: 'text', text: 'const value = 42;' }] }],
+    }),
+  );
+  await page.getByLabel('代码语言').selectOption('javascript');
+  await expect(editor.locator('.hljs-keyword')).toHaveText('const');
+  await page.getByRole('button', { name: '复制代码' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('const value = 42;');
+  await page.getByLabel('代码语言').selectOption('plaintext');
+  await expect(editor.locator('.hljs-keyword')).toHaveCount(0);
+});
+
+test('note table uses a single marker and edits the selected row and column', async ({ page }) => {
+  const editor = page.locator('.notes-editor .tiptap');
+  await editor.evaluate((el) =>
+    (el as any).editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  );
+  const cell = editor.locator('tr').nth(1).locator('td').nth(1);
+  await cell.click();
+  await page.keyboard.type('target');
+  const menu = async () => {
+    await cell.hover();
+    await page.getByRole('button', { name: '段落格式：表格' }).click();
+    await expect(page.getByRole('menu', { name: '表格设置' })).toBeVisible();
+  };
+  await menu();
+  await page.getByRole('menuitemcheckbox', { name: '单元格内容居中' }).click();
+  await expect(cell).toHaveCSS('text-align', 'center');
+  await menu();
+  await page.getByRole('menuitemcheckbox', { name: '全部内容右对齐' }).click();
+  await expect(editor.locator('th').first()).toHaveCSS('text-align', 'right');
+  await expect(cell).toHaveCSS('text-align', 'right');
+  await menu();
+  await page.getByRole('menuitemcheckbox', { name: '表格位置右对齐' }).click();
+  await expect(editor.locator('table')).toHaveAttribute('data-block-align', 'right');
+  for (const [action, rows, cols] of [
+    ['在下方插入行', 4, 3],
+    ['在右侧插入列', 4, 4],
+    ['删除当前行', 3, 4],
+    ['删除当前列', 3, 3],
+  ] as const) {
+    await menu();
+    await page.getByRole('menuitem', { name: action }).click();
+    await expect(editor.locator('tr')).toHaveCount(rows);
+    await expect(editor.locator('tr').last().locator('td')).toHaveCount(cols);
+  }
+});
+
+test('switching via a folder menu saves a pending long note before the draft delay', async ({
+  page,
+}) => {
+  await page.goto('/__notes_editor__/index.html?headingCount=1500');
+  const editor = page.locator('.notes-editor .tiptap[contenteditable=true]');
+  await expect(editor.locator('[data-block-id="heading-1499"]')).toHaveCount(1);
+  await page.getByRole('button', { name: '管理分组：归档' }).click();
+  await page.getByRole('menuitem', { name: '在此分组新建笔记' }).evaluate((button) => {
+    const instance = (document.querySelector('.tiptap') as any).editor;
+    instance.commands.setTextSelection(2);
+    instance.commands.insertContent('最新输入');
+    (button as HTMLElement).click();
+  });
+  await expect(page.getByRole('textbox', { name: '笔记标题' })).toHaveValue('未命名笔记');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const docs = (window as any).noteFixture.documents;
+        return [
+          docs.at(-1).folder_id,
+          docs[0].content.blocks[0].inlines[0].text.includes('最新输入'),
+          docs[0].content.blocks.filter((block: { type: string }) => block.type === 'heading')
+            .length,
+          docs[0].content.blocks[1499].id,
+          docs[0].content.blocks.length,
+        ];
+      }),
+    )
+    .toEqual(['archive', true, 1500, 'heading-1499', 1500]);
 });
