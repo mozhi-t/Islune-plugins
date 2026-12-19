@@ -56,7 +56,7 @@ import {
   taskRequest,
   undoTask,
   type TaskFeed,
-} from '../../../../../packages/official-plugin-tools/src/desktop/services/task-list';
+} from './task-actions';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { validateRule } from './model';
 import { TaskForm } from './TaskForm';

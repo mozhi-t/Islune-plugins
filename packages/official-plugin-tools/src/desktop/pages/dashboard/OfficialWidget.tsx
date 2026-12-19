@@ -32,7 +32,7 @@ import {
   dayInZone,
   shiftDay,
 } from '../../../../../../plugins/official/task-list/src/desktop/task-model';
-import { performTaskAction, taskRequest, type TaskFeed } from '../../services/task-list';
+import { performTaskAction, taskRequest, type TaskFeed } from '../../../../../../plugins/official/task-list/src/desktop/task-actions';
 import {
   actualSpend,
   billingDates,

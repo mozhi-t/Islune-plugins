@@ -21,7 +21,7 @@ import {
 import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
 import { TaskDatePicker, TaskTimeField } from './TaskDateFields';
 import { db, number, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import { taskListPlugin } from '../../../../../packages/official-plugin-tools/src/desktop/services/task-list';
+import { taskListPlugin } from './task-actions';
 import { dayInZone, leads, presets, priorities, shiftDay, type Draft } from './task-model';
 
 export function TaskForm({

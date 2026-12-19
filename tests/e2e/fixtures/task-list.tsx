@@ -99,24 +99,7 @@ Object.assign(window, {
           }
           Object.assign(row, p.values, { version: Number(row.version) + 1 });
           if (row.due_date) row.due_at = `${row.due_date}T${row.due_time || '23:59'}:00+08:00`;
-        } else if (op === 'taskList.complete')
-          Object.assign(row!, {
-            completed: +p.completed,
-            completed_at: p.completed ? new Date().toISOString() : null,
-            version: Number(row!.version) + 1,
-          });
-        else if (op === 'taskList.trash')
-          Object.assign(row!, {
-            deleted_at: new Date().toISOString(),
-            version: Number(row!.version) + 1,
-          });
-        else if (op === 'taskList.restore')
-          Object.assign(row!, { deleted_at: null, version: Number(row!.version) + 1 });
-        else if (op === 'taskList.undo')
-          Object.assign(row!, p.kind === 'delete' ? { deleted_at: null } : p.previous, {
-            version: Number(row!.version) + 1,
-          });
-        else if (op === 'taskList.deleteCategory') {
+        } else if (op === 'taskList.deleteCategory') {
           categories.splice(
             categories.findIndex((c) => c.id === p.id),
             1,
@@ -129,6 +112,25 @@ Object.assign(window, {
         return structuredClone(row);
       }
       if (command === 'database_request') {
+        if (p.table === 'tasks') {
+          const row = tasks.find(r=>r.id===p.where?.id);
+          if (op === 'select') return row ? [structuredClone(row)] : [];
+          if (p.expectedVersion && p.expectedVersion !== row?.version)
+            throw {message:'任务已在其他位置修改', code:'VERSION_CONFLICT'};
+          const fixture = (window as any).taskFixture;
+          if (fixture.nextSaveError) {
+            const error=fixture.nextSaveError;
+            delete fixture.nextSaveError;
+            throw error;
+          }
+          if (op === 'insert' || op === 'update') fixture.lastSave=structuredClone(p);
+          const task:Row = row ?? {...base,id:crypto.randomUUID(),version:0};
+          if (!row) tasks.push(task);
+          Object.assign(task,p.values,{ version:Number(task.version)+1 });
+          if (op === 'delete') task.deleted_at=new Date().toISOString();
+          if (op === 'restore') task.deleted_at=null;
+          return structuredClone(task);
+        }
         const rows = p.table === 'categories' ? categories : subtasks;
         if (op === 'insert') {
           const row = { id: crypto.randomUUID(), ...p.values };

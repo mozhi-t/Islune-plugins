@@ -15,6 +15,9 @@ describe('calendar timezone and recurrence', () => {
     );
     expect(asLocalInput('2026-10-24T01:30:00Z', 'Asia/Shanghai')).toBe('2026-10-24T09:30');
   });
+  it('uses the earlier instant during a repeated hour', () => {
+    expect(fromLocalInput('2026-11-01T01:30', 'America/New_York')).toBe('2026-11-01T05:30:00.000Z');
+  });
   it('rejects a nonexistent daylight-saving time', () => {
     expect(() => fromLocalInput('2026-03-08T02:30', 'America/New_York')).toThrow();
   });

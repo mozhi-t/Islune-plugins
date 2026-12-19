@@ -377,8 +377,10 @@ test('month drag preserves task settings and leaves the original date on cancel 
   await grabTask(page, source, otherMonth);
   await page.mouse.up();
   await expect(otherMonth.locator(entry)).toBeVisible();
-  expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toEqual({
+  expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toMatchObject({
     due_date: '2024-01-31',
+    due_at: '2024-01-31T13:30:00.000Z',
+    overridden: 1,
   });
   expect(await page.evaluate(() => (window as any).taskFixture.tasks[1])).toMatchObject({
     due_time: '14:30',
@@ -458,6 +460,7 @@ test('quadrants keep priority order at narrow widths and move tasks into empty q
   await expect(high.getByText('暂无任务')).toBeVisible();
   expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toEqual({
     priority: 0,
+    overridden: 1,
   });
   await high.getByRole('button', { name: '新建高优先级任务' }).click();
   await expect(page.getByRole('radio', { name: '高', exact: true })).toBeChecked();

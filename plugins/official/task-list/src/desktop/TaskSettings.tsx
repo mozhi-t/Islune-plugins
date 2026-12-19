@@ -12,10 +12,10 @@ export function TaskSettings(props: PluginSettingsSheetProps) {
           previous.completedCleanup === true && previous.completedOverflow === 'purge';
         const lowerLimit = Number(next.completedLimit) < Number(previous.completedLimit);
         if (previouslyPermanent && !lowerLimit) return true;
-        const { count } = await call<{ count: number }>('service_request', {
+        const { count } = await call<{ count: number }>('database_request', {
           pluginId: props.plugin.id,
-          operation: 'taskList.completedCount',
-          payload: {},
+          operation: 'count',
+          payload: { table: 'tasks', where: { completed: 1 } },
         });
         const excess = Math.max(0, count - Number(next.completedLimit ?? 1000));
         return confirmDialog({

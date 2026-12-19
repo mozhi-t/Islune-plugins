@@ -1,8 +1,16 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
+  "syncFrom": 1,
   "tables": [
     {
       "name": "events",
+      "search": {
+        "title": "title",
+        "fields": [
+          "description",
+          "location"
+        ]
+      },
       "columns": [
         {
           "name": "title",
@@ -78,6 +86,22 @@
     },
     {
       "name": "tasks",
+      "search": {
+        "title": "title",
+        "fields": [
+          "description",
+          "tags"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": true,
+        "preserve": [
+          "series_id",
+          "occurrence_at"
+        ]
+      },
       "columns": [
         {
           "name": "title",
@@ -209,6 +233,7 @@
     },
     {
       "name": "series",
+      "search": {},
       "columns": [
         {
           "name": "template",
@@ -248,6 +273,10 @@
     },
     {
       "name": "subtasks",
+      "search": {
+        "title": "title",
+        "fields": []
+      },
       "columns": [
         {
           "name": "task_id",
@@ -277,6 +306,7 @@
     },
     {
       "name": "categories",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -300,6 +330,7 @@
     },
     {
       "name": "reminders",
+      "search": {},
       "columns": [
         {
           "name": "resource_type",
@@ -335,6 +366,7 @@
     },
     {
       "name": "recurrence",
+      "search": {},
       "columns": [
         {
           "name": "resource_type",
