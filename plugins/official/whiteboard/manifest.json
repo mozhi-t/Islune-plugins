@@ -29,35 +29,6 @@
         "name": "白板"
       }
     ],
-    "widgets": [
-      {
-        "id": "recent-boards",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "最近白板",
-        "entrypoint": "recent_boards"
-      },
-      {
-        "id": "favorite-boards",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "收藏白板",
-        "entrypoint": "favorite_boards"
-      },
-      {
-        "id": "board-preview",
-        "defaultSize": {
-          "w": 4,
-          "h": 3
-        },
-        "name": "白板预览",
-        "entrypoint": "board_preview"
-      }
-    ],
     "resources": [
       {
         "type": "boards",

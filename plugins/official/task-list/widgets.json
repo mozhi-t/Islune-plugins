@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    {
+      "id": "seven-day-tasks",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "近7天任务",
+      "entrypoint": "seven_day_tasks",
+      "group": "待办",
+      "preview": {
+        "rows": [
+          "准备周会",
+          "整理书架",
+          "取快递"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "today-tasks",
+      "defaultSize": {
+        "w": 4,
+        "h": 2
+      },
+      "name": "今日待办",
+      "entrypoint": "today_tasks",
+      "group": "待办",
+      "preview": {
+        "rows": [
+          "整理会议记录",
+          "阅读 20 分钟",
+          "取快递"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "upcoming-tasks",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "即将到期任务",
+      "entrypoint": "upcoming_tasks",
+      "group": "待办",
+      "preview": {
+        "rows": [
+          "提交方案",
+          "预约取书"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "task-progress",
+      "defaultSize": {
+        "w": 2,
+        "h": 2
+      },
+      "name": "任务进度",
+      "entrypoint": "task_progress",
+      "group": "统计",
+      "preview": {
+        "value": "75%",
+        "progress": 75,
+        "rows": [
+          "已完成 18",
+          "未完成 6"
+        ]
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "today-progress",
+      "defaultSize": {
+        "w": 3,
+        "h": 2
+      },
+      "name": "今日任务进度",
+      "entrypoint": "today_progress",
+      "group": "统计",
+      "preview": {
+        "value": "40%",
+        "progress": 40,
+        "rows": [
+          "已完成 2",
+          "未完成 3"
+        ]
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "task-count",
+      "name": "任务总数",
+      "entrypoint": "task_count",
+      "group": "统计",
+      "preview": {
+        "value": "24"
+      },
+      "defaultSize": {
+        "w": 2,
+        "h": 2
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "today-pending",
+      "name": "今日未完成",
+      "entrypoint": "today_pending",
+      "group": "统计",
+      "preview": {
+        "value": "3"
+      },
+      "defaultSize": {
+        "w": 2,
+        "h": 2
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    }
+  ]
+}

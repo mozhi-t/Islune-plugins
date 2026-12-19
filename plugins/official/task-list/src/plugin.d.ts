@@ -7,5 +7,8 @@ declare module "main" {
   export function seven_day_tasks(): void;
   export function today_tasks(): void;
   export function upcoming_tasks(): void;
+  export function task_count(): void;
+  export function today_pending(): void;
+  export function today_progress(): void;
   export function task_progress(): void;
 }

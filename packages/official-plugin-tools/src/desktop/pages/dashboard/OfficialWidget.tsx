@@ -1,21 +1,15 @@
+import './widget-views.css';
 import { Checkbox, Select, Textarea } from '@islune/ui';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  addDays,
-  eachDayOfInterval,
-  endOfDay,
-  endOfWeek,
-  format,
-  isSameDay,
-  startOfDay,
-  startOfWeek,
-} from 'date-fns';
+import { addDays, format } from 'date-fns';
 import {
   CalendarDays,
   ChartColumn,
   CheckCheck,
+  CircleCheck,
+  CircleDashed,
   ChevronRight,
   Clock3,
   FileText,
@@ -33,8 +27,12 @@ import { NumberStepper } from '../../components/NumberStepper';
 import { useRecords } from '../../hooks/useRecords';
 import { useAppStore } from '../../stores/app';
 import { call, number, text, type Row } from '../../services/core';
-import { dateOf, dayInZone } from '../../../../../../plugins/official/task-list/src/desktop/task-model';
-import { performTaskAction } from '../../services/task-list';
+import {
+  dateOf,
+  dayInZone,
+  shiftDay,
+} from '../../../../../../plugins/official/task-list/src/desktop/task-model';
+import { performTaskAction, taskRequest, type TaskFeed } from '../../services/task-list';
 import {
   actualSpend,
   billingDates,
@@ -87,11 +85,14 @@ export const officialWidgetDefinitions: OfficialWidgetDefinition[] = [
     ['seven-day-tasks', '近7天任务', '未来七天的任务清单', ListTodo, 6],
     ['today-tasks', '今日待办', '完成今天到期的任务', ListTodo, 6],
     ['upcoming-tasks', '即将截止任务', '为将到的截止日期留出时间', Clock3],
-    ['task-progress', '任务完成进度', '查看所有任务的完成比例', CheckCheck],
+    ['task-count', '任务总数', '全部有效任务', ListTodo],
+    ['today-pending', '今日未完成', '今天到期的未完成任务', Clock3],
+    ['task-progress', '任务进度', '查看所有任务的完成比例', CheckCheck],
+    ['today-progress', '今日任务进度', '查看今天到期任务的完成比例', CheckCheck],
   ]),
   ...define('official.fragments', [
     ['quick-fragment', '快速记录', '留住一闪而过的念头', Plus, 5],
-    ['recent-fragments', '最近笔记', '最近收集的灵感与片段', Lightbulb],
+    ['recent-fragments', '最近碎片', '最近收集的灵感与片段', Lightbulb],
     ['note-count', '笔记总数', '已经记录的碎片笔记', Lightbulb, 4],
     ['random-fragment', '随机回顾', '让旧想法带来新的连接', RefreshCw],
   ]),
@@ -152,12 +153,28 @@ const sourceLink = (plugin: string, id: string) => `${route(plugin)}?id=${encode
 
 function WidgetEmpty({ children, to }: { children: ReactNode; to: string }) {
   return (
-    <div className="widget-empty official-widget-empty">
-      <p>{children}</p>
-      <Link to={to}>
-        前往查看 <ChevronRight size={11} aria-hidden="true" />
-      </Link>
-    </div>
+    <Link to={to} className="widget-quiet">
+      <span aria-hidden>
+        <i />
+        <i />
+        <i />
+      </span>
+      <span>{children}</span>
+      <ChevronRight size={14} aria-hidden />
+    </Link>
+  );
+}
+// The compact view links to the full list. Avoid cutting a row in half when a tile shrinks.
+function useRowLimit(settings: Record<string, unknown>, height: number, fallback = 4) {
+  const [viewport, setViewport] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const resize = () => setViewport(window.innerHeight);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  return Math.min(
+    limit(settings, fallback),
+    Math.max(1, Math.floor((viewport - 12) / (viewport > 145 && height <= 34 ? 35 : height))),
   );
 }
 function WidgetError({ error, retry }: { error: Error; retry: () => unknown }) {
@@ -166,18 +183,6 @@ function WidgetError({ error, retry }: { error: Error; retry: () => unknown }) {
       <p>{error.message}</p>
       <Button onClick={() => retry()}>重试</Button>
     </div>
-  );
-}
-function WidgetFooter({ to, children = '查看全部' }: { to: string; children?: ReactNode }) {
-  return (
-    <Link
-      className="widget-list-row"
-      to={to}
-      style={{ marginTop: 7, fontSize: 10, color: 'var(--muted)' }}
-    >
-      {children}
-      <ChevronRight size={11} style={{ marginLeft: 'auto' }} />
-    </Link>
   );
 }
 function RecordList({
@@ -190,25 +195,30 @@ function RecordList({
   subtitle?: (row: Row) => string;
 }) {
   return (
-    <>
-      {rows.map((row) => (
-        <Link key={row.id} className="widget-list-row" to={sourceLink(pluginId, row.id)}>
-          <div className="note-icon">
-            {pluginId === 'official.whiteboard' ? <Shapes size={14} /> : <FileText size={14} />}
-          </div>
-          <div className="row-main">
-            <span>
-              {text(row, 'title') ||
-                text(row, 'name') ||
-                text(row, 'content').slice(0, 40) ||
-                '未命名'}
-            </span>
-            <small>{subtitle ? subtitle(row) : text(row, 'updated_at').slice(0, 10)}</small>
-          </div>
-          <ChevronRight size={11} />
+    <div className="page-stack" data-board={pluginId === 'official.whiteboard'}>
+      {rows.map((row, index) => (
+        <Link
+          key={row.id}
+          className="page-slip"
+          title={text(row, 'title') || text(row, 'name')}
+          to={sourceLink(pluginId, row.id)}
+          style={{ animationDelay: index * 42 + 'ms' }}
+        >
+          {pluginId === 'official.whiteboard' ? <Shapes size={17} /> : <FileText size={16} />}
+          <span>
+            {text(row, 'title') ||
+              text(row, 'name') ||
+              text(row, 'content').slice(0, 40) ||
+              '未命名'}
+          </span>
+          <small>
+            {subtitle
+              ? subtitle(row).split(' · ')[0]
+              : text(row, 'updated_at').slice(5, 10).replace('-', '/')}
+          </small>
         </Link>
       ))}
-    </>
+    </div>
   );
 }
 function useCount(pluginId: string, table: string, where: Record<string, unknown> = {}) {
@@ -243,6 +253,7 @@ export function OfficialWidget({ widget }: { widget: OfficialWidgetInstance }) {
 }
 
 function NotesWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
+  const capacity = useRowLimit(settings, 32);
   const records = useRecords('official.notes', 'documents', {
     orderBy: 'updated_at',
     descending: true,
@@ -279,7 +290,7 @@ function NotesWidget({ id, settings }: { id: string; settings: Record<string, un
       }
     }
     return (
-      <form onSubmit={(event) => void submit(event)}>
+      <form className="quick-capture" onSubmit={(event) => void submit(event)}>
         <Textarea
           className="input"
           style={{ resize: 'vertical', minHeight: 92, width: '100%', fontSize: 12 }}
@@ -291,14 +302,7 @@ function NotesWidget({ id, settings }: { id: string; settings: Record<string, un
             setSaved('');
           }}
         />
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: 9,
-          }}
-        >
+        <div className="capture-actions">
           {saved ? (
             <Link
               to={`/notes?id=${encodeURIComponent(saved)}`}
@@ -307,9 +311,7 @@ function NotesWidget({ id, settings }: { id: string; settings: Record<string, un
               已保存 · 打开笔记
             </Link>
           ) : (
-            <span className="muted" style={{ fontSize: 10 }}>
-              保存在本地 SQLite
-            </span>
+            <span />
           )}
           <Button
             type="submit"
@@ -335,89 +337,110 @@ function NotesWidget({ id, settings }: { id: string; settings: Record<string, un
   if (id === 'note-preview') {
     const row = records.rows[0];
     return (
-      <Link to={`/notes?id=${encodeURIComponent(row.id)}`}>
-        <h4 style={{ fontSize: 13, margin: '3px 0 12px' }}>{text(row, 'title', '未命名笔记')}</h4>
-        <p style={{ whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.9, color: 'var(--muted)' }}>
-          {text(row, 'plain_text', '这篇笔记还没有正文').slice(0, 1200)}
-        </p>
+      <Link className="excerpt" to={`/notes?id=${encodeURIComponent(row.id)}`}>
+        <strong>{text(row, 'title') || '未命名笔记'}</strong>
+        <span>{text(row, 'plain_text') || '这篇笔记还没有正文'}</span>
       </Link>
     );
   }
   return (
     <>
-      <RecordList rows={records.rows.slice(0, limit(settings))} pluginId="official.notes" />
-      <WidgetFooter to="/notes" />
+      <RecordList rows={records.rows.slice(0, capacity)} pluginId="official.notes" />
     </>
   );
 }
 
 function TaskListWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
+  const capacity = useRowLimit(settings, 27, 6);
   const client = useQueryClient();
   const notify = useAppStore((state) => state.notify);
   const [completing, setCompleting] = useState<string | null>(null);
-  const records = useRecords('official.task-list', 'tasks');
-  const total = useCount('official.task-list', 'tasks');
-  const complete = useCount('official.task-list', 'tasks', { completed: 1 });
-  const today = new Date();
-  if (records.error || (id === 'task-progress' && (total.error || complete.error)))
-    return (
-      <WidgetError
-        error={(records.error || total.error || complete.error)!}
-        retry={() => {
-          void records.refetch();
-          void total.refetch();
-          void complete.refetch();
-        }}
-      />
-    );
+  const records = useQuery({
+    queryKey: ['records', 'official.task-list', 'feed'],
+    queryFn: () => taskRequest<TaskFeed>('list'),
+  });
+  const [today, setToday] = useState(() => dayInZone('Asia/Shanghai'));
+  useEffect(() => {
+    const tick = window.setInterval(() => setToday(dayInZone('Asia/Shanghai')), 60000);
+    const refresh = () => void records.refetch();
+    window.addEventListener('task-list-changed', refresh);
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener('task-list-changed', refresh);
+    };
+  }, [records.refetch]);
+  if (records.error) return <WidgetError error={records.error} retry={records.refetch} />;
   if (records.isPending) return <div className="widget-empty">正在读取任务…</div>;
-  if (id === 'task-progress' && (total.isPending || complete.isPending))
-    return <div className="widget-empty">正在统计任务…</div>;
-  if (id === 'task-progress') {
-    const count = total.data?.count ?? 0;
-    const completed = complete.data?.count ?? 0;
-    const progress = count ? Math.round((completed / count) * 100) : 0;
+  const tasks = records.data.tasks.filter((row) => !row.deleted_at);
+  const count = tasks.length;
+  const pending = tasks.filter((row) => !number(row, 'completed'));
+  const completed = count - pending.length;
+  if (id === 'task-count' || id === 'today-pending') {
+    const total = id === 'task-count';
     return (
-      <>
-        <div className="metric">
-          {progress}
-          <small>%</small>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          style={{
-            height: 7,
-            margin: '15px 0 10px',
-            background: 'var(--border)',
-            borderRadius: 20,
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ width: `${progress}%`, height: '100%', background: 'var(--accent)' }} />
-        </div>
-        <p className="metric-caption">
-          已完成 {completed} / {count} 项任务
-        </p>
-        <WidgetFooter to="/task-list">管理待办</WidgetFooter>
-      </>
+      <Link className="task-widget-count" to="/task-list">
+        <b>{total ? count : pending.filter((row) => dateOf(row) === today).length}</b>
+        <span>{total ? '已完成 ' + completed + ' 项' : '项待办'}</span>
+      </Link>
     );
   }
-  const rows = records.rows
-    .filter((row) => {
-      const due = new Date(text(row, 'due_at'));
-      return (
-        !number(row, 'completed') &&
-        Number.isFinite(+due) &&
-        (id === 'today-tasks'
-          ? dateOf(row) === dayInZone('Asia/Shanghai', today)
-          : due >= startOfDay(today) &&
-            due <= endOfDay(addDays(today, id === 'seven-day-tasks' ? 6 : windowDays(settings))))
-      );
-    })
-    .sort((a, b) => text(a, 'due_at').localeCompare(text(b, 'due_at')));
+  if (id === 'task-progress' || id === 'today-progress') {
+    const scope = id === 'today-progress' ? tasks.filter((row) => dateOf(row) === today) : tasks;
+    const done = scope.filter((row) => number(row, 'completed')).length;
+    const remaining = scope.length - done;
+    const progress = scope.length ? Math.round((100 * done) / scope.length) : 0;
+    return (
+      <Link to="/task-list" className="completion-card task-completion">
+        <span
+          className="completion-dial"
+          role="progressbar"
+          aria-label={id === 'today-progress' ? '今日任务进度' : '任务进度'}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <svg viewBox="0 0 48 48" aria-hidden fill="none" stroke="currentColor" strokeWidth="4">
+            <circle cx="24" cy="24" r="21" />
+            <circle
+              cx="24"
+              cy="24"
+              r="21"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 - progress}
+              strokeLinecap={progress ? 'round' : 'butt'}
+            />
+          </svg>
+          <strong>
+            {progress}
+            <small>%</small>
+          </strong>
+        </span>
+        <span className="completion-totals task-totals" data-long={scope.length > 99}>
+          <span>
+            <CircleCheck aria-hidden />
+            已完成 <b>{done}</b>
+          </span>
+          <span>
+            <CircleDashed aria-hidden />
+            未完成 <b>{remaining}</b>
+          </span>
+        </span>
+      </Link>
+    );
+  }
+  const end = shiftDay(
+    today,
+    id === 'today-tasks' ? 0 : id === 'seven-day-tasks' ? 6 : windowDays(settings),
+  );
+  const rows = pending
+    .filter((row) => dateOf(row) >= today && dateOf(row) <= end)
+    .sort(
+      (a, b) =>
+        dateOf(a).localeCompare(dateOf(b)) ||
+        (number(a, 'priority') || 4) - (number(b, 'priority') || 4) ||
+        text(a, 'due_time').localeCompare(text(b, 'due_time')),
+    );
   if (!rows.length)
     return (
       <WidgetEmpty to="/task-list">
@@ -425,36 +448,51 @@ function TaskListWidget({ id, settings }: { id: string; settings: Record<string,
       </WidgetEmpty>
     );
   return (
-    <>
-      {rows.slice(0, limit(settings)).map((row) => (
-        <div className="widget-list-row" key={row.id}>
-          <Checkbox
-            aria-label={`完成 ${text(row, 'title')}`}
-            className="task-check"
-            checked={false}
-            disabled={completing === row.id}
-            onChange={() => {
-              setCompleting(row.id);
-              void performTaskAction(row, 'complete')
-                .then(() => client.invalidateQueries({ queryKey: ['records'] }))
-                .catch((error) => notify((error as Error).message, 'error'))
-                .finally(() => setCompleting(null));
-            }}
-          />
-          <Link className="row-main" to={`/task-list?id=${encodeURIComponent(row.id)}`}>
-            <span>{text(row, 'title')}</span>
-            <small>
-              {format(new Date(text(row, 'due_at')), id === 'today-tasks' ? 'HH:mm' : 'M/d HH:mm')}
-            </small>
-          </Link>
-        </div>
-      ))}
-      <WidgetFooter to="/task-list" />
-    </>
+    <div className="agenda">
+      <Link to="/task-list" className="agenda-total">
+        <b>{rows.length}</b>
+        <span>项待办</span>
+      </Link>
+      <div className="agenda-lines">
+        {rows.slice(0, capacity).map((row, index) => (
+          <div className="agenda-entry" key={row.id} style={{ animationDelay: index * 45 + 'ms' }}>
+            <Checkbox
+              aria-label={`完成 ${text(row, 'title')}`}
+              className="agenda-check"
+              checked={false}
+              disabled={completing === row.id}
+              onChange={() => {
+                setCompleting(row.id);
+                void performTaskAction(row, 'complete')
+                  .then(() => client.invalidateQueries({ queryKey: ['records'] }))
+                  .catch((error) => notify((error as Error).message, 'error'))
+                  .finally(() => setCompleting(null));
+              }}
+            />
+            <Link className="agenda-text" to={`/task-list?id=${encodeURIComponent(row.id)}`}>
+              <i
+                className="agenda-priority"
+                data-priority={number(row, 'priority')}
+                aria-label={
+                  ['无优先级', '高优先级', '中优先级', '低优先级'][number(row, 'priority')]
+                }
+              />
+              <span title={text(row, 'title')}>{text(row, 'title')}</span>
+              <small>
+                {id === 'today-tasks'
+                  ? text(row, 'due_time') || '全天'
+                  : dateOf(row).slice(5) + ' ' + text(row, 'due_time')}
+              </small>
+            </Link>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 function FragmentsWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
+  const capacity = useRowLimit(settings, 43, 3);
   const records = useRecords('official.fragments', 'items', {
     orderBy: 'updated_at',
     descending: true,
@@ -490,26 +528,19 @@ function FragmentsWidget({ id, settings }: { id: string; settings: Record<string
       }
     }
     return (
-      <form onSubmit={(event) => void submit(event)}>
+      <form className="quick-capture" onSubmit={(event) => void submit(event)}>
         <Textarea
           className="input"
           aria-label="快速记录"
           placeholder="记下此刻的想法。"
-          style={{ width: '100%', resize: 'vertical', minHeight: 80, fontSize: 12 }}
+
           value={content}
           onChange={(event) => {
             setContent(event.target.value);
             setSaved('');
           }}
         />
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: 9,
-          }}
-        >
+        <div className="capture-actions">
           {saved ? (
             <Link
               style={{ fontSize: 10, color: 'var(--muted)' }}
@@ -534,14 +565,10 @@ function FragmentsWidget({ id, settings }: { id: string; settings: Record<string
   }
   if (id === 'note-count')
     return (
-      <>
-        <div className="metric">
-          {count.isPending ? '…' : (count.data?.count ?? 0)}
-          <small> 条</small>
-        </div>
-        <p className="metric-caption">已经记录的碎片笔记</p>
-        <WidgetFooter to="/fragments">查看笔记</WidgetFooter>
-      </>
+      <Link to="/fragments" className="simple-count">
+        <b className="widget-figure">{count.isPending ? '…' : (count.data?.count ?? 0)}</b>
+        <span>条灵感</span>
+      </Link>
     );
   if (records.isPending) return <div className="widget-empty">正在读取想法…</div>;
   const rows = records.rows;
@@ -572,14 +599,18 @@ function FragmentsWidget({ id, settings }: { id: string; settings: Record<string
     );
   }
   return (
-    <>
-      {rows.slice(0, limit(settings, 3)).map((row) => (
-        <Link key={row.id} to={`/fragments?id=${encodeURIComponent(row.id)}`}>
-          <div className="idea-preview">{text(row, 'content').slice(0, 160)}</div>
+    <div className="thought-stack">
+      {rows.slice(0, capacity).map((row, index) => (
+        <Link
+          key={row.id}
+          to={`/fragments?id=${encodeURIComponent(row.id)}`}
+          style={{ animationDelay: index * 45 + 'ms' }}
+        >
+          <i aria-hidden />
+          <span>{text(row, 'content').slice(0, 160)}</span>
         </Link>
       ))}
-      <WidgetFooter to="/fragments" />
-    </>
+    </div>
   );
 }
 
@@ -598,6 +629,7 @@ function asService(row: Row): Service {
   };
 }
 function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
+  const capacity = useRowLimit(settings, 43);
   const records = useRecords('official.subscriptions', 'services');
   const payments = useRecords('official.subscriptions', 'payments');
   const count = useCount('official.subscriptions', 'services');
@@ -629,16 +661,12 @@ function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<st
     return <div className="widget-empty">正在统计订阅…</div>;
   if (id === 'subscription-count')
     return (
-      <>
-        <div className="metric">
-          {count.data?.count ?? 0}
-          <small> 项</small>
-        </div>
-        <p className="metric-caption">
-          {active.data?.count ?? 0} 项有效 · {trialCount} 项试用
-        </p>
-        <WidgetFooter to="/subscriptions">管理订阅</WidgetFooter>
-      </>
+      <Link to="/subscriptions" className="simple-count">
+        <b className="widget-figure">{count.data?.count ?? 0}</b>
+        <span>
+          {active.data?.count ?? 0} 有效 · {trialCount} 试用
+        </span>
+      </Link>
     );
   const services = records.rows.map(asService);
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -663,29 +691,19 @@ function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<st
       return (
         <>
           {currencies.slice(0, 3).map((currency) => (
-            <div key={currency} style={{ marginBottom: 15 }}>
-              <div className="metric" style={{ fontSize: 25 }}>
+            <Link className="monthly-figure" key={currency} to="/subscriptions">
+              <b>
                 {formatMinor(cost[currency] || 0, currency)}
                 <small> / 月</small>
-              </div>
-              <div className="metric-caption">{currency} · 等效月均成本</div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 10,
-                  color: 'var(--muted)',
-                  marginTop: 9,
-                }}
-              >
-                <span>本月实际 {formatMinor(actual[currency] || 0, currency)}</span>
-                <span>预计 {formatMinor(expected[currency] || 0, currency)}</span>
-              </div>
-            </div>
+              </b>
+              <span>
+                本月实际<strong>{formatMinor(actual[currency] || 0, currency)}</strong>
+              </span>
+              <span>
+                预计支出<strong>{formatMinor(expected[currency] || 0, currency)}</strong>
+              </span>
+            </Link>
           ))}
-          <WidgetFooter to="/subscriptions">
-            {currencies.length > 3 ? `查看全部 ${currencies.length} 种货币` : '费用详情'}
-          </WidgetFooter>
         </>
       );
     }
@@ -711,35 +729,17 @@ function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<st
         return <WidgetEmpty to="/subscriptions">没有此币种的分类支出</WidgetEmpty>;
       return (
         <>
-          <div className="metric-caption" style={{ marginBottom: 14 }}>
-            {currency} · 分类等效月均成本
-          </div>
-          {values.slice(0, limit(settings)).map((value) => (
-            <div key={value.name} style={{ marginBottom: 12 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 10,
-                  marginBottom: 6,
-                }}
-              >
+          {values.slice(0, capacity).map((value) => (
+            <Link className="category-share" key={value.name} to="/subscriptions">
+              <span>
                 <span>{value.name}</span>
-                <span>{formatMinor(value.amount, currency)}</span>
-              </div>
-              <div style={{ height: 5, background: 'var(--border)', borderRadius: 5 }}>
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${(value.amount / max) * 100}%`,
-                    background: 'var(--accent)',
-                    borderRadius: 5,
-                  }}
-                />
-              </div>
-            </div>
+                <strong>{formatMinor(value.amount, currency)}</strong>
+              </span>
+              <span className="completion-track">
+                <i style={{ width: (100 * value.amount) / max + '%' }} />
+              </span>
+            </Link>
           ))}
-          <WidgetFooter to="/subscriptions" />
         </>
       );
     }
@@ -793,24 +793,24 @@ function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<st
       );
     return (
       <>
-        {rows.slice(0, limit(settings)).map((row) => (
+        {rows.slice(0, capacity).map((row) => (
           <Link
-            className="widget-list-row"
+            className="bill-entry"
+            title={row.title}
             key={row.id}
             to={`/subscriptions?id=${encodeURIComponent(row.source)}`}
           >
-            <div className="row-main">
+            <time>
+              {row.date.slice(8)}
+              <small>{Number(row.date.slice(5, 7))}月</small>
+            </time>
+            <div className="bill-service">
               <span>{row.title}</span>
-              <small>
-                {row.date} · {row.label}
-              </small>
+              <small>{row.label}</small>
             </div>
-            <span className="money" style={{ fontSize: 11 }}>
-              {formatMinor(row.amount, row.currency)}
-            </span>
+            <span className="bill-price">{formatMinor(row.amount, row.currency)}</span>
           </Link>
         ))}
-        <WidgetFooter to="/subscriptions" />
       </>
     );
   } catch (error) {
@@ -819,6 +819,7 @@ function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<st
 }
 
 function WhiteboardWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
+  const capacity = useRowLimit(settings, 34);
   const records = useRecords('official.whiteboard', 'boards', {
     orderBy: 'updated_at',
     descending: true,
@@ -842,13 +843,12 @@ function WhiteboardWidget({ id, settings }: { id: string; settings: Record<strin
   return (
     <>
       <RecordList
-        rows={records.rows.slice(0, limit(settings))}
+        rows={records.rows.slice(0, capacity)}
         pluginId="official.whiteboard"
         subtitle={(row) =>
           `${Array.isArray(row.elements) ? row.elements.filter((element) => !(element as { isDeleted?: boolean }).isDeleted).length : 0} 个元素 · ${text(row, 'updated_at').slice(0, 10)}`
         }
       />
-      <WidgetFooter to="/whiteboard" />
     </>
   );
 }
@@ -988,7 +988,10 @@ export function OfficialWidgetSettings({
       {![
         'quick-note',
         'quick-fragment',
+        'task-count',
+        'today-pending',
         'task-progress',
+        'today-progress',
         'note-count',
         'subscription-count',
         'random-fragment',

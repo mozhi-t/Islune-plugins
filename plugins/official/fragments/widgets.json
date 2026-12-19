@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    {
+      "id": "quick-fragment",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "快速记录",
+      "entrypoint": "quick_fragment",
+      "group": "速记",
+      "preview": {
+        "rows": [
+          "傍晚的光适合拍一张街景。"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 3
+      }
+    },
+    {
+      "id": "recent-fragments",
+      "defaultSize": {
+        "w": 3,
+        "h": 2
+      },
+      "name": "最近碎片",
+      "entrypoint": "recent_fragments",
+      "group": "灵感",
+      "preview": {
+        "rows": [
+          "周末去看展",
+          "下次试试慢速快门"
+        ]
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "note-count",
+      "defaultSize": {
+        "w": 2,
+        "h": 2
+      },
+      "name": "笔记总数",
+      "entrypoint": "note_count",
+      "group": "统计",
+      "preview": {
+        "value": "128"
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    },
+    {
+      "id": "random-fragment",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "灵感回顾",
+      "entrypoint": "random_fragment",
+      "group": "灵感",
+      "preview": {
+        "rows": [
+          "用一张照片记录春天。"
+        ]
+      },
+      "minSize": {
+        "w": 2,
+        "h": 2
+      }
+    }
+  ]
+}

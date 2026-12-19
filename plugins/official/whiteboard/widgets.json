@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    {
+      "id": "recent-boards",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "最近白板",
+      "entrypoint": "recent_boards",
+      "group": "画布",
+      "preview": {
+        "rows": [
+          "首页草图",
+          "项目计划"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "favorite-boards",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "收藏白板",
+      "entrypoint": "favorite_boards",
+      "group": "画布",
+      "preview": {
+        "rows": [
+          "灵感收集",
+          "产品路线图"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "board-preview",
+      "defaultSize": {
+        "w": 4,
+        "h": 3
+      },
+      "name": "白板预览",
+      "entrypoint": "board_preview",
+      "group": "画布",
+      "preview": {
+        "rows": [
+          "交互流程图"
+        ]
+      },
+      "minSize": {
+        "w": 3,
+        "h": 3
+      }
+    }
+  ]
+}
