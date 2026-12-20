@@ -35,8 +35,10 @@
         "table": "boards",
         "actions": [
           "read",
-          "create"
+          "create",
+          "append"
         ],
+        "appendFields": ["elements"],
         "name": "boards",
         "id": "resource-boards"
       }
