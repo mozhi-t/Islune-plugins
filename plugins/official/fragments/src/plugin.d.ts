@@ -1,4 +1,5 @@
 declare module "main" {
+  export function convert_fragment(): void;
   export function activate(): void;
   export function list_records(): void;
   export function save_record(): void;

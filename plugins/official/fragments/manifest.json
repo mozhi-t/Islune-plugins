@@ -71,7 +71,8 @@
     "actions": [
       "list_records",
       "save_record",
-      "delete_record"
+      "delete_record",
+      "convert_fragment"
     ]
   }
 }

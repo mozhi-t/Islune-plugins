@@ -1,5 +1,10 @@
 import { createRecordPlugin } from '@islune/official-plugin-tools/records';
-import { output } from '@islune/plugin-sdk';
+import { createPluginContext, input, output } from '@islune/plugin-sdk';
+import { convertFragment, type Conversion } from './conversion';
+
+export function convert_fragment() {
+  output(convertFragment(createPluginContext().database, input<Conversion>()));
+}
 
 const { list_records, save_record, delete_record, search_records, widget } = createRecordPlugin({"table":"items","label":"content","pageId":"fragments","title":"碎片笔记"});
 export { list_records, save_record, delete_record, search_records };
