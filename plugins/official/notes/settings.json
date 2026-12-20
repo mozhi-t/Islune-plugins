@@ -73,7 +73,7 @@
           "label": "恢复默认排版",
           "description": "恢复布局、字体大小和间距。",
           "type": "action",
-          "action": "resetTypography"
+          "action": "reset.typography"
         }
       ]
     },

@@ -31,12 +31,12 @@ export function NoteSettings(props: PluginSettingsSheetProps) {
                 管理
               </Button>
             );
-          if (option.action === 'resetTypography')
+          if (option.action.startsWith('reset.'))
             return (
               <Button
                 variant="outline"
                 disabled={!native}
-                onClick={() => resetOptions('typography.')}
+                onClick={() => resetOptions(option.action.slice('reset.'.length) + '.')}
               >
                 恢复
               </Button>
