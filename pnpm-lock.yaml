@@ -447,6 +447,12 @@ importers:
       '@islune/official-plugin-tools':
         specifier: workspace:*
         version: link:../../../packages/official-plugin-tools
+      '@islune/plugin-protocol':
+        specifier: workspace:*
+        version: link:../../../packages/plugin-protocol
+      '@islune/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/plugin-sdk
       '@islune/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -495,12 +501,6 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.32.0
         version: 3.32.0
-      '@workspace/plugin-protocol':
-        specifier: workspace:@islune/plugin-protocol@*
-        version: link:../../../packages/plugin-protocol
-      '@workspace/plugin-sdk':
-        specifier: workspace:@islune/plugin-sdk@*
-        version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
         version: 4.4.0
