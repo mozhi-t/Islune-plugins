@@ -1,5 +1,5 @@
 import { createRecordPlugin } from '@islune/official-plugin-tools/records';
-import { output } from '@workspace/plugin-sdk';
+import { output } from '@islune/plugin-sdk';
 
 const { list_records, save_record, delete_record, search_records, widget } = createRecordPlugin({"table":"documents","label":"title","pageId":"notes","title":"笔记"});
 export { list_records, save_record, delete_record, search_records };

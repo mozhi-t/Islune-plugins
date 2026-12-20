@@ -3,7 +3,7 @@ import {
   db,
   type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import type { DatabaseStep } from '@workspace/plugin-sdk';
+import type { DatabaseStep } from '@islune/plugin-sdk';
 import type { HistoryPage, HistoryEvent } from './note-history';
 import { sortTreeEntries, treeEntries, type NoteMove } from './note-tree';
 
