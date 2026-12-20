@@ -2,8 +2,8 @@ import {noteActions} from '../../../plugins/official/notes/src/desktop/note-acti
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PluginUIProvider, Toast } from '@workspace/plugin-sdk/ui';
-import '@workspace/plugin-sdk/ui/styles.css';
+import { PluginUIProvider, Toast } from '@islune/plugin-sdk/ui';
+import '@islune/plugin-sdk/ui/styles.css';
 import pluginSettings from '../../../plugins/official/notes/settings.json';
 import NotesWorkspace from '../../../plugins/official/notes/src/desktop/NotesWorkspace';
 import {

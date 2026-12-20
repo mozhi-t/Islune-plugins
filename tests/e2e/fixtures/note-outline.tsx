@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PluginUIProvider } from '@workspace/plugin-sdk/ui';
-import '@workspace/plugin-sdk/ui/styles.css';
+import { PluginUIProvider } from '@islune/plugin-sdk/ui';
+import '@islune/plugin-sdk/ui/styles.css';
 import { NoteOutline } from '../../../plugins/official/notes/src/desktop/NoteOutline';
 import type { NoteDocument } from '../../../plugins/official/notes/src/desktop/note-format';
 

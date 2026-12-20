@@ -14,7 +14,7 @@ import {
   PluginSettingsPanel,
   type PluginSettingsSheetProps,
 } from './desktop/pages/plugins/PluginSettingsPanel';
-import '@workspace/plugin-sdk/ui/styles.css';
+import '@islune/plugin-sdk/ui/styles.css';
 import './embedded.css';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

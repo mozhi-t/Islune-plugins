@@ -12,7 +12,7 @@ import {
   Sheet,
   Toggle,
 } from '@islune/ui';
-import type { PluginActionOption, PluginValueOption } from '@workspace/plugin-protocol';
+import type { PluginActionOption, PluginValueOption } from '@islune/plugin-protocol';
 import { NumberStepper } from '../../components/NumberStepper';
 import { call } from '../../services/core';
 import { pluginOptionsKey, type InstalledPlugin } from './plugin-management';

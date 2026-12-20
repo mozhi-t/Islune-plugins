@@ -31,20 +31,23 @@ describe('plugin page bundling', () => {
     await writeFile(
       join(directory, 'src/ui.tsx'),
       `
-      export { Plus } from '@workspace/plugin-sdk/ui/icons';
-      export { BarChart, Bar, ResponsiveContainer } from '@workspace/plugin-sdk/ui/charts';
-      export { EditorContent, StarterKit, TableKit, TaskList, TaskItem, Markdown } from '@workspace/plugin-sdk/ui/editor';
-      export { Excalidraw } from '@workspace/plugin-sdk/ui/whiteboard';
-      export { GridLayout } from '@workspace/plugin-sdk/ui/grid';
-      import '@workspace/plugin-sdk/ui/styles.css';
-      import '@workspace/plugin-sdk/ui/whiteboard/styles.css';
-      import '@workspace/plugin-sdk/ui/grid/styles.css';
+      export { web, invokePlugin } from '@islune/plugin-sdk';
+      export { Plus } from '@islune/plugin-sdk/ui/icons';
+      export { BarChart, Bar, ResponsiveContainer } from '@islune/plugin-sdk/ui/charts';
+      export { EditorContent, StarterKit, TableKit, TaskList, TaskItem, Markdown } from '@islune/plugin-sdk/ui/editor';
+      export { Excalidraw } from '@islune/plugin-sdk/ui/whiteboard';
+      export { GridLayout } from '@islune/plugin-sdk/ui/grid';
+      import '@islune/plugin-sdk/ui/styles.css';
+      import '@islune/plugin-sdk/ui/whiteboard/styles.css';
+      import '@islune/plugin-sdk/ui/grid/styles.css';
     `,
     );
     await buildPluginUI(directory, { entrypoints: { ui: 'ui/index.html' } });
     const js = await readFile(join(directory, 'ui/plugin-ui.js'), 'utf8');
     const css = await readFile(join(directory, 'ui/plugin-ui.css'), 'utf8');
-    expect(js).not.toContain('@workspace/plugin-sdk');
+    expect(js).not.toContain('@islune/plugin-sdk');
+    expect(js).toContain('host.request');
+    expect(js).not.toContain('islune_request');
     expect(css).toContain('.excalidraw');
     expect(css).toContain('.react-grid-layout');
     expect(
@@ -89,7 +92,7 @@ describe('plugin page bundling', () => {
     const directory = await fixture();
     await writeFile(
       join(directory, 'src/ui.tsx'),
-      `export * from '@workspace/plugin-sdk/ui'; import '@workspace/plugin-sdk/ui/styles.css';`,
+      `export * from '@islune/plugin-sdk/ui'; import '@islune/plugin-sdk/ui/styles.css';`,
     );
     await buildPluginUI(directory, { entrypoints: { ui: 'ui/index.html' } });
     const css = await readFile(join(directory, 'ui/plugin-ui.css'), 'utf8');
@@ -100,6 +103,6 @@ describe('plugin page bundling', () => {
     expect(css).not.toContain('@apply');
     expect(css).not.toMatch(/@(?:import|source)\b/);
     expect(js).toContain('PluginUIProvider');
-    expect(js).not.toContain('@workspace/plugin-sdk');
+    expect(js).not.toContain('@islune/plugin-sdk');
   }, 30000);
 });

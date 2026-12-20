@@ -6,4 +6,6 @@ allowBuilds:
   esbuild: true
   '@tailwindcss/oxide': true
 overrides:
+  '@workspace/plugin-sdk': 'workspace:@islune/plugin-sdk@*'
+  '@workspace/plugin-protocol': 'workspace:@islune/plugin-protocol@*'
   '@radix-ui/react-tabs': '^1.1.0'

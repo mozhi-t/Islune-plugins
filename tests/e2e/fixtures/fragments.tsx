@@ -4,8 +4,8 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { PluginUIProvider } from '@workspace/plugin-sdk/ui';
-import '@workspace/plugin-sdk/ui/styles.css';
+import { PluginUIProvider } from '@islune/plugin-sdk/ui';
+import '@islune/plugin-sdk/ui/styles.css';
 import Fragments from '../../../plugins/official/fragments/src/desktop/Fragments';
 import {
   normalizeFragment,

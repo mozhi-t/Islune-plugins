@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PluginUIProvider, Toast } from '@workspace/plugin-sdk/ui';
-import '@workspace/plugin-sdk/ui/styles.css';
+import { PluginUIProvider, Toast } from '@islune/plugin-sdk/ui';
+import '@islune/plugin-sdk/ui/styles.css';
 import { OfficialWidget } from '../../../packages/official-plugin-tools/src/desktop/pages/dashboard/OfficialWidget';
 import TaskList from '../../../plugins/official/task-list/src/desktop/TaskList';
 import { useAppStore } from '../../../packages/official-plugin-tools/src/desktop/stores/app';

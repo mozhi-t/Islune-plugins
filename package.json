@@ -9,7 +9,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "plugin": "pnpm --filter @workspace/plugin-cli start",
+    "plugin": "pnpm --filter @islune/plugin-cli start",
     "build": "node scripts/release.mjs build",
     "test": "node --test scripts/*.test.mjs && vitest run plugins/official",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",

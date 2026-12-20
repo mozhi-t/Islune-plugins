@@ -36,8 +36,8 @@ export async function call<T>(command: string, args: Record<string, unknown> = {
   }
 }
 export const db = {
-  transaction: (pluginId: string, operations: import('@workspace/plugin-sdk').DatabaseStep[]) =>
-    call<import('@workspace/plugin-sdk').DatabaseReceipt[]>('database_request', {
+  transaction: (pluginId: string, operations: import('@islune/plugin-sdk').DatabaseStep[]) =>
+    call<import('@islune/plugin-sdk').DatabaseReceipt[]>('database_request', {
       pluginId,
       operation: 'transaction',
       payload: { operations },

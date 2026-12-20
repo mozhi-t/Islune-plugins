@@ -1,4 +1,4 @@
-import { createPluginContext, input, output, type Json } from '@workspace/plugin-sdk';
+import { createPluginContext, input, output, type Json } from '@islune/plugin-sdk';
 
 type RecordSource = { table: string; label: string; title: string; pageId: string };
 

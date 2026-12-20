@@ -163,6 +163,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@workspace/plugin-sdk': workspace:@islune/plugin-sdk@*
+  '@workspace/plugin-protocol': workspace:@islune/plugin-protocol@*
   '@radix-ui/react-tabs': ^1.1.0
 
 importers:
@@ -205,6 +207,12 @@ importers:
       '@excalidraw/excalidraw':
         specifier: 0.18.1
         version: 0.18.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(immer@11.2.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@islune/plugin-protocol':
+        specifier: workspace:*
+        version: link:../plugin-protocol
+      '@islune/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@islune/ui':
         specifier: workspace:*
         version: link:../ui
@@ -253,12 +261,6 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.32.0
         version: 3.32.0
-      '@workspace/plugin-protocol':
-        specifier: workspace:*
-        version: link:../plugin-protocol
-      '@workspace/plugin-sdk':
-        specifier: workspace:*
-        version: link:../plugin-sdk
       date-fns:
         specifier: ^4.1.0
         version: 4.4.0
@@ -304,12 +306,12 @@ importers:
 
   packages/plugin-cli:
     dependencies:
+      '@islune/plugin-protocol':
+        specifier: workspace:*
+        version: link:../plugin-protocol
       '@tailwindcss/postcss':
         specifier: 4.3.3
         version: 4.3.3
-      '@workspace/plugin-protocol':
-        specifier: workspace:*
-        version: link:../plugin-protocol
       esbuild:
         specifier: ^0.27.4
         version: 0.27.7
@@ -328,12 +330,12 @@ importers:
 
   packages/plugin-sdk:
     dependencies:
+      '@islune/plugin-protocol':
+        specifier: workspace:*
+        version: link:../plugin-protocol
       '@islune/ui':
         specifier: workspace:*
         version: link:../ui
-      '@workspace/plugin-protocol':
-        specifier: workspace:*
-        version: link:../plugin-protocol
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -423,11 +425,11 @@ importers:
 
   plugins/examples/focus-timer:
     dependencies:
-      '@workspace/plugin-sdk':
+      '@islune/plugin-sdk':
         specifier: workspace:*
         version: link:../../../packages/plugin-sdk
     devDependencies:
-      '@workspace/plugin-cli':
+      '@islune/plugin-cli':
         specifier: workspace:*
         version: link:../../../packages/plugin-cli
 
@@ -494,10 +496,10 @@ importers:
         specifier: 3.32.0
         version: 3.32.0
       '@workspace/plugin-protocol':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-protocol@*
         version: link:../../../packages/plugin-protocol
       '@workspace/plugin-sdk':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-sdk@*
         version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
@@ -608,10 +610,10 @@ importers:
         specifier: 3.32.0
         version: 3.32.0
       '@workspace/plugin-protocol':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-protocol@*
         version: link:../../../packages/plugin-protocol
       '@workspace/plugin-sdk':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-sdk@*
         version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
@@ -722,10 +724,10 @@ importers:
         specifier: 3.32.0
         version: 3.32.0
       '@workspace/plugin-protocol':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-protocol@*
         version: link:../../../packages/plugin-protocol
       '@workspace/plugin-sdk':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-sdk@*
         version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
@@ -833,10 +835,10 @@ importers:
         specifier: 3.32.0
         version: 3.32.0
       '@workspace/plugin-protocol':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-protocol@*
         version: link:../../../packages/plugin-protocol
       '@workspace/plugin-sdk':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-sdk@*
         version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
@@ -944,10 +946,10 @@ importers:
         specifier: 3.32.0
         version: 3.32.0
       '@workspace/plugin-protocol':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-protocol@*
         version: link:../../../packages/plugin-protocol
       '@workspace/plugin-sdk':
-        specifier: workspace:*
+        specifier: workspace:@islune/plugin-sdk@*
         version: link:../../../packages/plugin-sdk
       date-fns:
         specifier: ^4.1.0
