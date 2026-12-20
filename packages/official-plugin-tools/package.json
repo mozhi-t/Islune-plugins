@@ -6,6 +6,7 @@
   "exports": {
     "./records": "./src/records.ts",
     "./ui": "./src/ui.tsx",
+    "./widget": "./src/desktop/pages/dashboard/widget.tsx",
     "./desktop-root": "./src/desktop-root.tsx",
     "./host-core": "./src/host-core.ts",
     "./host-dialog": "./src/host-dialog.ts"

@@ -10,7 +10,8 @@
     "storage.own",
     "resources.read",
     "resources.write",
-    "notifications.send"
+    "notifications.send",
+    "files.select"
   ],
   "contributes": {
     "pages": [
@@ -38,16 +39,11 @@
           "create",
           "append"
         ],
-        "appendFields": ["elements"],
+        "appendFields": [
+          "elements"
+        ],
         "name": "boards",
         "id": "resource-boards"
-      }
-    ],
-    "search": [
-      {
-        "id": "search-records",
-        "name": "搜索白板",
-        "entrypoint": "search_records"
       }
     ]
   },
@@ -58,6 +54,8 @@
       "list_records",
       "save_record",
       "delete_record"
-    ]
-  }
+    ],
+    "surface": "embedded"
+  },
+  "systemVersion": "1.0"
 }

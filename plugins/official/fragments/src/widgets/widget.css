@@ -1,0 +1,26 @@
+#root > .widget-body[data-view] {
+  .thought-stack > a {
+    position: relative;
+    min-height: 39px;
+    padding: 3px 0;
+    line-height: 1.4;
+    font-size: clamp(12px, 5vw, 14px);
+  }
+  .thought-stack i {
+    flex: none;
+    width: 3px;
+    height: 26px;
+    border-radius: 3px;
+    background: var(--iris);
+  }
+  .thought-stack > a:nth-child(2n) i {
+    background: var(--slip);
+  }
+  .thought-stack span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}

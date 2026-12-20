@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PluginUIProvider, Toast } from '@islune/plugin-sdk/ui';
 import '@islune/plugin-sdk/ui/styles.css';
-import { OfficialWidget } from '../../../packages/official-plugin-tools/src/desktop/pages/dashboard/OfficialWidget';
+import { Widget } from '../../../plugins/official/task-list/src/widgets';
 import TaskList from '../../../plugins/official/task-list/src/desktop/TaskList';
 import { useAppStore } from '../../../packages/official-plugin-tools/src/desktop/stores/app';
 import type { Row } from '../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -78,7 +78,13 @@ Object.assign(window, {
       const p = args.operation === 'procedure' ? args.payload.payload : args.payload;
       if (command === 'database_request' && args.operation === 'procedure') {
         if (op === 'list')
-          return structuredClone({ tasks, categories, series, subtasks, trashRetentionDays: 30 });
+          return structuredClone({
+            tasks,
+            categories,
+            series,
+            subtasks,
+            trashRetentionDays: 30,
+          });
         if (op === 'stopSeries') {
           series.find((s) => s.id === p.id)!.enabled = 0;
           return { stopped: true };
@@ -125,7 +131,11 @@ Object.assign(window, {
             throw error;
           }
           if (op === 'insert' || op === 'update') fixture.lastSave = structuredClone(p);
-          const task: Row = row ?? { ...base, id: crypto.randomUUID(), version: 0 };
+          const task: Row = row ?? {
+            ...base,
+            id: crypto.randomUUID(),
+            version: 0,
+          };
           if (!row) tasks.push(task);
           Object.assign(task, p.values, { version: Number(task.version) + 1 });
           if (op === 'delete') task.deleted_at = new Date().toISOString();
@@ -153,7 +163,7 @@ function Fixture() {
   if (widgetId)
     return (
       <div className="widget-body" data-view={widgetId}>
-        <OfficialWidget widget={{ widgetId, pluginId: 'official.task-list', settings: {} }} />
+        <Widget widget={{ widgetId, pluginId: 'official.task-list', settings: {} }} />
       </div>
     );
   return (

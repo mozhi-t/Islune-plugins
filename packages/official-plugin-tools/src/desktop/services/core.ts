@@ -2,12 +2,7 @@ import { invoke, isTauri } from '@islune/official-plugin-tools/host-core';
 import { flushAll } from './autosave';
 
 export type Row = { id: string; [key: string]: unknown };
-export type PluginId =
-  | 'official.notes'
-  | 'official.task-list'
-  | 'official.fragments'
-  | 'official.subscriptions'
-  | 'official.whiteboard';
+export type PluginId = string;
 export interface PluginInfo {
   id: string;
   name: string;
@@ -49,7 +44,11 @@ export const db = {
       payload: { table, ...options },
     }),
   insert: (pluginId: string, table: string, values: Record<string, unknown>) =>
-    call<Row>('database_request', { pluginId, operation: 'insert', payload: { table, values } }),
+    call<Row>('database_request', {
+      pluginId,
+      operation: 'insert',
+      payload: { table, values },
+    }),
   update: (
     pluginId: string,
     table: string,
