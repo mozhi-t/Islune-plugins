@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "syncFrom": 1,
   "tables": [
     {
@@ -85,6 +85,17 @@
           "default": {},
           "notNull": true
         }
+      ],
+      "onWrite": "on_item_write",
+      "onIndex": "index_item",
+      "indexes": [
+        {
+          "name": "feed",
+          "columns": [
+            "deleted_at",
+            "created_at"
+          ]
+        }
       ]
     },
     {
@@ -113,7 +124,8 @@
           "name": "parent_id",
           "type": "TEXT"
         }
-      ]
+      ],
+      "derived": true
     },
     {
       "name": "item_tags",
@@ -131,7 +143,27 @@
           "default": "",
           "notNull": true
         }
+      ],
+      "derived": true,
+      "indexes": [
+        {
+          "name": "item",
+          "columns": [
+            "item_id"
+          ]
+        },
+        {
+          "name": "tag",
+          "columns": [
+            "tag_id"
+          ]
+        }
       ]
     }
-  ]
+  ],
+  "procedures": {
+    "capture": "capture_text",
+    "upgradeRecord": "upgrade_record"
+  },
+  "migrate": "upgrade_data"
 }

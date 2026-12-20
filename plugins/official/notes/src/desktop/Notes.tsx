@@ -639,7 +639,7 @@ export const NoteEditor = memo(function NoteEditor({
       filters: [{ name: 'Markdown', extensions: ['md'] }],
     });
     if (path) {
-      await call('note_export', {
+      await call('markdown_export', {
         path,
         content: `# ${title}\n\n${editor.getMarkdown()}`,
         attachmentIds: extractAttachmentIds(editor.getJSON()),
@@ -657,7 +657,7 @@ export const NoteEditor = memo(function NoteEditor({
       if (!editor.isEditable) return;
       const attachment = await call<{ id: string; name: string }>('attachment_import', {
         path,
-        noteId: note.id,
+        resourceId: note.id,
       });
       if (!editor.isEditable) return;
       editor

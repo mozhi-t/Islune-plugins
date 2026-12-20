@@ -79,9 +79,9 @@ export const NoteImagePaste = Extension.create<{ noteId: string }>({
                     if (!canInsert()) return;
                     const attachment =
                       typeof source === 'string'
-                        ? await call<{ id: string }>('note_import_clipboard_image', {
+                        ? await call<{ id: string }>('attachment_import_clipboard_image', {
                             source,
-                            noteId,
+                            resourceId: noteId,
                           })
                         : await call<{ id: string }>('service_request', {
                             pluginId: 'official.notes',
@@ -89,7 +89,7 @@ export const NoteImagePaste = Extension.create<{ noteId: string }>({
                             payload: {
                               name: source.name,
                               dataUrl: await readImage(source),
-                              noteId,
+                              resourceId: noteId,
                             },
                           });
                     images.push(attachmentImageNode({ attachmentId: attachment.id }));

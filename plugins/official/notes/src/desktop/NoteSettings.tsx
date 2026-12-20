@@ -5,7 +5,10 @@ import { Button, Checkbox, confirmDialog, Loading, QueryError, Sheet, Table } fr
 import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { PluginSearch } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginControls';
-import { PluginSettingsPanel, type PluginSettingsSheetProps } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginSettingsPanel';
+import {
+  PluginSettingsPanel,
+  type PluginSettingsSheetProps,
+} from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginSettingsPanel';
 
 interface SnapshotInventory {
   items: { id: string; title: string; count: number; lastSnapshot: string }[];
@@ -13,7 +16,11 @@ interface SnapshotInventory {
 }
 
 function request<T>(operation: string, payload: object = {}) {
-  return call<T>('database_request', { pluginId: 'official.notes', operation, payload });
+  return call<T>('database_request', {
+    pluginId: 'official.notes',
+    operation: 'procedure',
+    payload: { name: operation, payload },
+  });
 }
 
 export function NoteSettings(props: PluginSettingsSheetProps) {
@@ -25,7 +32,7 @@ export function NoteSettings(props: PluginSettingsSheetProps) {
       <PluginSettingsPanel
         {...props}
         renderAction={(option, resetOptions) => {
-          if (option.action === 'manageSnapshots')
+          if (option.action === 'collection.snapshots')
             return (
               <Button variant="outline" disabled={!native} onClick={() => setManaging(true)}>
                 管理
@@ -58,8 +65,7 @@ function NoteSnapshotManager({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const inventory = useQuery({
     queryKey: ['notes-snapshot-inventory', search, page],
-    queryFn: () =>
-      request<SnapshotInventory>('notes.historyInventory', { search, offset: page * 50 }),
+    queryFn: () => request<SnapshotInventory>('inventory', { search, offset: page * 50 }),
     placeholderData: keepPreviousData,
   });
   const rows = inventory.data?.items ?? [];
@@ -87,7 +93,7 @@ function NoteSnapshotManager({ onClose }: { onClose: () => void }) {
         }))
       )
         return;
-      const result = await request<{ deleted: number }>('notes.historyClear', { documentIds: ids });
+      const result = await request<{ deleted: number }>('clear', { documentIds: ids });
       setSelected(new Set());
       setPage(0);
       await Promise.all([

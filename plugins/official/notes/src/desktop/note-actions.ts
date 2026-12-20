@@ -143,8 +143,8 @@ export const noteActions = {
   restoreNoteHistory: (documentId: string, revisionId: string, expectedVersion: number) =>
     call<Row>('database_request', {
       pluginId: 'official.notes',
-      operation: 'notes.restoreHistory',
-      payload: { documentId, revisionId, expectedVersion },
+      operation: 'procedure',
+      payload: { name: 'restore', payload: { documentId, revisionId, expectedVersion } },
     }),
   noteHistory: historyPage,
   async noteHistoryDetail(documentId: string, id: string) {
@@ -162,12 +162,11 @@ export const noteActions = {
     ]);
     const operations = planMove(folders, documents, move);
     if (operations.length > 128) {
-      // Older vaults can have hundreds of identical positions. Keep this rare
-      // rebalance atomic until the host supports larger bounded transactions.
+      // Dense collections need more than one write batch inside the same transaction.
       return call('database_request', {
         pluginId: plugin,
-        operation: 'notes.reorder',
-        payload: move,
+        operation: 'procedure',
+        payload: { name: 'rebalance', payload: { operations } },
       });
     }
     return db.transaction(plugin, operations);

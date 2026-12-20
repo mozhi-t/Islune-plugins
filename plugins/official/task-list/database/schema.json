@@ -1,5 +1,16 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
+  "maintenance": "task_maintenance",
+  "procedures": {
+    "list": "manage_tasks",
+    "save": "manage_tasks",
+    "deleteCategory": "manage_tasks",
+    "updateSeries": "manage_tasks",
+    "stopSeries": "manage_tasks",
+    "confirmCleanup": "manage_tasks",
+    "capture": "capture_text",
+    "upgradeRecord": "upgrade_record"
+  },
   "syncFrom": 1,
   "tables": [
     {
@@ -86,6 +97,7 @@
     },
     {
       "name": "tasks",
+      "onWrite": "on_task_write",
       "search": {
         "title": "title",
         "fields": [
@@ -228,6 +240,24 @@
           "type": "JSON",
           "default": {},
           "notNull": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "occurrence",
+          "columns": [
+            "series_id",
+            "occurrence_at"
+          ],
+          "unique": true
+        },
+        {
+          "name": "due",
+          "columns": [
+            "deleted_at",
+            "completed",
+            "due_date"
+          ]
         }
       ]
     },
@@ -398,5 +428,6 @@
         }
       ]
     }
-  ]
+  ],
+  "migrate": "upgrade_data"
 }

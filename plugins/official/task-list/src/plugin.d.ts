@@ -1,4 +1,10 @@
-declare module "main" {
+declare module 'main' {
+  export function upgrade_record(): void;
+  export function upgrade_data(): void;
+  export function capture_text(): void;
+  export function manage_tasks(): void;
+  export function task_maintenance(): void;
+  export function on_task_write(): void;
   export function activate(): void;
   export function list_records(): void;
   export function save_record(): void;

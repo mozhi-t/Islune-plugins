@@ -74,18 +74,19 @@ Object.assign(window, {
         localStorage.setItem(args.key, JSON.stringify(args.value));
         return null;
       }
-      const { operation: op, payload: p } = args;
-      if (command === 'service_request') {
-        if (op === 'taskList.list')
+      const op = args.operation === 'procedure' ? args.payload.name : args.operation;
+      const p = args.operation === 'procedure' ? args.payload.payload : args.payload;
+      if (command === 'database_request' && args.operation === 'procedure') {
+        if (op === 'list')
           return structuredClone({ tasks, categories, series, subtasks, trashRetentionDays: 30 });
-        if (op === 'taskList.stopSeries') {
+        if (op === 'stopSeries') {
           series.find((s) => s.id === p.id)!.enabled = 0;
           return { stopped: true };
         }
         let row = tasks.find((r) => r.id === p.id);
         if (p.expectedVersion && row?.version !== p.expectedVersion)
           throw { message: '任务已在其他位置修改', code: 'VERSION_CONFLICT' };
-        if (op === 'taskList.save') {
+        if (op === 'save') {
           const fixture = (window as any).taskFixture;
           if (fixture.nextSaveError) {
             const error = fixture.nextSaveError;
@@ -99,7 +100,7 @@ Object.assign(window, {
           }
           Object.assign(row, p.values, { version: Number(row.version) + 1 });
           if (row.due_date) row.due_at = `${row.due_date}T${row.due_time || '23:59'}:00+08:00`;
-        } else if (op === 'taskList.deleteCategory') {
+        } else if (op === 'deleteCategory') {
           categories.splice(
             categories.findIndex((c) => c.id === p.id),
             1,
@@ -113,22 +114,22 @@ Object.assign(window, {
       }
       if (command === 'database_request') {
         if (p.table === 'tasks') {
-          const row = tasks.find(r=>r.id===p.where?.id);
+          const row = tasks.find((r) => r.id === p.where?.id);
           if (op === 'select') return row ? [structuredClone(row)] : [];
           if (p.expectedVersion && p.expectedVersion !== row?.version)
-            throw {message:'任务已在其他位置修改', code:'VERSION_CONFLICT'};
+            throw { message: '任务已在其他位置修改', code: 'VERSION_CONFLICT' };
           const fixture = (window as any).taskFixture;
           if (fixture.nextSaveError) {
-            const error=fixture.nextSaveError;
+            const error = fixture.nextSaveError;
             delete fixture.nextSaveError;
             throw error;
           }
-          if (op === 'insert' || op === 'update') fixture.lastSave=structuredClone(p);
-          const task:Row = row ?? {...base,id:crypto.randomUUID(),version:0};
+          if (op === 'insert' || op === 'update') fixture.lastSave = structuredClone(p);
+          const task: Row = row ?? { ...base, id: crypto.randomUUID(), version: 0 };
           if (!row) tasks.push(task);
-          Object.assign(task,p.values,{ version:Number(task.version)+1 });
-          if (op === 'delete') task.deleted_at=new Date().toISOString();
-          if (op === 'restore') task.deleted_at=null;
+          Object.assign(task, p.values, { version: Number(task.version) + 1 });
+          if (op === 'delete') task.deleted_at = new Date().toISOString();
+          if (op === 'restore') task.deleted_at = null;
           return structuredClone(task);
         }
         const rows = p.table === 'categories' ? categories : subtasks;

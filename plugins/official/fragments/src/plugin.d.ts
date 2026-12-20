@@ -1,4 +1,9 @@
-declare module "main" {
+declare module 'main' {
+  export function upgrade_record(): void;
+  export function upgrade_data(): void;
+  export function capture_text(): void;
+  export function on_item_write(): void;
+  export function index_item(): void;
   export function convert_fragment(): void;
   export function activate(): void;
   export function list_records(): void;

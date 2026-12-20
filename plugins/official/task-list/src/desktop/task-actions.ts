@@ -119,10 +119,10 @@ export async function taskRequest<T = Row>(
       },
     });
   }
-  return call<T>('service_request', {
+  return call<T>('database_request', {
     pluginId: taskListPlugin,
-    operation: `taskList.${operation}`,
-    payload,
+    operation: 'procedure',
+    payload: { name: operation, payload, readOnly: operation === 'list' },
   });
 }
 interface UndoAction {

@@ -17,7 +17,7 @@
           "label": "管理历史快照",
           "description": "查找并批量清除笔记历史。",
           "type": "action",
-          "action": "manageSnapshots"
+          "action": "collection.snapshots"
         }
       ]
     },

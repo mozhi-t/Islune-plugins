@@ -1,9 +1,21 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
+  "procedures": {
+    "restore": "snapshots",
+    "inventory": "snapshots",
+    "snapshots": "snapshots",
+    "clear": "snapshots",
+    "rebalance": "snapshots",
+    "capture": "capture_text",
+    "visits": "recent_items",
+    "recent": "recent_items",
+    "attachmentMetadata": "attachment_metadata"
+  },
   "syncFrom": 1,
   "tables": [
     {
       "name": "documents",
+      "onWrite": "before_save",
       "search": {
         "title": "title",
         "fields": [
@@ -15,10 +27,6 @@
         "setting": "trashRetentionDays",
         "tombstone": true,
         "preserve": []
-      },
-      "history": {
-        "setting": "historyEnabled",
-        "enabledColumn": "history_enabled"
       },
       "columns": [
         {
@@ -99,6 +107,7 @@
     },
     {
       "name": "folders",
+      "onWrite": "before_save",
       "search": {},
       "columns": [
         {
@@ -123,7 +132,14 @@
       "name": "block_revisions",
       "search": {},
       "indexes": [
-        { "name": "identity", "columns": ["document_id", "block_id", "revision"] }
+        {
+          "name": "identity",
+          "columns": [
+            "document_id",
+            "block_id",
+            "revision"
+          ]
+        }
       ],
       "columns": [
         {
@@ -180,7 +196,15 @@
       "name": "revisions",
       "search": {},
       "indexes": [
-        { "name": "timeline", "columns": ["document_id", "created_at", "document_version", "id"] }
+        {
+          "name": "timeline",
+          "columns": [
+            "document_id",
+            "created_at",
+            "document_version",
+            "id"
+          ]
+        }
       ],
       "columns": [
         {
