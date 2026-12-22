@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import Image from '@tiptap/extension-image';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { ImagePreview } from '@islune/ui';
-import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { imageDimension, NoteImageResize } from './NoteImageResize';
 
 import { validAttachmentId, idFromSource, attachmentSource } from './attachments';
@@ -23,9 +23,8 @@ function AttachmentImageView({ node, editor, getPos, updateAttributes }: NodeVie
     queryKey: ['attachments', 'official.notes', attachmentId],
     enabled: !!attachmentId,
     queryFn: () =>
-      call<{ dataUrl?: string; data_url?: string }>('attachment_read', {
-        pluginId: 'official.notes',
-        id: attachmentId,
+      surface.attachments.read<{ dataUrl?: string; data_url?: string }>({
+        id: attachmentId!,
       }),
     retry: 1,
     staleTime: Infinity,

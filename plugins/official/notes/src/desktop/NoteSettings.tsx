@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isTauri } from '@islune/official-plugin-tools/host-core';
 import { Button, Checkbox, confirmDialog, Loading, QueryError, Sheet, Table } from '@islune/ui';
-import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { PluginSearch } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginControls';
 import {
@@ -16,11 +16,7 @@ interface SnapshotInventory {
 }
 
 function request<T>(operation: string, payload: object = {}) {
-  return call<T>('database_request', {
-    pluginId: 'official.notes',
-    operation: 'procedure',
-    payload: { name: operation, payload },
-  });
+  return surface.database<T>({ operation: 'procedure', payload: { name: operation, payload } });
 }
 
 export function NoteSettings(props: PluginSettingsSheetProps) {

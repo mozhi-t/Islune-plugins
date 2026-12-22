@@ -1,4 +1,4 @@
-import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 
 export interface RecentNote {
   id: string;
@@ -74,17 +74,9 @@ export function createRecentNotesStore(
 
 const recentNotes = createRecentNotesStore({
   get: <T>() =>
-    call<T>('database_request', {
-      pluginId: 'official.notes',
-      operation: 'procedure',
-      payload: { name: 'visits', readOnly: true },
-    }),
+    surface.database<T>({ operation: 'procedure', payload: { name: 'visits', readOnly: true } }),
   set: (_, entries) =>
-    call('database_request', {
-      pluginId: 'official.notes',
-      operation: 'procedure',
-      payload: { name: 'visits', payload: { entries } },
-    }),
+    surface.database({ operation: 'procedure', payload: { name: 'visits', payload: { entries } } }),
 });
 export const loadRecentNotes = recentNotes.load;
 export const recordRecentNote = recentNotes.visit;

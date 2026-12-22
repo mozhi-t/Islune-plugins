@@ -25,7 +25,14 @@ import {
 } from '@islune/ui';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
 import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
-import { call, db, jsonArray, number, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  surface,
+  db,
+  jsonArray,
+  number,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { FragmentEditor, FragmentImages } from './FragmentEditor';
@@ -141,11 +148,7 @@ export default function Fragments() {
       return;
     setPending(true);
     try {
-      await call('database_request', {
-        pluginId: fragmentPlugin,
-        operation,
-        payload: { table: 'items', where: { id: row.id } },
-      });
+      await surface.database({ operation, payload: { table: 'items', where: { id: row.id } } });
       if (editing?.id === row.id) setEditing(null);
       await refresh();
       notify(
@@ -509,9 +512,9 @@ export function FragmentBody({
                 href={url}
                 onClick={(e) => {
                   e.preventDefault();
-                  void call('external_open', { url }).catch((error) =>
-                    useAppStore.getState().notify(error.message, 'error'),
-                  );
+                  void surface.links
+                    .open({ url })
+                    .catch((error) => useAppStore.getState().notify(error.message, 'error'));
                 }}
               >
                 {content}

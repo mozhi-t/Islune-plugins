@@ -234,6 +234,11 @@ async function pack(dir) {
     source.contributes = { ...source.contributes, widgets: manifest.contributes.widgets };
     files['manifest.json'] = strToU8(JSON.stringify(source));
   }
+  const archive = option('workspace-archive');
+  if (archive)
+    files['database/workspace-v0.json'] = new Uint8Array(
+      await readFile(resolve(invocationRoot, archive)),
+    );
   const names = new Set();
   let expanded = 0;
   for (const [path, bytes] of Object.entries(files)) {

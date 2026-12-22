@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { Field } from '@islune/ui';
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
 import {
-  call,
+  surface,
   text,
   type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -114,8 +114,7 @@ function BoardPreview({ board }: { board: Row }) {
       const files: BinaryFiles = {};
       for (const [id, file] of Object.entries(stored)) {
         if (typeof file.attachmentId === 'string') {
-          const attachment = await call<{ dataUrl: string }>('service_request', {
-            pluginId: 'official.whiteboard',
+          const attachment = await surface.service<{ dataUrl: string }>({
             operation: 'attachments.read',
             payload: { id: file.attachmentId },
           });

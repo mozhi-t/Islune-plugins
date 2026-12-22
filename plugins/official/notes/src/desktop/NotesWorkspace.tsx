@@ -26,7 +26,7 @@ import { QueryError } from '../../../../../packages/official-plugin-tools/src/de
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
 import { flushSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import {
-  call,
+  surface,
   jsonArray,
   number,
   settings,
@@ -392,13 +392,13 @@ export default function NotesWorkspace() {
         multiple: false,
       });
       if (typeof path !== 'string') return;
-      const data = await call<{
+      const data = await surface.files.importMarkdown<{
         resourceId: string;
         content: string;
         name: string;
         importedImages: number;
         warnings: string[];
-      }>('markdown_import', { path });
+      }>({ path });
       const row = await records.insert.mutateAsync({
         id: data.resourceId,
         title: data.name.replace(/\.(md|markdown|txt)$/i, ''),

@@ -4,8 +4,17 @@ import { convertFragment } from './conversion';
 
 function fixture(converted: Json = {}) {
   const steps: DatabaseStep[] = [];
-  const { database } = createPluginContext((encoded) => {
+  const database = createPluginContext((encoded) => {
     const { operation, requestId, payload } = JSON.parse(encoded);
+    if (operation === 'resources.discover')
+      return JSON.stringify({
+        apiVersion: '1.x',
+        ok: true,
+        requestId,
+        data: [
+          { pluginId: 'org.example.sink', resourceType: payload.type, actions: payload.actions },
+        ],
+      });
     if (operation === 'database.transaction') steps.push(...payload.operations);
     else expect(operation).toBe('database.select');
     const row = {
@@ -28,6 +37,7 @@ it('converts paragraphs and references in one guarded write', () => {
     {
       operation: 'createResource',
       resource: 'documents',
+      provider: 'org.example.sink',
       linkFrom: { resource: 'items', id: 'a' },
       values: {
         title: 'One',
@@ -78,4 +88,12 @@ it.each(['task', 'whiteboard'] as const)('creates a new %s from a fragment', (ta
         ? { tags: ['tag'], description: 'One\r\n\r\nTwo' }
         : { elements: [{ type: 'text' }] },
   });
+});
+
+it('does not write to a different provider when the selected one is unavailable', () => {
+  const { database, steps } = fixture();
+  expect(() =>
+    convertFragment(database, { id: 'a', target: 'task', provider: 'org.example.absent' }),
+  ).toThrow();
+  expect(steps).toHaveLength(0);
 });

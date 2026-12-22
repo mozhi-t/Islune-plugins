@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, FileText, Shapes } from 'lucide-react';
 import { Button, Field, Input } from '@islune/ui';
 import { NumberStepper } from '../../components/NumberStepper';
-import { call, number, text, type Row } from '../../services/core';
+import { surface, number, text, type Row } from '../../services/core';
 export interface WidgetInstance {
   widgetId: string;
   pluginId: string;
@@ -96,11 +96,7 @@ export function useCount(pluginId: string, table: string, where: Record<string, 
   return useQuery({
     queryKey: ['records', pluginId, table, 'count', where],
     queryFn: () =>
-      call<{ count: number }>('database_request', {
-        pluginId,
-        operation: 'count',
-        payload: { table, where },
-      }),
+      surface.database<{ count: number }>({ operation: 'count', payload: { table, where } }),
   });
 }
 

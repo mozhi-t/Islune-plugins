@@ -1,6 +1,6 @@
 import { fromLocalInput } from './model';
 import {
-  call,
+  surface,
   type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
@@ -14,11 +14,7 @@ export interface TaskFeed {
   trashRetentionDays: number;
 }
 function database<T>(operation: string, payload: Record<string, unknown>) {
-  return call<T>('database_request', {
-    pluginId: taskListPlugin,
-    operation,
-    payload: { table: 'tasks', ...payload },
-  });
+  return surface.database<T>({ operation, payload: { table: 'tasks', ...payload } });
 }
 
 export function taskValues(input: Record<string, unknown>, current?: Row) {
@@ -119,8 +115,7 @@ export async function taskRequest<T = Row>(
       },
     });
   }
-  return call<T>('database_request', {
-    pluginId: taskListPlugin,
+  return surface.database<T>({
     operation: 'procedure',
     payload: { name: operation, payload, readOnly: operation === 'list' },
   });

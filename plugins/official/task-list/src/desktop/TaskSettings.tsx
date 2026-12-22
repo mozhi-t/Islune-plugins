@@ -1,6 +1,9 @@
 import { confirmDialog } from '@islune/ui';
-import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import { PluginSettingsPanel, type PluginSettingsSheetProps } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginSettingsPanel';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  PluginSettingsPanel,
+  type PluginSettingsSheetProps,
+} from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/PluginSettingsPanel';
 
 export function TaskSettings(props: PluginSettingsSheetProps) {
   return (
@@ -12,8 +15,7 @@ export function TaskSettings(props: PluginSettingsSheetProps) {
           previous.completedCleanup === true && previous.completedOverflow === 'purge';
         const lowerLimit = Number(next.completedLimit) < Number(previous.completedLimit);
         if (previouslyPermanent && !lowerLimit) return true;
-        const { count } = await call<{ count: number }>('database_request', {
-          pluginId: props.plugin.id,
+        const { count } = await surface.database<{ count: number }>({
           operation: 'count',
           payload: { table: 'tasks', where: { completed: 1 } },
         });

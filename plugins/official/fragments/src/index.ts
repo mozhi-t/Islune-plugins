@@ -3,7 +3,7 @@ import { createPluginContext, input, output } from '@islune/plugin-sdk';
 import { convertFragment, type Conversion } from './conversion';
 
 export function convert_fragment() {
-  output(convertFragment(createPluginContext().database, input<Conversion>()));
+  output(convertFragment(createPluginContext(), input<Conversion>()));
 }
 
 const { list_records, save_record, delete_record, search_records, widget } = createRecordPlugin({

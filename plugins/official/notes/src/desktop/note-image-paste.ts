@@ -1,6 +1,6 @@
 import { Extension, type EditorEvents } from '@tiptap/react';
 import { Plugin } from '@tiptap/pm/state';
-import { call } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { attachmentImageNode } from './attachments';
 
@@ -79,12 +79,11 @@ export const NoteImagePaste = Extension.create<{ noteId: string }>({
                     if (!canInsert()) return;
                     const attachment =
                       typeof source === 'string'
-                        ? await call<{ id: string }>('attachment_import_clipboard_image', {
+                        ? await surface.attachments.pasteImage<{ id: string }>({
                             source,
                             resourceId: noteId,
                           })
-                        : await call<{ id: string }>('service_request', {
-                            pluginId: 'official.notes',
+                        : await surface.service<{ id: string }>({
                             operation: 'attachments.create',
                             payload: {
                               name: source.name,

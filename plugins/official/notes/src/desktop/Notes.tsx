@@ -60,7 +60,7 @@ import {
   useReducedUiMotion,
 } from '@islune/ui';
 import {
-  call,
+  surface,
   db,
   jsonArray,
   number,
@@ -639,7 +639,7 @@ export const NoteEditor = memo(function NoteEditor({
       filters: [{ name: 'Markdown', extensions: ['md'] }],
     });
     if (path) {
-      await call('markdown_export', {
+      await surface.files.exportMarkdown({
         path,
         content: `# ${title}\n\n${editor.getMarkdown()}`,
         attachmentIds: extractAttachmentIds(editor.getJSON()),
@@ -655,7 +655,7 @@ export const NoteEditor = memo(function NoteEditor({
     });
     if (typeof path === 'string') {
       if (!editor.isEditable) return;
-      const attachment = await call<{ id: string; name: string }>('attachment_import', {
+      const attachment = await surface.attachments.importFile<{ id: string; name: string }>({
         path,
         resourceId: note.id,
       });
@@ -920,7 +920,7 @@ export const NoteEditor = memo(function NoteEditor({
                 navigate(href);
               } else if (href && /^https?:\/\//.test(href)) {
                 event.preventDefault();
-                void call('external_open', { url: href }).catch((e) => notify(e.message, 'error'));
+                void surface.links.open({ url: href }).catch((e) => notify(e.message, 'error'));
               }
             }}
           >

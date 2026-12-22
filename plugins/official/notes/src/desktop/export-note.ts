@@ -10,7 +10,7 @@ import Highlight from '@tiptap/extension-highlight';
 import { NoteSuperscript, NoteSubscript } from './NoteScriptMarks';
 import { save } from '@islune/official-plugin-tools/host-dialog';
 import {
-  call,
+  surface,
   db,
   text,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -57,7 +57,7 @@ export async function exportMarkdownNote(id: string) {
     editable: false,
   });
   try {
-    await call('markdown_export', {
+    await surface.files.exportMarkdown({
       path,
       content: `# ${title}\n\n${editor.getMarkdown()}`,
       attachmentIds: extractAttachmentIds(note.content),

@@ -20,7 +20,10 @@ import {
   X,
 } from 'lucide-react';
 import { Button, Dialog, DialogFooter, Input, FloatingMenu, FloatingMenuItem } from '@islune/ui';
-import { call, settings } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  surface,
+  settings,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { registerSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import {
@@ -139,7 +142,9 @@ export function FragmentEditor({
     dirty.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      void persist().catch((e) => notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }));
+      void persist().catch((e) =>
+        notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }),
+      );
     }, 500);
   };
   const editor = useEditor({
@@ -226,7 +231,9 @@ export function FragmentEditor({
       alive.current = false;
       unregister();
       if (timer.current) clearTimeout(timer.current);
-      void persist().catch((e) => notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }));
+      void persist().catch((e) =>
+        notify('碎片笔记草稿保存失败', 'error', { temporary: false, description: e.message }),
+      );
     };
   }, [editor, draftKey]);
   useEffect(() => {
@@ -343,10 +350,7 @@ export function FragmentEditor({
       setBusy(true);
       const imported: string[] = [];
       for (const path of typeof paths === 'string' ? [paths] : paths) {
-        const result = await call<{ id: string }>('attachment_import', {
-          pluginId: fragmentPlugin,
-          path,
-        });
+        const result = await surface.attachments.importFile<{ id: string }>({ path });
         imported.push(result.id);
       }
       const next = [...snapshot.current.attachmentIds, ...imported];
@@ -600,7 +604,7 @@ export function FragmentImages({
 function FragmentImage({ id, onRemove }: { id: string; onRemove?: (id: string) => void }) {
   const image = useQuery({
     queryKey: ['attachments', fragmentPlugin, id],
-    queryFn: () => call<{ dataUrl: string }>('attachment_read', { pluginId: fragmentPlugin, id }),
+    queryFn: () => surface.attachments.read<{ dataUrl: string }>({ id }),
     staleTime: Infinity,
     retry: 1,
   });

@@ -2,20 +2,15 @@ import { Select } from '@islune/ui';
 import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  FileText,
-  Lightbulb,
-  Link2,
-  ListTodo,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, FileText, Link2, Plus, Trash2 } from 'lucide-react';
 import { Button, Dialog, Empty, ResourceRow, ResourceSection, SearchField } from '@islune/ui';
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
 import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
-import { call, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { web, resourcePage, type ResourceQuery } from '@islune/plugin-sdk';
+import {
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 
 export interface NoteResourceRef {
@@ -23,44 +18,21 @@ export interface NoteResourceRef {
   resourceType: string;
   resourceId: string;
 }
-const targets = [
-  {
-    pluginId: 'official.notes',
-    resourceType: 'documents',
-    label: '笔记',
-    path: '/notes',
-    icon: FileText,
-  },
-  {
-    pluginId: 'official.task-list',
-    resourceType: 'tasks',
-    label: '任务',
-    path: '/task-list',
-    icon: ListTodo,
-  },
-  {
-    pluginId: 'official.fragments',
-    resourceType: 'items',
-    label: '碎片笔记',
-    path: '/fragments',
-    icon: Lightbulb,
-  },
-];
-export function noteResourceHref(reference: NoteResourceRef) {
-  const target = targets.find(
-    (target) =>
-      target.pluginId === reference.pluginId && target.resourceType === reference.resourceType,
-  );
-  return target ? `${target.path}?id=${encodeURIComponent(reference.resourceId)}` : '';
-}
+const ownDocuments = {
+  pluginId: 'official.notes',
+  resourceType: 'documents',
+  label: '笔记',
+  path: '/notes',
+  icon: FileText,
+};
 const refKey = (reference: NoteResourceRef) =>
   `${reference.pluginId}:${reference.resourceType}:${reference.resourceId}`;
-function queryResources(provider: string, resource: string, options: Record<string, unknown> = {}) {
-  return call<Row[]>('service_request', {
-    pluginId: 'official.notes',
-    operation: 'resources.query',
-    payload: { provider, resource, action: 'read', ...options },
-  });
+function queryResources(
+  provider: string,
+  resource: string,
+  options: Pick<ResourceQuery, 'where' | 'limit'> = {},
+) {
+  return web.resources.query<Row>({ provider, resource, ...options });
 }
 
 export function NoteResources({
@@ -84,7 +56,31 @@ export function NoteResources({
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState<string | null>(null);
   const [visible, setVisible] = useState(8);
-  const target = targets[targetIndex];
+  const providers = useQuery({
+    queryKey: ['resource-providers', 'read'],
+    queryFn: () => web.resources.discover({ actions: ['read'] }),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const targets = [
+    ownDocuments,
+    ...(providers.data ?? [])
+      .filter((row) => row.pluginId !== ownDocuments.pluginId && row.pageId)
+      .map((row) => ({
+        pluginId: row.pluginId,
+        resourceType: row.resourceType,
+        label: row.pluginName + ' · ' + row.name,
+        path: resourcePage(row),
+        icon: Link2,
+      })),
+  ];
+  const target = targets[targetIndex] ?? ownDocuments;
+  function noteResourceHref(reference: NoteResourceRef) {
+    const match = targets.find(
+      (row) => row.pluginId === reference.pluginId && row.resourceType === reference.resourceType,
+    );
+    return match ? match.path + '?id=' + encodeURIComponent(reference.resourceId) : '';
+  }
   const picker = useQuery({
     queryKey: ['records', target.pluginId, target.resourceType, 'note-link-picker'],
     enabled: open,
@@ -252,7 +248,14 @@ export function NoteResources({
         >
           <Link2 size={14} /> 关联资源
         </h3>
-        <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            void providers.refetch();
+            setOpen(true);
+          }}
+        >
           <Plus size={13} /> 添加引用
         </Button>
       </div>
@@ -341,7 +344,7 @@ export function NoteResources({
             }}
           >
             {targets.map((target, index) => (
-              <option key={target.pluginId} value={index}>
+              <option key={target.pluginId + ':' + target.resourceType} value={index}>
                 {target.label}
               </option>
             ))}

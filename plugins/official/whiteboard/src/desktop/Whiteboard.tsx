@@ -1,7 +1,8 @@
 import { Select } from '@islune/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { web, resourcePage } from '@islune/plugin-sdk';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Excalidraw,
   convertToExcalidrawElements,
@@ -33,10 +34,20 @@ import {
 } from 'lucide-react';
 import { Button, confirmDialog, Dialog, DialogFooter, Empty, Input, SearchField } from '@islune/ui';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
-import { Loading, QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
+import {
+  Loading,
+  QueryError,
+} from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
 import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
-import { call, db, number, settings, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  surface,
+  db,
+  number,
+  settings,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { registerSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import '@excalidraw/excalidraw/index.css';
@@ -49,11 +60,6 @@ declare global {
 }
 window.EXCALIDRAW_ASSET_PATH = '/excalidraw/';
 const plugin = 'official.whiteboard';
-const resourceOptions = [
-  { provider: 'official.notes', resource: 'documents', label: '笔记', path: '/notes' },
-  { provider: 'official.task-list', resource: 'tasks', label: '任务', path: '/task-list' },
-  { provider: 'official.fragments', resource: 'items', label: '碎片笔记', path: '/fragments' },
-];
 interface FileReference {
   id: string;
   mimeType: string;
@@ -95,7 +101,7 @@ function storedState(state: AppState): Partial<AppState> {
   };
 }
 const service = <T,>(operation: string, payload: Record<string, unknown>) =>
-  call<T>('service_request', { pluginId: plugin, operation, payload });
+  surface.service<T>({ operation, payload });
 
 export default function Whiteboard() {
   const options = usePluginOptions(plugin);
@@ -262,6 +268,20 @@ function BoardEditor({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<Row[]>([]);
   const [resourceOpen, setResourceOpen] = useState(false);
+  const providers = useQuery({
+    queryKey: ['resource-providers', 'read'],
+    queryFn: () => web.resources.discover({ actions: ['read'] }),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const resourceOptions = (providers.data ?? [])
+    .filter((row) => row.pluginId !== plugin && row.pageId)
+    .map((row) => ({
+      provider: row.pluginId,
+      resource: row.resourceType,
+      label: row.pluginName + ' · ' + row.name,
+      path: resourcePage(row),
+    }));
   const [resourceKind, setResourceKind] = useState(0);
   const [resources, setResources] = useState<Row[]>([]);
   const [resourceSearch, setResourceSearch] = useState('');
@@ -692,7 +712,7 @@ function BoardEditor({
       });
       if (!path) return;
       if (kind === 'json')
-        await call('file_export', {
+        await surface.files.write({
           path,
           content: serializeAsJSON(elements, appState, files, 'local'),
         });
@@ -702,7 +722,7 @@ function BoardEditor({
           appState: { ...appState, exportBackground },
           files,
         });
-        await call('file_export', { path, content: new XMLSerializer().serializeToString(svg) });
+        await surface.files.write({ path, content: new XMLSerializer().serializeToString(svg) });
       } else {
         const blob = await exportToBlob({
           elements,
@@ -721,7 +741,7 @@ function BoardEditor({
           reader.onerror = reject;
           reader.readAsDataURL(blob);
         });
-        await call('file_export', { path, base64: dataUrl.split(',')[1] });
+        await surface.files.write({ path, base64: dataUrl.split(',')[1] });
       }
       notify('白板已导出');
     } catch (failure) {
@@ -740,7 +760,7 @@ function BoardEditor({
         filters: [{ name: 'Excalidraw', extensions: ['excalidraw', 'json'] }],
       });
       if (typeof path !== 'string') return;
-      const imported = await call<{ content: string }>('file_import', { path });
+      const imported = await surface.files.read<{ content: string }>({ path });
       if (imported.content.length > 25 * 1024 * 1024) throw new Error('导入文件超过 25 MiB');
       const scene = await loadFromBlob(
         new Blob([imported.content], { type: 'application/json' }),
@@ -828,15 +848,11 @@ function BoardEditor({
     setResources([]);
     try {
       const option = resourceOptions[index];
-      const rows = await call<Row[]>('database_request', {
-        pluginId: plugin,
-        operation: 'resources.query',
-        payload: {
-          provider: option.provider,
-          resource: option.resource,
-          action: 'read',
-          limit: 200,
-        },
+      if (!option) return;
+      const rows = await web.resources.query<Row>({
+        provider: option.provider,
+        resource: option.resource,
+        limit: 200,
       });
       setResources(rows);
     } catch (failure) {
@@ -848,6 +864,7 @@ function BoardEditor({
   async function addResource(row: Row) {
     if (!api) return;
     const option = resourceOptions[resourceKind];
+    if (!option) return;
     const state = api.getAppState();
     const x = -state.scrollX + state.width / 2 / state.zoom.value - 130;
     const y = -state.scrollY + state.height / 2 / state.zoom.value - 50;
@@ -1012,7 +1029,11 @@ function BoardEditor({
             if (!link) return;
             try {
               const url = new URL(link);
-              const option = resourceOptions.find((resource) => resource.provider === url.hostname);
+              const option = resourceOptions.find(
+                (resource) =>
+                  resource.provider === url.hostname &&
+                  resource.resource === url.pathname.split('/')[1],
+              );
               const parts = url.pathname.split('/').filter(Boolean);
               if (
                 url.protocol === 'islune-resource:' &&
@@ -1110,7 +1131,7 @@ function BoardEditor({
             onChange={(e) => void loadResources(Number(e.target.value))}
           >
             {resourceOptions.map((option, index) => (
-              <option key={option.provider} value={index}>
+              <option key={option.provider + ':' + option.resource} value={index}>
                 {option.label}
               </option>
             ))}

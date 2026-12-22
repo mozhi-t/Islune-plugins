@@ -1,5 +1,5 @@
 import {
-  call,
+  surface,
   db,
   type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -135,14 +135,12 @@ export function planMove(folders: Row[], documents: Row[], move: Move): Database
 
 export const noteActions = {
   changeNoteTrash: (id: string, operation: 'delete' | 'restore' | 'purge', version?: number) =>
-    call<Row>('database_request', {
-      pluginId: 'official.notes',
+    surface.database<Row>({
       operation,
       payload: { table: 'documents', where: { id, ...(version === undefined ? {} : { version }) } },
     }),
   restoreNoteHistory: (documentId: string, revisionId: string, expectedVersion: number) =>
-    call<Row>('database_request', {
-      pluginId: 'official.notes',
+    surface.database<Row>({
       operation: 'procedure',
       payload: { name: 'restore', payload: { documentId, revisionId, expectedVersion } },
     }),
@@ -163,8 +161,7 @@ export const noteActions = {
     const operations = planMove(folders, documents, move);
     if (operations.length > 128) {
       // Dense collections need more than one write batch inside the same transaction.
-      return call('database_request', {
-        pluginId: plugin,
+      return surface.database({
         operation: 'procedure',
         payload: { name: 'rebalance', payload: { operations } },
       });

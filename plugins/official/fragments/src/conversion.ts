@@ -4,6 +4,7 @@ export type Conversion = {
   id: string;
   target: 'note' | 'task' | 'whiteboard';
   targetId?: string;
+  provider?: string;
 };
 
 type Fragment = {
@@ -15,9 +16,9 @@ type Fragment = {
 };
 
 const targets = {
-  note: ['official.notes', 'documents'],
-  task: ['official.task-list', 'tasks'],
-  whiteboard: ['official.whiteboard', 'boards'],
+  note: 'documents',
+  task: 'tasks',
+  whiteboard: 'boards',
 } as const;
 
 function newId() {
@@ -65,8 +66,8 @@ function boardText(content: string) {
 }
 
 export function convertFragment(
-  database: Pick<PluginContext['database'], 'select' | 'transaction'>,
-  { id, target, targetId }: Conversion,
+  { database, resources }: Pick<PluginContext, 'database' | 'resources'>,
+  { id, target, targetId, provider: requested }: Conversion,
 ): Json {
   if (typeof id !== 'string' || !id || !Object.prototype.hasOwnProperty.call(targets, target))
     throw new Error('请指定碎片笔记和转换目标');
@@ -85,7 +86,13 @@ export function convertFragment(
   const existing = item.converted_to?.[target];
   if (existing) return { reference: existing, alreadyConverted: true };
 
-  const [provider, resource] = targets[target];
+  const resource = targets[target];
+  const candidates = resources
+    .discover({ type: resource, actions: [targetId ? 'append' : 'create'] })
+    .filter((item) => !requested || item.pluginId === requested);
+  if (!candidates.length) throw new Error('没有可写入的资源提供者，请检查插件和权限');
+  if (candidates.length > 1) throw new Error('有多个可用的资源提供者，请指定目标插件');
+  const provider = candidates[0].pluginId;
   const resourceId = targetId ?? newId();
   const reference = { pluginId: provider, resourceType: resource, resourceId };
   const destination = { provider, resource, linkFrom: { resource: 'items', id } };
