@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { surface } from '../../services/core';
 import type { PluginInfo } from '../../services/core';
-import type { PluginManifest, PluginSettings } from '@islune/plugin-protocol';
+import type { PluginSettings } from '@islune/plugin-protocol';
 
 export interface InstalledPlugin extends PluginInfo {
-  settingsOptions?: PluginManifest['settingsOptions'];
   settings?: PluginSettings;
 }
 

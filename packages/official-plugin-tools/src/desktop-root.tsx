@@ -69,18 +69,6 @@ function PluginSurface({
       if (input?.type === 'islune-notification-close')
         useAppStore.getState().dismissToast(input.id);
       if (input?.type === 'islune-plugin-refresh') void client.invalidateQueries();
-      if (input?.type === 'islune-plugin-flush') {
-        void flushAll()
-          .then(() => {
-            window.parent.postMessage({ type: 'islune-plugin-flushed', id: input.id }, '*');
-          })
-          .catch(() => {
-            window.parent.postMessage(
-              { type: 'islune-plugin-flushed', id: input.id, failed: true },
-              '*',
-            );
-          });
-      }
       if (
         input?.type === 'islune-plugin-theme' &&
         (input.theme === 'light' || input.theme === 'dark')
@@ -99,8 +87,10 @@ function PluginSurface({
     }
     window.addEventListener('contextmenu', widgetMenu, true);
     window.addEventListener('message', accept);
+    const unregister = embedded.onFlush(flushAll);
     embedded.ready();
     return () => {
+      unregister();
       window.removeEventListener('contextmenu', widgetMenu, true);
       window.removeEventListener('message', accept);
     };
