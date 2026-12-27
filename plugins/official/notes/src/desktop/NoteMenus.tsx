@@ -10,6 +10,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { Editor } from '@tiptap/react';
+import type { Selection } from '@tiptap/pm/state';
+import { CellSelection } from '@tiptap/pm/tables';
+import { cellSelectionAnchor, formatSelectedCells, selectedCellStyle } from './NoteTables';
+import { NoteTableTools } from './NoteTableTools';
 import { motion } from 'motion/react';
 import {
   Bold,
@@ -120,7 +124,6 @@ function ColorPalette({
           variant="ghost"
           type="button"
           key={index}
-          title={color}
           aria-label={`设置颜色 ${color}`}
           aria-pressed={value?.toLowerCase() === color}
           className={value?.toLowerCase() === color ? 'is-selected' : undefined}
@@ -131,7 +134,7 @@ function ColorPalette({
       ))}
       <label
         className={`note-custom-color ${value && !(background ? backgrounds : colors).includes(value.toLowerCase()) ? 'is-selected' : ''}`}
-        title="自定义颜色"
+        data-note-tip="自定义颜色"
       >
         <Palette size={16} />
         <Input
@@ -146,6 +149,7 @@ function ColorPalette({
         variant="ghost"
         type="button"
         className="note-color-reset"
+        data-note-tip="恢复默认颜色"
         onPointerDown={(e) => e.preventDefault()}
         onClick={() => onChange(null)}
       >
@@ -298,22 +302,32 @@ export function NoteMenus({
   onLink: () => void;
   onImage: () => void;
 }) {
-  const [selection, setSelection] = useState<{
-    from: number;
-    to: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  } | null>(null);
+  const [selection, setSelection] = useState<
+    | {
+        from: number;
+        to: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      }
+    | CellSelection
+    | null
+  >(null);
+  const cells = selection instanceof CellSelection ? selection : null;
+  const cellStyle = useMemo(() => cells && selectedCellStyle(cells), [cells]);
+  const tableAnchor = useMemo(
+    () => editor && cells && cellSelectionAnchor(editor, cells),
+    [editor, cells],
+  );
   const [block, setBlock] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const blockRef = useRef(block);
   blockRef.current = block;
   const [palette, setPalette] = useState<'text' | 'background' | null>(null);
   const paletteKind = useRef<'text' | 'background'>('text');
   if (palette) paletteKind.current = palette;
-  const savedSelection = useRef<{ from: number; to: number } | null>(null);
-  const dismissedSelection = useRef<{ from: number; to: number } | null>(null);
+  const savedSelection = useRef<Selection | null>(null);
+  const dismissedSelection = useRef<Selection | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [, refresh] = useState(0);
   useLayoutEffect(() => {
@@ -337,7 +351,7 @@ export function NoteMenus({
     };
   }, []);
   const virtualSelection = useMemo(() => {
-    if (!editor || !selection) return null;
+    if (!editor || !selection || selection instanceof CellSelection) return null;
     const origin = editor.view.dom.getBoundingClientRect();
     return {
       contextElement: editor.view.dom,
@@ -378,7 +392,8 @@ export function NoteMenus({
           refresh((n) => n + 1);
         }
         if (pointerSelecting || keyboardSelecting) return;
-        const { from, to, empty } = editor.state.selection;
+        const range = editor.state.selection;
+        const { from, to, empty } = range;
         const native = editor.view.dom.ownerDocument.getSelection();
         const hasNativeRange =
           native &&
@@ -386,18 +401,23 @@ export function NoteMenus({
           editor.view.dom.contains(native.anchorNode) &&
           editor.view.dom.contains(native.focusNode);
         // ProseMirror can still report the old range while a native click collapses it.
-        if (empty || !hasNativeRange || !editor.isFocused) {
+        // A cell selection is a rectangle, even when its native text range is collapsed.
+        if (empty || (!(range instanceof CellSelection) && !hasNativeRange) || !editor.isFocused) {
           if (!document.activeElement?.closest('.floating-menu')) setSelection(null);
           return;
         }
-        if (dismissedSelection.current?.from === from && dismissedSelection.current.to === to)
-          return;
+        if (dismissedSelection.current?.eq(range)) return;
         dismissedSelection.current = null;
-        savedSelection.current = { from, to };
+        savedSelection.current = range;
+        if (range instanceof CellSelection) {
+          setSelection(range);
+          setBlock(null);
+          return;
+        }
         const rect = textSelectionRect(editor);
         // Formatting changes text metrics, but only a new range gets a new anchor.
         setSelection((previous) =>
-          previous?.from === from && previous.to === to
+          !(previous instanceof CellSelection) && previous?.from === from && previous.to === to
             ? previous
             : { from, to, x: rect.x, y: rect.y, width: rect.width, height: rect.height },
         );
@@ -417,6 +437,7 @@ export function NoteMenus({
         }
         return;
       }
+      dismissedSelection.current = savedSelection.current;
       setSelection(null);
       setPalette(null);
       setBlock({ id: marker.dataset.noteBlock!, anchor: marker });
@@ -428,6 +449,19 @@ export function NoteMenus({
       dismissedSelection.current = savedSelection.current;
       setSelection(null);
       setPalette(null);
+      // A cell selection leaves a hidden native range in its head cell. Clear
+      // it before mousedown so starting a new rectangle can't drag the old text.
+      if (
+        editor.isEditable &&
+        editor.state.selection instanceof CellSelection &&
+        !event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        (event.target as HTMLElement).closest('.selectedCell')
+      ) {
+        const pos = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+        if (pos) editor.commands.setTextSelection(pos.pos);
+      }
     };
     const endPointer = (event: PointerEvent) => {
       if (!pointerSelecting) return;
@@ -500,6 +534,7 @@ export function NoteMenus({
   if (!editor) return null;
   const restore = () => {
     if (disabled || !editor.isEditable) return false;
+    if (savedSelection.current instanceof CellSelection) return false;
     if (savedSelection.current) editor.commands.setTextSelection(savedSelection.current);
     return true;
   };
@@ -563,17 +598,45 @@ export function NoteMenus({
     插入图片: active?.type === 'image',
     插入表格: active?.type === 'table',
   };
+  const dismissSelection = (open: boolean) => {
+    if (open) return;
+    dismissedSelection.current = editor.state.selection;
+    setSelection(null);
+    setPalette(null);
+  };
   return (
     <>
       <FloatingMenu
-        open={!!selection && !disabled}
-        onOpenChange={(open) => {
-          if (!open) {
-            if (selection) dismissedSelection.current = { from: selection.from, to: selection.to };
-            setSelection(null);
-            setPalette(null);
-          }
-        }}
+        open={!!tableAnchor && !disabled}
+        onOpenChange={dismissSelection}
+        anchor={tableAnchor}
+        placement="top"
+        preserveFocus
+        layout="toolbar"
+        className="note-inline-menu"
+        backdrop={<NoteMenuBackdrop reducedMotion={reducedMotion} expanded={!!palette} />}
+        label="表格格式"
+      >
+        {cells && cellStyle && (
+          <NoteTableTools
+            editor={editor}
+            selection={cells}
+            align={cellStyle.align}
+            showColors={!!palette}
+            toggleColors={() => setPalette(palette ? null : 'background')}
+          />
+        )}
+        <ColorDisclosure open={!!palette} reducedMotion={reducedMotion}>
+          <ColorPalette
+            background
+            value={cellStyle?.background}
+            onChange={(color) => formatSelectedCells(editor, 'backgroundColor', color)}
+          />
+        </ColorDisclosure>
+      </FloatingMenu>
+      <FloatingMenu
+        open={!!virtualSelection && !disabled}
+        onOpenChange={dismissSelection}
         anchor={virtualSelection}
         placement="top"
         preserveFocus
@@ -650,7 +713,6 @@ export function NoteMenus({
             <FloatingMenuItem
               key={mark}
               aria-label={label}
-              title={label}
               checked={editor.isActive(mark)}
               closeOnSelect={false}
               onSelect={() => inline(action)}
@@ -659,17 +721,11 @@ export function NoteMenus({
             </FloatingMenuItem>
           ))}
           <FloatingMenuSeparator />
-          <FloatingMenuItem
-            aria-label="链接"
-            title="链接"
-            closeOnSelect={false}
-            onSelect={() => inline(onLink)}
-          >
+          <FloatingMenuItem aria-label="链接" closeOnSelect={false} onSelect={() => inline(onLink)}>
             <Link2 size={16} />
           </FloatingMenuItem>
           <FloatingMenuItem
             aria-label="文字颜色"
-            title="文字颜色"
             closeOnSelect={false}
             onSelect={() => setPalette(palette === 'text' ? null : 'text')}
           >
@@ -677,7 +733,6 @@ export function NoteMenus({
           </FloatingMenuItem>
           <FloatingMenuItem
             aria-label="文字背景色"
-            title="文字背景色"
             closeOnSelect={false}
             onSelect={() => setPalette(palette === 'background' ? null : 'background')}
           >
@@ -685,7 +740,6 @@ export function NoteMenus({
           </FloatingMenuItem>
           <FloatingMenuItem
             aria-label="清除格式"
-            title="清除格式"
             closeOnSelect={false}
             onSelect={() =>
               inline(() =>
@@ -769,7 +823,6 @@ export function NoteMenus({
                 <FloatingMenuItem
                   key={alignment}
                   aria-label={label}
-                  title={label}
                   checked={(active?.attrs.textAlign ?? 'left') === alignment}
                   onSelect={() =>
                     blockAction(() => {
@@ -789,7 +842,6 @@ export function NoteMenus({
             <div className="note-heading-options" role="group" aria-label="段落类型">
               <FloatingMenuItem
                 aria-label="正文"
-                title="正文"
                 checked={active?.type === 'paragraph' && !active.list && !active.quoted}
                 onSelect={() =>
                   blockAction(() => {
@@ -811,7 +863,6 @@ export function NoteMenus({
                   <FloatingMenuItem
                     key={level}
                     aria-label={label}
-                    title={label}
                     checked={active?.type === 'heading' && active.attrs.level === level}
                     onSelect={() =>
                       blockAction(() => {

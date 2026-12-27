@@ -54,7 +54,12 @@ test('note view tabs share one row with directory actions on desktop and in the 
 }) => {
   for (const width of [1440, 540]) {
     await page.setViewportSize({ width, height: 1000 });
-    if (width === 540) await page.getByRole('button', { name: '展开笔记侧栏' }).click();
+    if (width === 540) {
+      await page.getByRole('button', { name: '展开笔记侧栏' }).click();
+      await page.locator('.notes-sidebar').evaluate(async (element) => {
+        await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+      });
+    }
     const tabs = (await page.getByRole('tablist', { name: '笔记导航' }).boundingBox())!;
     const action = (await page
       .getByRole('button', { name: '新建分组', exact: true })
@@ -65,6 +70,11 @@ test('note view tabs share one row with directory actions on desktop and in the 
       1,
     );
     expect(tabs.x + tabs.width).toBeLessThanOrEqual(action.x);
+    const importButton = page.getByRole('button', { name: '导入 Markdown' });
+    const upload = (await importButton.boundingBox())!;
+    expect(upload.x).toBeGreaterThanOrEqual(tabs.x + tabs.width);
+    expect(upload.x + upload.width).toBeLessThanOrEqual(action.x);
+    expect(upload.y + upload.height / 2).toBeCloseTo(action.y + action.height / 2, 0);
     expect(
       await page
         .locator('.notes-sidebar-navigation')
@@ -75,6 +85,55 @@ test('note view tabs share one row with directory actions on desktop and in the 
     path: join(root, '.test-runtime/notes-sidebar-compact-round3.png'),
     animations: 'disabled',
   });
+});
+
+test('note tooltips keep a dark background when the theme changes', async ({ page }) => {
+  await page.locator('.notes-import').hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toHaveCSS('background-color', 'rgb(32, 33, 36)');
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+  await expect(tooltip).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(tooltip).toHaveCSS('color', 'rgb(237, 240, 244)');
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'));
+  await expect(tooltip).toHaveCSS('background-color', 'rgb(32, 33, 36)');
+  await expect(tooltip).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+
+test('notes tooltips follow sidebar tabs, keyboard focus and editor controls', async ({ page }) => {
+  await page.goto('/__notes_editor__/index.html?headingCount=40');
+  const nav = page.locator('.notes-sidebar-navigation');
+  const tooltip = page.getByRole('tooltip');
+  await expect(page.locator('.notes-sidebar-title .lucide-file-text')).toBeVisible();
+  const upload = nav.getByRole('button', { name: '导入 Markdown' });
+  await upload.hover();
+  await expect(tooltip).toHaveText('导入 Markdown');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await nav.getByRole('button', { name: '新建分组' }).hover();
+  await expect(tooltip).toHaveText('新建分组');
+  await nav.getByRole('tab', { name: '大纲' }).click();
+  await expect(tooltip).toBeHidden();
+  await expect(upload).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(upload).toBeFocused();
+  await expect(tooltip).toHaveText('导入 Markdown');
+  await page.locator('[data-outline-toggle="heading-5"]').hover();
+  await expect(tooltip).toHaveText(/收起.*第 6 个标题/);
+  await page.getByRole('button', { name: '笔记更多操作' }).hover();
+  await expect(tooltip).toHaveText('笔记更多操作');
+  await page.locator('.notes-main').evaluate((el) => (el.scrollTop = 400));
+  await expect(tooltip).toBeHidden();
+});
+
+test('editor, folder and note view menu actions all include icons', async ({ page }) => {
+  for (const name of ['笔记更多操作', '管理分组：归档', '笔记视图与回收站']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-menu-item]:not(:has(svg))')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
 });
 
 test('the note breadcrumb stays centered and exposes the full directory path by dragging', async ({
@@ -757,7 +816,11 @@ test('large notes paint navigation before opening the editor and cancel a supers
   await last.hover();
   await expect(page.locator('button[data-note-block="heading-1499"]')).toBeVisible();
   await expect(page.locator('.note-block-marker')).toHaveCount(1);
-  await page.getByRole('textbox', { name: '笔记标题' }).fill('长笔记编辑验证');
+  const title = page.getByRole('textbox', { name: '笔记标题' });
+  await expect(title).toBeHidden();
+  await page.locator('.notes-main').evaluate((pane) => (pane.scrollTop -= 140));
+  await expect(title).toBeVisible();
+  await title.fill('长笔记编辑验证');
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -1047,7 +1110,7 @@ test('tree controls, paragraph menu sizing and outside dismissal stay aligned', 
   await expect(menu).toBeHidden();
 });
 
-test('paragraph controls align vertically with the first text line across block sizes', async ({
+test('paragraph controls align with the first text line or the code language trigger', async ({
   page,
 }) => {
   const editor = page.locator('.tiptap');
@@ -1086,6 +1149,13 @@ test('paragraph controls align vertically with the first text line across block 
     const marker = page.locator(`button[data-note-block="${id}"]`);
     await expect(marker).toBeVisible();
     const textCenter = await block.evaluate((element) => {
+      if (element.matches('pre')) {
+        const trigger = element
+          .closest('.note-code')!
+          .querySelector('[data-slot="select-trigger"]')!;
+        const rect = trigger.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      }
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
         acceptNode: (node) =>
           node.textContent?.length && !node.parentElement?.closest('.note-block-marker')
@@ -2282,11 +2352,16 @@ test('selection toolbar formats text, block menu converts headings, and lock rem
   await page.keyboard.press('End');
   await page.keyboard.up('Shift');
   await expect(page.getByRole('toolbar', { name: '文字格式' })).toBeVisible();
+  await page.getByRole('button', { name: '加粗', exact: true }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('加粗');
+  await expect(editor).toBeFocused();
   await page.getByRole('button', { name: '加粗', exact: true }).click();
   await expect(editor.locator('p').first().locator('strong')).toHaveText('第一段可以独立设置格式');
   await page.keyboard.press('Escape');
   await page.locator('.tiptap [data-block-id="first"]').hover();
   await page.getByRole('button', { name: '段落格式：¶' }).first().click();
+  await page.getByRole('menuitemcheckbox', { name: 'H2 二级标题' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('H2 二级标题');
   await page.getByRole('menuitemcheckbox', { name: 'H2 二级标题' }).click();
   await expect(editor.locator('h2')).toContainText('第一段可以独立设置格式');
   await editor.locator('h2').hover();
@@ -3079,14 +3154,106 @@ test('note history is gated globally and separately for each note', async ({ pag
   await expect(page.getByRole('menuitem', { name: '版本历史' })).toHaveCount(0);
 });
 
-test('note title stays fixed and selecting a closed folder sets the new note parent', async ({
+test('scrolling retracts only the title without shifting text, then restores it on the way up', async ({
   page,
 }) => {
   await page.goto('/__notes_editor__/index.html?headingCount=150');
   const title = page.getByRole('textbox', { name: '笔记标题' });
-  const top = (await title.boundingBox())!.y;
-  await page.locator('.notes-main').evaluate((el) => (el.scrollTop = 1200));
-  await expect.poll(async () => (await title.boundingBox())!.y).toBeCloseTo(top, 0);
+  const pane = page.locator('.notes-main');
+  const toolbar = page.locator('.notes-editor-topbar');
+  const heading = page.locator('[data-block-id="heading-20"]');
+  await expect(title).toBeVisible();
+  await expect(heading).toBeVisible();
+  const top = (await toolbar.boundingBox())!.y;
+  const y = (await heading.boundingBox())!.y;
+  await pane.evaluate((el) => (el.scrollTop = 1200));
+  await expect(title).toBeHidden();
+  expect((await toolbar.boundingBox())!.y).toBeCloseTo(top, 0);
+  expect((await heading.boundingBox())!.y).toBeCloseTo(y - 1200, 0);
+  await pane.evaluate((el) => (el.scrollTop = 1100));
+  await expect(title).toBeVisible();
+  expect((await heading.boundingBox())!.y).toBeCloseTo(y - 1100, 0);
+  await title.focus();
+  await pane.evaluate((el) => (el.scrollTop = 1350));
+  await expect(title).toBeFocused();
+  await pane.focus();
+  await pane.evaluate((el) => (el.scrollTop = 1560));
+  await expect(title).toBeHidden();
+  await pane.evaluate((el) => (el.scrollTop = 0));
+  await expect(title).toBeVisible();
+});
+
+test('title and paragraph marker changes do not restyle the whole note', async ({ page }) => {
+  const count = 500;
+  await page.goto(`/__notes_editor__/index.html?headingCount=${count}`);
+  await expect(page.locator('.notes-editor .tiptap > [data-block-id^="heading-"]')).toHaveCount(
+    count,
+  );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const pane = page.locator('.notes-main');
+  const title = pane.locator('.notes-title-row');
+  await page.locator('[data-block-id="heading-3"]').hover();
+  await expect(page.locator('button[data-note-block="heading-3"]')).toBeVisible();
+
+  // Measure the number of affected elements instead of timings that vary with CI load.
+  const session = await page.context().newCDPSession(page);
+  const sizes: number[] = [];
+  session.on('Tracing.dataCollected', ({ value }) => {
+    for (const event of value) {
+      if (event.name === 'UpdateLayoutTree' && typeof event.args?.elementCount === 'number')
+        sizes.push(event.args.elementCount);
+    }
+  });
+  const complete = new Promise<void>((resolve) =>
+    session.once('Tracing.tracingComplete', () => resolve()),
+  );
+  await session.send('Tracing.start', { categories: 'devtools.timeline' });
+  try {
+    for (const [top, hidden] of [
+      [360, true],
+      [180, false],
+      [480, true],
+      [0, false],
+    ] as const) {
+      await pane.evaluate((el, offset) => (el.scrollTop = offset), top);
+      await expect(title).toHaveJSProperty('inert', hidden);
+      await title.evaluate(async (el) => {
+        await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+      });
+    }
+  } finally {
+    await session.send('Tracing.end');
+    await complete;
+    await session.detach();
+  }
+  expect(sizes.length).toBeGreaterThan(0);
+  expect(Math.max(...sizes)).toBeLessThan(count);
+});
+
+test('outline jumps leave the target below the visible part of the header', async ({ page }) => {
+  await page.goto('/__notes_editor__/index.html?headingCount=60');
+  await page.getByRole('tab', { name: '大纲' }).click();
+  for (const [index, header] of [
+    [18, '.notes-topbar-row'],
+    [5, '.notes-title-row'],
+  ] as const) {
+    const entry = page.locator(`[data-outline-id="heading-${index}"]`);
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-current', 'location');
+    const target = page.locator(`[data-block-id="heading-${index}"]`);
+    await expect
+      .poll(async () => {
+        const box = (await page.locator(header).boundingBox())!;
+        return (await target.boundingBox())!.y - box.y - box.height;
+      })
+      .toBeCloseTo(12, 0);
+  }
+});
+
+test('selecting a closed folder sets the new note parent', async ({ page }) => {
+  const title = page.getByRole('textbox', { name: '笔记标题' });
   const folder = page.getByRole('button', { name: '归档', exact: true });
   await page.getByRole('button', { name: '笔记列表' }).click();
   await folder.click();
@@ -3107,14 +3274,192 @@ test('note code language highlights text and copies just the source', async ({ p
       content: [{ type: 'codeBlock', content: [{ type: 'text', text: 'const value = 42;' }] }],
     }),
   );
-  await page.getByLabel('代码语言').selectOption('javascript');
+  const language = page.getByRole('button', { name: /代码语言/ });
+  await language.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('选择代码语言');
+  await language.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.getByRole('option', { name: 'JavaScript', exact: true }).click();
+  await expect(language).toHaveText('JavaScript');
   await expect(editor.locator('.hljs-keyword')).toHaveText('const');
-  await page.getByRole('button', { name: '复制代码' }).click();
+  const copy = page.getByRole('button', { name: '复制代码' });
+  await copy.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('复制代码');
+  await copy.click();
+  await expect(copy).toHaveText('已复制');
+  await expect(copy.locator('.lucide-check')).toHaveCSS('opacity', '1');
+  await expect(copy.locator('.lucide-copy')).toHaveCSS('opacity', '0');
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('const value = 42;');
-  await page.getByLabel('代码语言').selectOption('plaintext');
+  await expect(copy.locator('.lucide-copy')).toHaveCSS('opacity', '1');
+  await expect(copy).toHaveText('复制');
+  await language.press('Enter');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await expect(language).toHaveText('纯文本');
   await expect(editor.locator('.hljs-keyword')).toHaveCount(0);
+});
+
+test('locked code preserves unknown languages and failed copies never show a check', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.notes-editor .tiptap').evaluate((el) => {
+    (el as any).editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'codeBlock',
+          attrs: { language: 'custom' },
+          content: [{ type: 'text', text: 'hello' }],
+        },
+      ],
+    });
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: () => Promise.reject(new Error('Denied')),
+    });
+  });
+  const language = page.getByRole('button', { name: /代码语言/ });
+  await expect(language).toHaveText('custom');
+  await page.getByRole('button', { name: '锁定笔记' }).click();
+  await expect(language).toBeDisabled();
+  const copy = page.getByRole('button', { name: '复制代码' });
+  await copy.click();
+  await expect(copy).toHaveText('复制失败');
+  await expect(copy.locator('.lucide-check')).toHaveCSS('opacity', '0');
+  await expect(copy.locator('.lucide-check')).toHaveCSS('transform', 'none');
+  await page.getByRole('button', { name: '解锁笔记' }).click();
+  await expect(language).toBeEnabled();
+});
+
+test('dragging across cells opens table tools and formats only the rectangle', async ({ page }) => {
+  const editor = page.locator('.notes-editor .tiptap');
+  await editor.evaluate((el) => {
+    (el as any).editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [0, 1, 2].map((row) => ({
+            type: 'tableRow',
+            content: [0, 1, 2].map((col) => ({
+              type: 'tableCell',
+              attrs: { align: row === 0 && col === 0 ? 'center' : 'left' },
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: '数据' + (row * 3 + col) }] },
+              ],
+            })),
+          })),
+        },
+      ],
+    });
+  });
+  const cells = editor.locator('td');
+  const table = page.getByRole('toolbar', { name: '表格格式' });
+  const text = page.getByRole('toolbar', { name: '文字格式' });
+  const drag = async (from: number, to: number) => {
+    const a = (await cells.nth(from).boundingBox())!;
+    const b = (await cells.nth(to).boundingBox())!;
+    await page.mouse.move(a.x + 12, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 18, b.y + b.height / 2, { steps: 12 });
+    await expect(table).toBeHidden();
+    await page.mouse.up();
+    await expect(table).toBeVisible();
+    await expect(text).toBeHidden();
+  };
+  await drag(4, 0);
+  for (const name of ['合并单元格', '在下方插入行', '删除所选列']) {
+    await table.getByRole('button', { name }).hover();
+    await expect(page.getByRole('tooltip')).toHaveText(name);
+  }
+  await expect(editor.locator('.selectedCell')).toHaveCount(4);
+  const menu = (await table.boundingBox())!;
+  expect(menu.y + menu.height).toBeLessThan((await cells.first().boundingBox())!.y);
+  const center = table.getByRole('button', { name: '居中' });
+  await expect(center).toHaveAttribute('aria-pressed', 'false');
+  await center.click();
+  await expect(center).toHaveAttribute('aria-pressed', 'true');
+  await table.getByRole('button', { name: '单元格背景色' }).click();
+  await table.getByRole('button', { name: '设置颜色 #fff3c4' }).click();
+  for (const index of [0, 1, 3, 4]) {
+    await expect(cells.nth(index)).toHaveCSS('text-align', 'center');
+    await expect(cells.nth(index)).toHaveCSS('background-color', 'rgb(255, 243, 196)');
+  }
+  await expect(cells.nth(2)).toHaveCSS('text-align', 'left');
+  await expect(cells.nth(2)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark';
+  });
+  await expect(cells.first()).toHaveCSS('color', 'rgb(0, 0, 0)');
+  expect(
+    await cells
+      .first()
+      .locator('p')
+      .evaluate((p) => getComputedStyle(p, '::selection').color),
+  ).toBe('rgb(0, 0, 0)');
+  await page.keyboard.press('Escape');
+  await expect(table).toBeHidden();
+  await drag(0, 4);
+  await table.getByRole('button', { name: '合并单元格' }).click();
+  await expect(cells.first()).toHaveAttribute('colspan', '2');
+  await expect(cells.first()).toHaveAttribute('rowspan', '2');
+  await expect(cells.first()).toHaveText('数据0数据1数据3数据4');
+  await table.getByRole('button', { name: '拆分单元格' }).click();
+  await expect(cells).toHaveCount(9);
+  await cells.last().click();
+  await expect(table).toBeHidden();
+  const last = (await cells.last().locator('p').boundingBox())!;
+  await page.mouse.move(last.x + 1, last.y + last.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + 30, last.y + last.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(text).toBeVisible();
+  await expect(table).toBeHidden();
+});
+
+test('empty table cells support row and column operations in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 820 });
+  const editor = page.locator('.notes-editor .tiptap');
+  await editor.evaluate((el) =>
+    (el as any).editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  );
+  const tools = page.getByRole('toolbar', { name: '表格格式' });
+  const select = async () => {
+    const cells = editor.locator('td');
+    await cells.first().hover();
+    await page.mouse.down();
+    await cells.nth(1).hover();
+    await page.mouse.up();
+    await expect(tools).toBeVisible();
+    await expect(tools).toBeInViewport({ ratio: 1 });
+  };
+  await select();
+  await tools.getByRole('button', { name: '在下方插入行' }).click();
+  await expect(editor.locator('tr')).toHaveCount(4);
+  await tools.getByRole('button', { name: '在右侧插入列' }).click();
+  await expect(editor.locator('th')).toHaveCount(4);
+  await tools.getByRole('button', { name: '删除所选行' }).click();
+  await expect(editor.locator('tr')).toHaveCount(3);
+  await expect(tools).toBeHidden();
+  await select();
+  await tools.getByRole('button', { name: '删除所选列' }).click();
+  await expect(editor.locator('th')).toHaveCount(2);
+  await expect(tools).toBeHidden();
+  await select();
+  await expect(tools.getByRole('button', { name: '删除所选列' })).toBeDisabled();
+  await tools.getByRole('button', { name: '删除所选列' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('删除所选列');
+  await expect
+    .poll(async () => {
+      const tip = (await page.getByRole('tooltip').boundingBox())!;
+      const menu = (await tools.boundingBox())!;
+      return tip.y + tip.height <= menu.y || tip.y >= menu.y + menu.height;
+    })
+    .toBe(true);
+  await page.getByRole('button', { name: '锁定笔记' }).click();
+  await expect(tools).toBeHidden();
 });
 
 test('note table uses a single marker and edits the selected row and column', async ({ page }) => {

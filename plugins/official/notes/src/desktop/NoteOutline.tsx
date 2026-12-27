@@ -19,6 +19,7 @@ import {
 } from './note-outline';
 import type { NoteDocument } from './note-format';
 import { NoteRowMotion } from './NoteRowMotion';
+import { nextTitleHidden, noteHeaderHeight } from './note-header';
 
 const OutlineRow = memo(function OutlineRow({
   entry,
@@ -140,13 +141,16 @@ export const NoteOutline = memo(function NoteOutline({
       const scroller = target?.closest<HTMLElement>('.notes-main');
       if (!target || !scroller) return;
       requested.current = id;
+      const header = scroller.querySelector('.notes-fixed-header');
+      const offset = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+      const top = scroller.scrollTop;
+      const hidden = nextTitleHidden(
+        !!header?.hasAttribute('data-title-hidden'),
+        top,
+        top + offset - noteHeaderHeight(header),
+      );
       scroller.scrollTo({
-        top:
-          scroller.scrollTop +
-          target.getBoundingClientRect().top -
-          scroller.getBoundingClientRect().top -
-          (scroller.querySelector('.notes-fixed-header')?.clientHeight ?? 60) -
-          12,
+        top: top + offset - noteHeaderHeight(header, hidden),
         behavior: 'instant',
       });
       setActive(id);
@@ -229,7 +233,7 @@ export const NoteOutline = memo(function NoteOutline({
     const header = scroller.querySelector('.notes-fixed-header');
     const read = () => {
       frame = 0;
-      const edge = scroller.getBoundingClientRect().top + (header?.clientHeight ?? 60) + 20;
+      const edge = scroller.getBoundingClientRect().top + noteHeaderHeight(header) + 20;
       const index = outlineReadingIndex(
         ordered.length,
         (index) => ordered[index].element.getBoundingClientRect().top,

@@ -251,6 +251,7 @@ export function NoteResources({
         <Button
           type="button"
           variant="ghost"
+          aria-label="添加引用"
           onClick={() => {
             void providers.refetch();
             setOpen(true);

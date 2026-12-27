@@ -27,11 +27,14 @@ import {
 } from '@dnd-kit/core';
 import {
   Bookmark,
-  BookOpen,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Clock3,
   FileText,
+  FileUp,
+  Files,
+  FolderInput,
   FolderPlus,
   LocateFixed,
   MoreHorizontal,
@@ -93,6 +96,7 @@ export const noteViews = {
   trash: '回收站',
 };
 export type NoteView = keyof typeof noteViews;
+const noteViewIcons = { all: Files, recent: Clock3, favorites: Star, trash: Trash2 };
 interface TreeRowActions {
   onRenameValue: (value: string) => void;
   onRenameCommit: () => void;
@@ -652,7 +656,7 @@ export function NotesSidebar({
         aria-label="笔记导航"
       >
         <div className="notes-sidebar-title">
-          <BookOpen size={19} />
+          <FileText size={19} />
           <strong>笔记</strong>
           <Button
             className="notes-close-sidebar"
@@ -681,11 +685,18 @@ export function NotesSidebar({
             }}
           />
           <div className="notes-sidebar-tools">
+            <Button
+              variant="ghost"
+              aria-label="导入 Markdown"
+              className="notes-import"
+              onClick={onImport}
+            >
+              <FileUp size={16} />
+            </Button>
             <div className="notes-directory-actions" hidden={sidebarView !== 'directory'}>
               <Button
                 variant="ghost"
                 aria-label="新建分组"
-                title="新建分组"
                 disabled={busy}
                 onClick={() => createGroup()}
               >
@@ -694,7 +705,6 @@ export function NotesSidebar({
               <Button
                 variant="ghost"
                 aria-label="定位当前笔记"
-                title="定位当前笔记"
                 disabled={!directorySelection}
                 onClick={() => {
                   onLocate();
@@ -707,7 +717,6 @@ export function NotesSidebar({
               <Button
                 variant="ghost"
                 aria-label={openFolders.size ? '全部折叠' : '全部展开'}
-                title={openFolders.size ? '全部折叠' : '全部展开'}
                 onClick={() => {
                   setFoldVersion((version) => version + 1);
                   if (search) setSearchCollapsed(openFolders.size ? folderIds : []);
@@ -821,12 +830,11 @@ export function NotesSidebar({
             )}
           </DndContext>
           <div className="notes-tree-footer">
-            <Button variant="ghost" type="button" className="notes-import" onClick={onImport}>
-              导入 Markdown
-            </Button>
             <Button
               variant="ghost"
               aria-label="笔记视图与回收站"
+              aria-haspopup="menu"
+              aria-expanded={!!views}
               onClick={(event) => {
                 setViews(views ? null : event.currentTarget);
                 setMenuOpen(false);
@@ -986,6 +994,7 @@ export function NotesSidebar({
                   setMoving({ entry: selectedMenu, parent: selectedMenu.parent ?? '' })
                 }
               >
+                <FolderInput size={16} />
                 移动到分组…
               </FloatingMenuItem>
               <FloatingMenuSeparator />
@@ -1024,11 +1033,19 @@ export function NotesSidebar({
         anchor={views}
         label="笔记视图"
       >
-        {(Object.keys(noteViews) as NoteView[]).map((value) => (
-          <FloatingMenuItem key={value} checked={filter === value} onSelect={() => onFilter(value)}>
-            {noteViews[value]}
-          </FloatingMenuItem>
-        ))}
+        {(Object.keys(noteViews) as NoteView[]).map((value) => {
+          const Icon = noteViewIcons[value];
+          return (
+            <FloatingMenuItem
+              key={value}
+              checked={filter === value}
+              onSelect={() => onFilter(value)}
+            >
+              <Icon size={16} />
+              {noteViews[value]}
+            </FloatingMenuItem>
+          );
+        })}
       </FloatingMenu>
       <Dialog
         open={!!moving}

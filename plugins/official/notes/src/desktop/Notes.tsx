@@ -1,6 +1,15 @@
 import { noteActions } from './note-actions';
 import { Select } from '@islune/ui';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { createNodeFromContent, useEditor, EditorContent } from '@tiptap/react';
@@ -30,7 +39,7 @@ import {
 } from './note-format';
 import AttachmentImage, { attachmentImageNode, extractAttachmentIds } from './AttachmentImage';
 import { NoteImagePaste } from './note-image-paste';
-import { NoteImageEditing } from './NoteImageResize';
+import { NoteEditing } from './note-editing';
 import { NoteResources } from './NoteResources';
 import { NoteCodeBlock } from './NoteCodeBlock';
 import { NoteTables } from './NoteTables';
@@ -40,12 +49,14 @@ import { Markdown } from '@tiptap/markdown';
 import { open, save } from '@islune/official-plugin-tools/host-dialog';
 import {
   Download,
+  FileClock,
   History,
   ImagePlus,
   Star,
   LockKeyhole,
   LockKeyholeOpen,
   MoreHorizontal,
+  Tags,
 } from 'lucide-react';
 import {
   Button,
@@ -71,6 +82,7 @@ import {
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { registerSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { NoteBreadcrumb, type NoteBreadcrumbFolder } from './NoteBreadcrumb';
+import { trackNoteTitle } from './note-header';
 
 const parseTags = (value: string) => [
   ...new Set(
@@ -119,6 +131,13 @@ export const NoteEditor = memo(function NoteEditor({
     if (!historyEnabled) setHistoryOpen(false);
   }, [historyEnabled]);
   const historyHost = useRef<HTMLElement>(null);
+  // Keep history layout independent of the title's inert state while scrolling.
+  useLayoutEffect(() => {
+    if (!historyOpen) return;
+    const workspace = historyHost.current?.closest('.notes-workspace');
+    workspace?.setAttribute('data-history-open', '');
+    return () => workspace?.removeAttribute('data-history-open');
+  }, [historyOpen]);
   const [linkModal, setLinkModal] = useState(false);
   const [url, setUrl] = useState('');
   const [tags, setTags] = useState(jsonArray(note, 'tags').join(', '));
@@ -146,12 +165,12 @@ export const NoteEditor = memo(function NoteEditor({
   const [actionBusy, setActionBusy] = useState(false);
   const busy = actionBusy || loadingContent;
   const reduced = useReducedUiMotion();
-  const imageEditing = useMemo(
+  const editing = useMemo(
     () => ({ editable: !locked && !trash && !busy && !historyOpen, reduced }),
     [busy, historyOpen, locked, reduced, trash],
   );
   const writable = useRef(!trash && !locked);
-  writable.current = imageEditing.editable;
+  writable.current = editing.editable;
   const [savedEpoch, setSavedEpoch] = useState(0);
   const extensions = useMemo(
     () => [
@@ -269,11 +288,6 @@ export const NoteEditor = memo(function NoteEditor({
   useEffect(() => {
     const editable = !trash && !locked && !busy && !historyOpen;
     if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
-    editor?.view.dom
-      .querySelectorAll<HTMLSelectElement>('.note-code-bar select')
-      .forEach((select) => {
-        select.disabled = !editable;
-      });
     if (locked) {
       editor?.commands.blur();
       setMore(null);
@@ -728,76 +742,79 @@ export const NoteEditor = memo(function NoteEditor({
         aria-busy={busy}
         inert={historyOpen}
       >
-        <div className="notes-fixed-header">
-          <div className="notes-editor-topbar">
-            {navigation}
-            <NoteBreadcrumb
-              key={text(note, 'folder_id')}
-              folders={folderPath}
-              title={title || '未命名笔记'}
-            />
-            <div className="notes-editor-actions">
-              <span
-                className={waitingForFirstBatch ? 'sr-only' : 'notes-save-status'}
-                role="status"
-              >
-                {loadingContent ? '正在加载正文…' : saveState}
-              </span>
-              <Button
-                variant="ghost"
-                aria-label={locked ? '解锁笔记' : '锁定笔记'}
-                aria-pressed={locked}
-                disabled={trash || busy}
-                title={locked ? '解锁笔记' : '锁定笔记'}
-                onClick={() => runAction(toggleLock)}
-              >
-                {locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
-              </Button>
-              {historyEnabled && (
+        <div className="notes-fixed-header" ref={trackNoteTitle}>
+          <div className="notes-topbar-row">
+            <div className="notes-editor-topbar">
+              {navigation}
+              <NoteBreadcrumb
+                key={text(note, 'folder_id')}
+                folders={folderPath}
+                title={title || '未命名笔记'}
+              />
+              <div className="notes-editor-actions">
+                <span
+                  className={waitingForFirstBatch ? 'sr-only' : 'notes-save-status'}
+                  role="status"
+                >
+                  {loadingContent ? '正在加载正文…' : saveState}
+                </span>
                 <Button
                   variant="ghost"
-                  aria-label="查看历史记录"
-                  title={recording ? '查看历史记录' : '查看历史记录（已暂停记录）'}
+                  aria-label={locked ? '解锁笔记' : '锁定笔记'}
+                  aria-pressed={locked}
                   disabled={trash || busy}
-                  onClick={() => runAction(showHistory)}
+                  onClick={() => runAction(toggleLock)}
                 >
-                  <History size={17} />
+                  {locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
                 </Button>
-              )}
-              <Button
-                variant="ghost"
-                aria-label="笔记更多操作"
-                disabled={loadingContent}
-                aria-haspopup="menu"
-                aria-expanded={!!more}
-                onClick={(event) => {
-                  const anchor = event.currentTarget;
-                  setMore((current) => (current === anchor ? null : anchor));
-                }}
-              >
-                <MoreHorizontal size={18} />
-              </Button>
+                {historyEnabled && (
+                  <Button
+                    variant="ghost"
+                    aria-label="查看历史记录"
+                    data-note-tip={recording ? undefined : '查看历史记录（已暂停记录）'}
+                    disabled={trash || busy}
+                    onClick={() => runAction(showHistory)}
+                  >
+                    <History size={17} />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  aria-label="笔记更多操作"
+                  disabled={loadingContent}
+                  aria-haspopup="menu"
+                  aria-expanded={!!more}
+                  onClick={(event) => {
+                    const anchor = event.currentTarget;
+                    setMore((current) => (current === anchor ? null : anchor));
+                  }}
+                >
+                  <MoreHorizontal size={18} />
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="notes-title-field">
-            {locked || trash ? (
-              <h1 className="editor-title notes-static-title">{title || '未命名笔记'}</h1>
-            ) : (
-              <Input
-                className="editor-title"
-                aria-label="笔记标题"
-                placeholder="未命名笔记"
-                value={title}
-                disabled={busy}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  titleRef.current = event.target.value;
-                  editRevision.current++;
-                  dirty.current = true;
-                  scheduleSave();
-                }}
-              />
-            )}
+          <div className="notes-title-row">
+            <div className="notes-title-field">
+              {locked || trash ? (
+                <h1 className="editor-title notes-static-title">{title || '未命名笔记'}</h1>
+              ) : (
+                <Input
+                  className="editor-title"
+                  aria-label="笔记标题"
+                  placeholder="未命名笔记"
+                  value={title}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                    titleRef.current = event.target.value;
+                    editRevision.current++;
+                    dirty.current = true;
+                    scheduleSave();
+                  }}
+                />
+              )}
+            </div>
           </div>
         </div>
         {trash && (
@@ -826,7 +843,10 @@ export const NoteEditor = memo(function NoteEditor({
                 <Star size={16} />
                 {number(note, 'favorite') ? '取消收藏' : '收藏笔记'}
               </FloatingMenuItem>
-              <FloatingMenuItem onSelect={() => setMetadataOpen(true)}>标签与分组</FloatingMenuItem>
+              <FloatingMenuItem onSelect={() => setMetadataOpen(true)}>
+                <Tags size={16} />
+                标签与分组
+              </FloatingMenuItem>
               {historyEnabled && (
                 <>
                   <FloatingMenuItem
@@ -836,6 +856,7 @@ export const NoteEditor = memo(function NoteEditor({
                       runAction(() => updateMetadata({ history_enabled: recording ? 0 : 1 }))
                     }
                   >
+                    <FileClock size={16} />
                     记录本篇历史
                   </FloatingMenuItem>
                   <FloatingMenuItem onSelect={() => runAction(showHistory)}>
@@ -927,9 +948,10 @@ export const NoteEditor = memo(function NoteEditor({
             {waitingForFirstBatch && (
               <PageLoading className="notes-body-loading" size={56} label="正在加载正文" />
             )}
-            <NoteImageEditing.Provider value={imageEditing}>
+            <NoteEditing.Provider value={editing}>
               <EditorContent editor={editor} hidden={waitingForFirstBatch} />
-            </NoteImageEditing.Provider>
+            </NoteEditing.Provider>
+            <div className="note-marker-host" />
           </Typography.Prose>
         </>
         {!trash && !loadingContent && (

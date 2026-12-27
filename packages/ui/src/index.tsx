@@ -61,6 +61,7 @@ export {
   ButtonGroup,
   Table,
   Tabs,
+  Tooltip,
   ComboBox,
   ScrollShadow,
   type ScrollShadowVisibility,

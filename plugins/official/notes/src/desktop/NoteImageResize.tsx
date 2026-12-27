@@ -1,5 +1,4 @@
 import {
-  createContext,
   useContext,
   useEffect,
   useRef,
@@ -13,8 +12,7 @@ import { flushSync } from 'react-dom';
 import { Button, Checkbox, Popover } from '@islune/ui';
 import { RotateCcw } from 'lucide-react';
 import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
-
-export const NoteImageEditing = createContext({ editable: false, reduced: true });
+import { NoteEditing } from './note-editing';
 
 const handles = [
   { name: 'nw', label: '左上', x: -1, y: -1, angle: 45 },
@@ -107,7 +105,7 @@ export function NoteImageResize({
   onSelect: () => void;
   onCommit: (size: StoredSize) => void;
 }) {
-  const { editable, reduced } = useContext(NoteImageEditing);
+  const { editable, reduced } = useContext(NoteEditing);
   const enabled = editable && ready;
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -471,7 +469,6 @@ export function NoteImageResize({
             <Button
               variant="ghost"
               aria-label="恢复原始尺寸"
-              title="恢复原始尺寸"
               aria-disabled={dragging || undefined}
               onClick={() => {
                 if (!drag.current) onCommit({ width: null, height: null });

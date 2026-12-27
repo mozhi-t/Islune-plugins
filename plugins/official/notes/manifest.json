@@ -20,7 +20,7 @@
       {
         "id": "notes",
         "path": "ui/index.html",
-        "icon": "book-open",
+        "icon": "file-text",
         "name": "笔记"
       }
     ],
@@ -28,7 +28,7 @@
       {
         "id": "nav-notes",
         "pageId": "notes",
-        "icon": "book-open",
+        "icon": "file-text",
         "name": "笔记"
       }
     ],
@@ -48,20 +48,14 @@
       {
         "type": "documents",
         "table": "documents",
-        "actions": [
-          "read",
-          "create"
-        ],
+        "actions": ["read", "create"],
         "name": "documents",
         "id": "resource-documents"
       },
       {
         "type": "tags",
         "table": "tags",
-        "actions": [
-          "read",
-          "create"
-        ],
+        "actions": ["read", "create"],
         "name": "tags",
         "id": "resource-tags"
       }
@@ -70,11 +64,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
-    "actions": [
-      "list_records",
-      "save_record",
-      "delete_record"
-    ],
+    "actions": ["list_records", "save_record", "delete_record"],
     "surface": "embedded"
   },
   "systemVersion": "1.0"
