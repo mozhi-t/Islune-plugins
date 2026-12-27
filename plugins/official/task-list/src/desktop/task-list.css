@@ -488,6 +488,9 @@
     font-size: 21px;
   }
 }
+.reduce-motion .task-list-page * {
+  animation-duration: 0.12s !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .task-list-page *,
   .islune-sheet-backdrop * {

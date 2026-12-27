@@ -43,6 +43,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.task-list-row.is-focused')).toHaveCount(0);
 });
 
+test('task page owns reduced motion styles', async ({ page }) => {
+  await page.evaluate(() => document.documentElement.classList.add('reduce-motion'));
+  await expect(page.locator('.task-list-row').first()).toHaveCSS('animation-duration', '0.12s');
+});
+
 async function grabTask(page: Page, source: Locator, target: Locator) {
   const from = (await source.boundingBox())!;
   const to = (await target.boundingBox())!;
