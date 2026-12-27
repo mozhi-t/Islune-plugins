@@ -3,10 +3,10 @@ import type { Node } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { common, createLowlight } from 'lowlight';
-import { Copy, createElement } from 'lucide';
+import { ReactRenderer } from '@tiptap/react';
+import { NoteCodeBar } from './NoteCodeBar';
 
 const syntax = createLowlight(common);
-const languages = syntax.listLanguages().sort();
 const labels: Record<string, string> = {
   plaintext: '纯文本',
   javascript: 'JavaScript',
@@ -21,6 +21,13 @@ const labels: Record<string, string> = {
   yaml: 'YAML',
   objectivec: 'Objective-C',
 };
+const languages = [
+  'plaintext',
+  ...syntax
+    .listLanguages()
+    .filter((key) => key !== 'plaintext')
+    .sort(),
+].map((value) => ({ value, label: labels[value] ?? value[0].toUpperCase() + value.slice(1) }));
 
 function highlight(doc: Node, from: number, to: number, set: DecorationSet) {
   const spans: Decoration[] = [];
@@ -82,55 +89,29 @@ export const NoteCodeBlock = CodeBlock.extend({
     return ({ node, editor, getPos }) => {
       const dom = document.createElement('div');
       dom.className = 'note-code';
-      const bar = dom.appendChild(document.createElement('div'));
-      bar.contentEditable = 'false';
-      bar.className = 'note-code-bar';
-      const select = bar.appendChild(document.createElement('select'));
-      select.setAttribute('aria-label', '代码语言');
-      for (const key of ['plaintext', ...languages.filter((key) => key !== 'plaintext')])
-        select.add(new Option(labels[key] ?? key[0].toUpperCase() + key.slice(1), key));
-      const copy = bar.appendChild(document.createElement('button'));
-      copy.type = 'button';
-      copy.setAttribute('aria-label', '复制代码');
-      const status = document.createElement('span');
-      status.setAttribute('aria-live', 'polite');
-      status.textContent = '复制';
-      copy.append(createElement(Copy, { width: 14, height: 14 }), status);
+      // Keep the editable code DOM stable while React owns only the controls.
+      const bar = new ReactRenderer(NoteCodeBar, {
+        editor,
+        className: 'note-code-bar',
+        props: {
+          language: node.attrs.language || 'plaintext',
+          languages,
+          getSource: () => node.textContent,
+          onLanguageChange(language: string) {
+            const pos = getPos();
+            if (pos == null || !editor.isEditable) return;
+            editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'language', language));
+          },
+        },
+      });
+      bar.element.contentEditable = 'false';
+      dom.append(bar.element);
       const pre = dom.appendChild(document.createElement('pre'));
       const contentDOM = pre.appendChild(document.createElement('code'));
-      let timer: number | undefined;
-      copy.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(node.textContent);
-          status.textContent = '已复制';
-        } catch {
-          status.textContent = '复制失败';
-        }
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => {
-          status.textContent = '复制';
-        }, 1600);
-      };
-      select.onchange = () => {
-        const pos = getPos();
-        if (pos == null || !editor.isEditable) {
-          select.value = node.attrs.language || 'plaintext';
-          return;
-        }
-        editor.view.dispatch(
-          editor.state.tr.setNodeMarkup(pos, undefined, {
-            ...node.attrs,
-            language: select.value,
-          }),
-        );
-      };
       function update(next: Node) {
         if (next.type !== node.type) return false;
         node = next;
-        const lang = node.attrs.language || 'plaintext';
-        if (!Array.from(select.options).some((o) => o.value === lang))
-          select.add(new Option(lang, lang));
-        if (select.value !== lang) select.value = lang;
+        bar.updateProps({ language: node.attrs.language || 'plaintext' });
         pre.dataset.blockId = node.attrs.blockId || '';
         pre.style.color = node.attrs.textColor || '';
         pre.style.backgroundColor = node.attrs.backgroundColor || '';
@@ -141,10 +122,10 @@ export const NoteCodeBlock = CodeBlock.extend({
         dom,
         contentDOM,
         update,
-        stopEvent: (event) => bar.contains(event.target as HTMLElement),
+        stopEvent: (event) => bar.element.contains(event.target as HTMLElement),
         ignoreMutation: (mutation) =>
           mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
-        destroy: () => window.clearTimeout(timer),
+        destroy: () => bar.destroy(),
       };
     };
   },

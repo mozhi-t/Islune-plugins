@@ -322,7 +322,7 @@ export function NoteHistory({
       }}
     >
       <header className="notes-history-topbar">
-        <Button variant="ghost" disabled={restoring} onClick={onClose}>
+        <Button variant="ghost" aria-label="返回笔记" disabled={restoring} onClick={onClose}>
           <ArrowLeft size={16} />
           返回笔记
         </Button>
@@ -437,7 +437,9 @@ export function NoteHistory({
               comparison.isFetching ||
               query.isError
             }
-            title={locked ? '请返回笔记解锁后还原' : '只还原正文，保留当前标题、分组与其他设置'}
+            data-note-tip={
+              locked ? '请返回笔记解锁后还原' : '只还原正文，保留当前标题、分组与其他设置'
+            }
             onClick={() => void restore()}
           >
             <RotateCcw size={14} />

@@ -145,8 +145,16 @@ export const NoteBlocks = Extension.create({
           backgroundColor: {
             default: null,
             parseHTML: (element) => element.style.backgroundColor || null,
-            renderHTML: (attrs) =>
-              attrs.backgroundColor ? { style: `background-color: ${attrs.backgroundColor}` } : {},
+            renderHTML: ({ backgroundColor, colspan }) => {
+              if (!backgroundColor) return {};
+              const style = `background-color: ${backgroundColor}`;
+              // Cell fills stay readable in both themes without saving a text color.
+              return {
+                style: colspan
+                  ? `${style}; --note-cell-ink: contrast-color(${backgroundColor})`
+                  : style,
+              };
+            },
           },
         },
       },
@@ -180,7 +188,13 @@ export const NoteBlocks = Extension.create({
             const containerRect = container.getBoundingClientRect();
             const bounds = target.getBoundingClientRect();
             let center = bounds.top + active.offsetHeight / 2;
-            if (target.tagName === 'HR') center = bounds.top + bounds.height / 2;
+            const language =
+              target.tagName === 'PRE' &&
+              target.closest('.note-code')?.querySelector('.note-code-language');
+            if (language) {
+              const trigger = language.getBoundingClientRect();
+              center = trigger.top + trigger.height / 2;
+            } else if (target.tagName === 'HR') center = bounds.top + bounds.height / 2;
             else if (target.matches('p, h1, h2, h3, h4, h5, h6, pre')) {
               const walker = owner.createTreeWalker(target, NodeFilter.SHOW_TEXT, {
                 acceptNode: (node) =>
@@ -216,12 +230,16 @@ export const NoteBlocks = Extension.create({
           };
           const show = (block: HTMLElement, refresh = false) => {
             if (target === block && button?.isConnected && !refresh) return;
-            const container = view.dom.closest('.notes-editor-content');
+            // Mount in a separate slot so hover changes never change the editor's
+            // sibling position or invalidate styles for all of its paragraphs.
+            const container = view.dom
+              .closest('.notes-editor-content')
+              ?.querySelector(':scope > .note-marker-host');
             const details = markerDetails(view, block);
             if (!container || !details || (pinned && details.id !== pinned)) return clear();
             const active = getButton();
             const name = `段落格式：${details.label}`;
-            if (active.title !== name) {
+            if (active.getAttribute('aria-label') !== name) {
               const [iconName, icon] = markerIcons[details.label] ?? ['list-ordered', ListOrdered];
               active.replaceChildren(
                 createIcon(icon, {
@@ -232,7 +250,6 @@ export const NoteBlocks = Extension.create({
                 }),
               );
               active.setAttribute('aria-label', name);
-              active.title = name;
             }
             active.dataset.noteBlock = details.id;
             active.setAttribute('aria-expanded', String(!!pinned));
@@ -255,7 +272,7 @@ export const NoteBlocks = Extension.create({
             // Keep the transparent gutter between a block and its marker usable,
             // including code/atom markers placed outside their scrolling node.
             if (target && button && pointer) {
-              const rect = target.getBoundingClientRect();
+              const rect = (target.closest('.note-code') ?? target).getBoundingClientRect();
               if (
                 pointer.x >= button.getBoundingClientRect().left &&
                 pointer.x <= rect.right &&

@@ -1,6 +1,16 @@
 import { FloatingMenuItem, FloatingMenuSeparator } from '@islune/ui';
-import { AlignCenter, AlignLeft, AlignRight, Rows3, Columns3, Trash2 } from 'lucide-react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Rows3,
+  Columns3,
+  TableCellsSplit,
+  Trash2,
+} from 'lucide-react';
 import type { Editor } from '@tiptap/react';
+import { CellSelection } from '@tiptap/pm/tables';
+import { formatSelectedCells, selectedCellStyle } from './NoteTables';
 
 function Alignment({
   label,
@@ -23,7 +33,6 @@ function Alignment({
       ).map(([name, Icon, align]) => (
         <FloatingMenuItem
           key={align}
-          title={name}
           aria-label={label + name}
           checked={(value ?? 'left') === align}
           onSelect={() => change(align)}
@@ -47,9 +56,11 @@ export function NoteObjectMenu({
   const table = target.type === 'table';
   const node = editor.state.doc.nodeAt(target.pos);
   if (!node) return null;
-  const { from, to } = editor.state.selection;
+  const { selection } = editor.state;
+  const { from, to } = selection;
   const inside = from > target.pos && to < target.pos + node.nodeSize && editor.isActive('table');
-  const cell = inside ? editor.state.selection.$from.node(-1) : node.firstChild?.firstChild;
+  const cells = inside && selection instanceof CellSelection ? selection : null;
+  const cell = inside ? selection.$from.node(-1) : node.firstChild?.firstChild;
   const alignments = new Set<string>();
   if (table)
     node.forEach((row) => row.forEach((cell) => alignments.add(cell.attrs.align ?? 'left')));
@@ -80,8 +91,11 @@ export function NoteObjectMenu({
         <>
           <Alignment
             label="单元格内容"
-            value={cell?.attrs.align}
-            change={(align) => chain().setCellAttribute('align', align).run()}
+            value={cells ? (selectedCellStyle(cells).align ?? 'mixed') : cell?.attrs.align}
+            change={(align) => {
+              if (cells) formatSelectedCells(editor, 'align', align);
+              else chain().setCellAttribute('align', align).run();
+            }}
           />
           <Alignment
             label="全部内容"
@@ -89,6 +103,12 @@ export function NoteObjectMenu({
             change={alignAll}
           />
           <FloatingMenuSeparator />
+          {inside && editor.can().splitCell() && (
+            <FloatingMenuItem onSelect={() => chain().splitCell().run()}>
+              <TableCellsSplit size={16} />
+              拆分单元格
+            </FloatingMenuItem>
+          )}
           {(
             [
               ['在上方插入行', Rows3, () => chain().addRowBefore().run()],

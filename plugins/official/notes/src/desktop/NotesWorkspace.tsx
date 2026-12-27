@@ -43,6 +43,7 @@ import { NoteEditor } from './Notes';
 import { NoteBreadcrumb, type NoteBreadcrumbFolder } from './NoteBreadcrumb';
 import { NoteLibraryMenu } from './NoteLibraryMenu';
 import { NoteRowMotion } from './NoteRowMotion';
+import { NoteTooltips } from './NoteTooltips';
 import { NotesSidebar, noteViews, type NoteView } from './NotesSidebar';
 import { isLargeNote, noteBodyBatchThreshold, readNote, type NoteDocument } from './note-format';
 import { animateNoteTransition, captureEditorTitle } from './note-open-motion';
@@ -767,11 +768,12 @@ export default function NotesWorkspace() {
           data-offscreen={addOffscreen || undefined}
           inert={addOffscreen || (compact && drawerOpen)}
         >
-          <IconButton aria-label="新建笔记" title="新建笔记" onClick={() => void create()}>
+          <IconButton aria-label="新建笔记" onClick={() => void create()}>
             <Plus />
           </IconButton>
         </div>
       )}
+      <NoteTooltips />
     </div>
   );
 }
