@@ -284,7 +284,8 @@ export function history(
     if (!Number.isSafeInteger(p.expectedVersion) || doc.version !== p.expectedVersion)
       throw new PluginApiError('VERSION_CONFLICT', '笔记已变更，请重新打开');
     if (doc.locked === 1) throw new PluginApiError('NOTE_LOCKED', '笔记已锁定');
-    const body = readNote(source.result_content ?? source.content, id);
+    if (source.result_content == null) throw new Error('历史记录缺少保存结果');
+    const body = readNote(source.result_content, id);
     const current = blocks(readNote(doc.content, id));
     for (const [key, { block }] of blocks(body))
       block.attrs.bookmarked = current.get(key)?.block.attrs.bookmarked ?? false;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   blockText,
-  legacyBlockId,
+  editorBlockId,
   noteBlocks,
   noteFromEditor,
   noteToEditor,
@@ -58,7 +58,7 @@ describe('private note format', () => {
     expect(blockText(note.blocks[1])).toBe('列表\n换行');
     expect(extractAttachmentIds(note)).toEqual(['image-123']);
   });
-  it('uses deterministic legacy identities and repairs duplicated pasted identities', () => {
+  it('uses deterministic editor identities and repairs duplicated pasted identities', () => {
     const json = {
       type: 'doc',
       content: [
@@ -67,11 +67,11 @@ describe('private note format', () => {
         { type: 'paragraph', attrs: { blockId: 'p', bookmarked: true } },
       ],
     };
-    const note = readNote(json, 'legacy');
-    expect(note.blocks[0].id).toBe(legacyBlockId('legacy', '0'));
+    const note = readNote(json, 'imported');
+    expect(note.blocks[0].id).toBe(editorBlockId('imported', '0'));
     expect(note.blocks[1].id).toBe('p');
     expect(note.blocks[2].id).not.toBe('p');
     expect(note.blocks[2].attrs.bookmarked).toBe(false);
-    expect(() => readNote({ format: 'future.note' }, 'legacy')).toThrow('不支持');
+    expect(() => readNote({ format: 'future.note' }, 'imported')).toThrow('不支持');
   });
 });

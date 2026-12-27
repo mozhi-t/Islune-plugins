@@ -20,24 +20,14 @@ import {
   windowDays,
   useRowLimit,
 } from '@islune/official-plugin-tools/widget';
-const aliases: Record<string, string> = {
-  'today-events': 'today-tasks',
-  'week-calendar': 'seven-day-tasks',
-  'calendar.today': 'today-tasks',
-  'calendar.week': 'seven-day-tasks',
-  'calendar.tasks': 'today-tasks',
-  'calendar.upcoming': 'upcoming-tasks',
-  'calendar.progress': 'task-progress',
-};
-
 export function Widget({ widget }: WidgetProps) {
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return <TaskListWidget id={id} settings={widget.settings} />;
 }
 
 export function WidgetSettings(props: WidgetSettingsProps) {
   const { widget } = props;
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return (
     <WidgetOptions
       {...props}

@@ -86,7 +86,8 @@ const eventLabel = (event: HistoryEvent) =>
     restore: '还原内容',
     merge: '合并同步更改',
     edit: '编辑内容',
-  })[event.operation] ?? '早期快照';
+    metadata: '修改属性',
+  })[event.operation] ?? '保存记录';
 const time = (value: string, day = false) =>
   new Intl.DateTimeFormat('zh-CN', {
     ...(day ? ({ month: 'long', day: 'numeric' } as const) : {}),
@@ -142,7 +143,8 @@ export function NoteHistory({
   const query = useInfiniteQuery({
     queryKey: ['notes-history', documentId, applied],
     initialPageParam: null as { time: string; id: string; version: number } | null,
-    queryFn: ({ pageParam }) => noteActions.noteHistory({ documentId, ...applied, cursor: pageParam }),
+    queryFn: ({ pageParam }) =>
+      noteActions.noteHistory({ documentId, ...applied, cursor: pageParam }),
     getNextPageParam: (page) => page.cursor ?? undefined,
   });
   const events = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
@@ -177,7 +179,9 @@ export function NoteHistory({
     queryFn: async () => {
       const first = await noteActions.noteHistoryDetail(documentId, oldest!.id);
       const last =
-        oldest!.id === newest!.id ? first : await noteActions.noteHistoryDetail(documentId, newest!.id);
+        oldest!.id === newest!.id
+          ? first
+          : await noteActions.noteHistoryDetail(documentId, newest!.id);
       return historyComparison(first, last, documentId);
     },
   });
@@ -396,9 +400,6 @@ export function NoteHistory({
                     : eventLabel(newest!)}
                 </strong>
                 <span>{difference ? summaryText(difference.summary) : ''}</span>
-                {comparison.data.legacy && (
-                  <small>早期记录仅保留内容快照；缺少修改前后数据的部分无法标注单次增删。</small>
-                )}
               </div>
               <motion.div
                 key={`${oldest?.id}:${newest?.id}`}

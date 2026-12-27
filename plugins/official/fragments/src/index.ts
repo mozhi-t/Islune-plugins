@@ -36,5 +36,3 @@ export function fragments_capture() {
 export { on_item_write, index_item } from './procedures';
 
 export { capture_text } from './procedures';
-export { upgrade_data } from './procedures';
-export { upgrade_record } from './procedures';

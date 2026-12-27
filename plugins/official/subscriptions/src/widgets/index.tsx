@@ -28,22 +28,14 @@ import {
   windowDays,
   useRowLimit,
 } from '@islune/official-plugin-tools/widget';
-const aliases: Record<string, string> = {
-  'subscriptions.cost': 'monthly-cost',
-  'subscriptions.upcoming': 'upcoming-bills',
-  'subscriptions.expiring': 'expiring-services',
-  'subscriptions.count': 'subscription-count',
-  'subscriptions.categories': 'category-expenses',
-};
-
 export function Widget({ widget }: WidgetProps) {
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return <SubscriptionsWidget id={id} settings={widget.settings} />;
 }
 
 export function WidgetSettings(props: WidgetSettingsProps) {
   const { widget, onChange } = props;
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   const withSelector = id !== 'subscription-count';
   const records = useRecords(widget.pluginId, 'services', {}, withSelector);
   const settings = widget.settings;

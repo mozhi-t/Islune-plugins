@@ -1,6 +1,5 @@
 {
-  "schemaVersion": 2,
-  "syncFrom": 1,
+  "schemaVersion": 3,
   "tables": [
     {
       "name": "boards",

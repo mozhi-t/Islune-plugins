@@ -17,18 +17,18 @@ export interface NoteDocument {
   format: 'islune.note';
   blocks: NoteBlock[];
 }
-export function legacyBlockId(document: string, path: string) {
+export function editorBlockId(document: string, path: string) {
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(`${document}:${path}`)) {
     hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
   }
-  return `legacy-${hash.toString(16).padStart(16, '0')}`;
+  return `editor-${hash.toString(16).padStart(16, '0')}`;
 }
 export function noteFromEditor(json: JSONContent, document: string): NoteDocument {
   const seen = new Set<string>();
   function block(node: JSONContent, path: string): NoteBlock {
     const { blockId, revision, ...attrs } = node.attrs ?? {};
-    let id = typeof blockId === 'string' && blockId ? blockId : legacyBlockId(document, path);
+    let id = typeof blockId === 'string' && blockId ? blockId : editorBlockId(document, path);
     if (seen.has(id)) {
       id = crypto.randomUUID();
       attrs.bookmarked = false;

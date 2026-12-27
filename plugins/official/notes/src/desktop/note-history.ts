@@ -39,13 +39,12 @@ export interface HistoryChange {
 export interface HistoryComparison {
   before: NoteDocument;
   after: NoteDocument;
-  legacy: boolean;
 }
 export function historyComparison(first: Row, last: Row, document: string): HistoryComparison {
+  if (last.result_content == null) throw new Error('历史记录缺少保存结果');
   return {
     before: readNote(first.content, document),
-    after: readNote(last.result_content ?? last.content, document),
-    legacy: first.result_content == null || last.result_content == null,
+    after: readNote(last.result_content, document),
   };
 }
 export function groupHistory(events: HistoryEvent[]): HistoryGroup[] {

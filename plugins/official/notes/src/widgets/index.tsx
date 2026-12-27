@@ -14,21 +14,14 @@ import {
   RecordList,
   useRowLimit,
 } from '@islune/official-plugin-tools/widget';
-const aliases: Record<string, string> = {
-  'notes.recent': 'recent-notes',
-  'notes.favorites': 'favorite-notes',
-  'notes.quick': 'quick-note',
-  'notes.preview': 'note-preview',
-};
-
 export function Widget({ widget }: WidgetProps) {
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return <NotesWidget id={id} settings={widget.settings} />;
 }
 
 export function WidgetSettings(props: WidgetSettingsProps) {
   const { widget, onChange } = props;
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   const withSelector = id === 'note-preview';
   const records = useRecords(widget.pluginId, 'documents', {}, withSelector);
   const settings = widget.settings;

@@ -27,7 +27,6 @@ export function taskValues(input: Record<string, unknown>, current?: Row) {
     'overridden',
     'completed',
     'completed_at',
-    'event_id',
     'recurrence',
   ])
     delete values[field];

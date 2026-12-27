@@ -99,33 +99,3 @@ export function capture_text() {
     return { id };
   });
 }
-
-export function upgrade_data() {
-  procedure<{ previousVersion: number }>((tx, { previousVersion }) => {
-    if (previousVersion > 5) return;
-    const records = tx.scan('items', { includeDeleted: true });
-    tx.write(
-      records
-        .filter((row) => !row.purged_at && !row.document)
-        .map((row) => ({
-          operation: 'update',
-          table: 'items',
-          id: String(row.id),
-          values: { content: row.content, tags: row.tags },
-          includeDeleted: true,
-        })),
-    );
-  });
-}
-
-export function upgrade_record() {
-  procedure<{ payload: { table: string; row: DataRow } }>((_, { payload: { table, row } }) => {
-    if (table !== 'items' || row.document || row.purged_at) return {};
-    const document = readFragment({ ...row, id: String(row.id) });
-    validate(document);
-    return fragmentValues({
-      document,
-      attachmentIds: Array.isArray(row.attachment_ids) ? row.attachment_ids.map(String) : [],
-    });
-  });
-}

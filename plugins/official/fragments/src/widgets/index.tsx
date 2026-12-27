@@ -15,29 +15,14 @@ import {
   useCount,
   useRowLimit,
 } from '@islune/official-plugin-tools/widget';
-const aliases: Record<string, string> = {
-  'quick-idea': 'quick-fragment',
-  'recent-ideas': 'recent-fragments',
-  'inbox-count': 'note-count',
-  'random-idea': 'random-fragment',
-  'ideas.recent': 'recent-fragments',
-  'ideas.quick': 'quick-fragment',
-  'ideas.inbox': 'note-count',
-  'ideas.random': 'random-fragment',
-  'fragments.recent': 'recent-fragments',
-  'fragments.quick': 'quick-fragment',
-  'fragments.inbox': 'note-count',
-  'fragments.random': 'random-fragment',
-};
-
 export function Widget({ widget }: WidgetProps) {
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return <FragmentsWidget id={id} settings={widget.settings} />;
 }
 
 export function WidgetSettings(props: WidgetSettingsProps) {
   const { widget } = props;
-  const id = aliases[widget.widgetId] ?? widget.widgetId;
+  const id = widget.widgetId;
   return (
     <WidgetOptions
       {...props}

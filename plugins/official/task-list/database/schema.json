@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "maintenance": "task_maintenance",
   "procedures": {
     "list": "manage_tasks",
@@ -8,10 +8,8 @@
     "updateSeries": "manage_tasks",
     "stopSeries": "manage_tasks",
     "confirmCleanup": "manage_tasks",
-    "capture": "capture_text",
-    "upgradeRecord": "upgrade_record"
+    "capture": "capture_text"
   },
-  "syncFrom": 1,
   "tables": [
     {
       "name": "events",
@@ -144,10 +142,6 @@
           "notNull": true
         },
         {
-          "name": "event_id",
-          "type": "TEXT"
-        },
-        {
           "name": "parent_id",
           "type": "TEXT"
         },
@@ -234,12 +228,6 @@
         {
           "name": "completed_cleanup_at",
           "type": "TEXT"
-        },
-        {
-          "name": "legacy_event",
-          "type": "JSON",
-          "default": {},
-          "notNull": true
         }
       ],
       "indexes": [
@@ -428,6 +416,5 @@
         }
       ]
     }
-  ],
-  "migrate": "upgrade_data"
+  ]
 }
