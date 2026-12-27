@@ -41,6 +41,10 @@ const isText = (value, limit) =>
   Buffer.byteLength(value) <= limit &&
   !/[\p{Cc}]/u.test(value);
 
+const manifestSchema = await json(
+  join(root, 'packages/plugin-protocol/schemas/manifest.schema.json'),
+);
+const supportedSystem = manifestSchema.properties.systemVersion.const;
 const currentCatalog = await json(join(root, catalogFile));
 export const pluginIds = [...validateCatalog(currentCatalog, currentCatalog.releaseTag).keys()];
 
@@ -72,6 +76,7 @@ export function validateCatalog(catalog, expectedTag) {
           isText(item.name, 300) &&
           isText(item.nameEn, 300) &&
           isText(item.description, 4000) &&
+          (item.systemVersion === undefined || item.systemVersion === supportedSystem) &&
           isStable(item.version) &&
           isStable(item.minimumHostVersion),
       ),
@@ -145,10 +150,17 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
           );
           continue;
         }
-        const order = semver.compare(entry.version, previous.get(id).version);
+        const prior = previous.get(id);
+        const order = semver.compare(entry.version, prior.version);
+        const adoptsSystem =
+          prior.systemVersion === undefined && entry.systemVersion === supportedSystem;
         requireCondition(
-          changed.has(id) ? order > 0 : order === 0,
-          id + ' must increase its version exactly when listed in the release manifest.',
+          changed.has(id)
+            ? (order > 0 && (!prior.systemVersion || !!entry.systemVersion)) ||
+                (order === 0 && adoptsSystem)
+            : order === 0 && entry.systemVersion === prior.systemVersion,
+          id +
+            ' must increase its version exactly when listed in the release manifest, except on first system adoption.',
         );
       }
     }
@@ -280,9 +292,12 @@ async function stage(date, directory, previousTag) {
         const manifest = await json(join(source, 'manifest.json'));
         const pkg = await json(join(source, 'package.json'));
         requireCondition(
-          manifest.id === id && manifest.version === version && pkg.version === version,
+          manifest.id === id &&
+            manifest.version === version &&
+            pkg.version === version &&
+            manifest.systemVersion === entry.systemVersion,
           id +
-            ' source manifest and package.json must match the official catalog before releasing.',
+            ' source manifest, systemVersion and package.json must match the official catalog before releasing.',
         );
         run(
           'pack',
@@ -300,7 +315,9 @@ async function stage(date, directory, previousTag) {
       } else {
         const prior = previous.get(id);
         requireCondition(
-          prior?.version === version && prior.asset === asset,
+          prior?.version === version &&
+            prior.asset === asset &&
+            prior.systemVersion === entry.systemVersion,
           'The previous release does not contain the requested archive for ' + id + '.',
         );
         bytes = await archiveBytes(join(directory, asset));

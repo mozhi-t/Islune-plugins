@@ -43,7 +43,11 @@ function validateCatalogEdit(base, head) {
     const old = validateCatalog(previous, previous.releaseTag);
     requireCondition(
       old.size === entries.size &&
-        [...entries].every(([id, item]) => old.get(id)?.version === item.version),
+        [...entries].every(
+          ([id, item]) =>
+            old.get(id)?.version === item.version &&
+            old.get(id)?.systemVersion === item.systemVersion,
+        ),
       'Change official plugin versions in a dated release commit.',
     );
   }
@@ -212,9 +216,15 @@ async function draft(tag, directory, notes) {
       Array.isArray(metadata.plugins) &&
       metadata.plugins.length === entries.size &&
       metadata.plugins.every((item) =>
-        ['id', 'name', 'nameEn', 'version', 'description', 'minimumHostVersion'].every(
-          (field) => entries.get(item.id)?.[field] === item[field],
-        ),
+        [
+          'id',
+          'name',
+          'nameEn',
+          'version',
+          'description',
+          'minimumHostVersion',
+          'systemVersion',
+        ].every((field) => entries.get(item.id)?.[field] === item[field]),
       ) &&
       metadata.officialCatalogSha256 === sha256(catalogBytes),
     'The release manifest and catalog disagree.',

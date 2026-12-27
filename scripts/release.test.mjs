@@ -75,3 +75,30 @@ test('the signed catalog accepts new plugins with explicit release entries and r
     ),
   );
 });
+
+test('only the first declared system migration can reuse a plugin version', () => {
+  const id = batch.plugins[0].id;
+  const migration = { ...batch, plugins: [{ ...batch.plugins[0], version: '1.0.1' }] };
+  const entries = previous.plugins.map((item) =>
+    item.id === id ? { ...item, systemVersion: '1.0' } : item,
+  );
+  const next = { ...catalog, plugins: entries };
+  assert.ok(validateBatch(migration, next, batch.releaseDate, previous).changed.has(id));
+  assert.throws(() =>
+    validateBatch(migration, next, batch.releaseDate, { ...previous, plugins: entries }),
+  );
+  assert.throws(() =>
+    validateBatch(
+      migration,
+      { ...catalog, plugins: previous.plugins },
+      batch.releaseDate,
+      previous,
+    ),
+  );
+  const invalid = entries.map((item) =>
+    item.id === id ? { ...item, systemVersion: '99.0' } : item,
+  );
+  assert.throws(() =>
+    validateBatch(migration, { ...next, plugins: invalid }, batch.releaseDate, previous),
+  );
+});
