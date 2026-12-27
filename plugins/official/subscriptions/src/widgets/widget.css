@@ -1,0 +1,85 @@
+#root > .widget-body[data-view] {
+  .monthly-figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-height: 100%;
+  }
+  .monthly-figure > span {
+    font-size: clamp(11px, 4.5vw, 14px);
+    color: var(--muted);
+  }
+  &[data-view='subscription-count'] .simple-count b,
+  .monthly-figure b {
+    color: light-dark(#bf4d3c, #ff967c);
+  }
+  .monthly-figure b {
+    line-height: 1.2;
+    font-size: clamp(19px, min(10vw, 27vh), 40px);
+    overflow-wrap: anywhere;
+  }
+  .monthly-figure small {
+    font-size: 0.5em;
+  }
+  .category-share {
+    display: grid;
+    gap: 5px;
+    padding-block: 5px;
+  }
+  .category-share > span:first-child,
+  .monthly-figure > span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .category-share > span > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .monthly-figure strong,
+  .category-share strong {
+    color: var(--foreground);
+    white-space: nowrap;
+    font-weight: 560;
+  }
+  .category-share .completion-track {
+    height: 6px;
+    background: color-mix(in srgb, var(--slip) 12%, transparent);
+  }
+  .category-share .completion-track i {
+    background: var(--slip);
+  }
+  .bill-entry {
+    min-height: 43px;
+  }
+  .bill-entry time {
+    display: grid;
+    justify-items: center;
+    min-width: 32px;
+    background: color-mix(in srgb, var(--slip) 12%, transparent);
+    border-radius: 9px;
+    color: var(--slip);
+    font-weight: 620;
+    padding: 3px 0;
+    line-height: 1.2;
+  }
+  .bill-entry small {
+    font-size: 10px;
+    font-weight: 400;
+  }
+  .bill-service {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .bill-service small {
+    color: var(--muted);
+  }
+  .bill-price {
+    font-weight: 600;
+  }
+}

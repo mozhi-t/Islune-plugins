@@ -125,6 +125,19 @@ export function fragmentText(node: JSONContent): string {
         : '',
     );
 }
+export function fragmentValues(draft: FragmentDraft) {
+  const content = fragmentText(draft.document.doc);
+  const firstLine = content.split('\n').find((line) => line.trim()) ?? '图片笔记';
+  return {
+    document: draft.document,
+    content,
+    tags: fragmentTags(draft.document.doc).sort(),
+    title: Array.from(firstLine).slice(0, 100).join(''),
+    url: /^https?:\/\//.test(content) ? content : '',
+    attachment_ids: draft.attachmentIds,
+  };
+}
+
 export function fragmentCharacterCount(doc: JSONContent) {
   return [
     ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(fragmentText(doc)),

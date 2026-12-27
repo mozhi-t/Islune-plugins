@@ -1,6 +1,6 @@
 # Whiteboard
 
-Bundled trusted plugin `official.whiteboard`, namespace `whiteboard`. Uses Excalidraw with local fonts, Chinese UI, light/dark themes and native undo/redo. Scene changes enter a debounced, serialized save queue, and Core creates history snapshots in the same transaction as each board update. Global route/close flushing uses the shared autosave registry.
+Bundled trusted plugin `official.whiteboard`, namespace `whiteboard`. Uses Excalidraw with local fonts, Chinese UI, light/dark themes and native undo/redo. Scene changes enter a debounced, serialized save queue, and the plugin declares its snapshot fields and history toggle in database/schema.json. Each update and its revision commit together. Only board titles enter global search. Global route/close flushing uses the shared autosave registry.
 
 Canvas images are persisted through Core attachment APIs; scene JSON stores attachment references. Self-contained Excalidraw JSON, SVG and PNG export use native file dialogs. Imports validate the Excalidraw scene through its official loader. Notes/tasks/fragments are inserted as authorized Resource API references, with canvas links back to the source.
 

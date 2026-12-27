@@ -8,7 +8,8 @@
       "nameEn": "Notes",
       "version": "1.0.2",
       "description": "记录、整理和连接想法，支持富文本、标签和历史版本。",
-      "minimumHostVersion": "0.1.0"
+      "minimumHostVersion": "0.1.0",
+      "systemVersion": "1.0"
     },
     {
       "id": "official.task-list",
@@ -16,7 +17,8 @@
       "nameEn": "Task List",
       "version": "1.0.1",
       "description": "管理任务、截止日期和提醒。",
-      "minimumHostVersion": "0.1.0"
+      "minimumHostVersion": "0.1.0",
+      "systemVersion": "1.0"
     },
     {
       "id": "official.fragments",
@@ -24,7 +26,8 @@
       "nameEn": "Fragments",
       "version": "1.0.1",
       "description": "随手记录碎片笔记，用多级标签连接想法。",
-      "minimumHostVersion": "0.1.0"
+      "minimumHostVersion": "0.1.0",
+      "systemVersion": "1.0"
     },
     {
       "id": "official.subscriptions",
@@ -32,7 +35,8 @@
       "nameEn": "Subscriptions & Expenses",
       "version": "1.0.1",
       "description": "管理订阅、扣费日期、付款记录和月度开销。",
-      "minimumHostVersion": "0.1.0"
+      "minimumHostVersion": "0.1.0",
+      "systemVersion": "1.0"
     },
     {
       "id": "official.whiteboard",
@@ -40,7 +44,8 @@
       "nameEn": "Whiteboard",
       "version": "1.0.2",
       "description": "在画布中绘图、整理想法和展示内容。",
-      "minimumHostVersion": "0.1.0"
+      "minimumHostVersion": "0.1.0",
+      "systemVersion": "1.0"
     }
   ]
 }

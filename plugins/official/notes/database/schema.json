@@ -1,12 +1,31 @@
 {
-  "schemaVersion": 7,
-  "syncFrom": 1,
+  "schemaVersion": 10,
+  "procedures": {
+    "restore": "snapshots",
+    "inventory": "snapshots",
+    "snapshots": "snapshots",
+    "clear": "snapshots",
+    "rebalance": "snapshots",
+    "capture": "capture_text",
+    "visits": "recent_items",
+    "recent": "recent_items",
+    "attachmentMetadata": "attachment_metadata"
+  },
   "tables": [
     {
       "name": "documents",
-      "history": {
-        "setting": "historyEnabled",
-        "enabledColumn": "history_enabled"
+      "onWrite": "before_save",
+      "search": {
+        "title": "title",
+        "fields": [
+          "plain_text"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": true,
+        "preserve": []
       },
       "columns": [
         {
@@ -87,6 +106,8 @@
     },
     {
       "name": "folders",
+      "onWrite": "before_save",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -108,8 +129,16 @@
     },
     {
       "name": "block_revisions",
+      "search": {},
       "indexes": [
-        { "name": "identity", "columns": ["document_id", "block_id", "revision"] }
+        {
+          "name": "identity",
+          "columns": [
+            "document_id",
+            "block_id",
+            "revision"
+          ]
+        }
       ],
       "columns": [
         {
@@ -146,6 +175,7 @@
     },
     {
       "name": "tags",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -163,8 +193,17 @@
     },
     {
       "name": "revisions",
+      "search": {},
       "indexes": [
-        { "name": "timeline", "columns": ["document_id", "created_at", "document_version", "id"] }
+        {
+          "name": "timeline",
+          "columns": [
+            "document_id",
+            "created_at",
+            "document_version",
+            "id"
+          ]
+        }
       ],
       "columns": [
         {
@@ -221,6 +260,7 @@
     },
     {
       "name": "document_tags",
+      "search": {},
       "columns": [
         {
           "name": "document_id",
@@ -238,6 +278,7 @@
     },
     {
       "name": "links",
+      "search": {},
       "columns": [
         {
           "name": "source_id",

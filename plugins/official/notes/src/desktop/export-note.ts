@@ -9,7 +9,11 @@ import { TextStyle, Color } from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
 import { NoteSuperscript, NoteSubscript } from './NoteScriptMarks';
 import { save } from '@islune/official-plugin-tools/host-dialog';
-import { call, db, text } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  surface,
+  db,
+  text,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { flushAll } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import { attachmentSource, extractAttachmentIds } from './attachments';
 import { noteToEditor } from './note-format';
@@ -53,7 +57,7 @@ export async function exportMarkdownNote(id: string) {
     editable: false,
   });
   try {
-    await call('note_export', {
+    await surface.files.exportMarkdown({
       path,
       content: `# ${title}\n\n${editor.getMarkdown()}`,
       attachmentIds: extractAttachmentIds(note.content),

@@ -1,3 +1,4 @@
+import { noteActions } from './note-actions';
 import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -60,7 +61,7 @@ export function NoteLibraryMenu({
             number(edit.note, 'version'),
           );
         } else {
-          await db.reorderNotes({ kind: 'note', id: edit.note.id, parentId: edit.value || null });
+          await noteActions.reorderNotes({ kind: 'note', id: edit.note.id, parentId: edit.value || null });
         }
         setEdit(null);
         await refresh();

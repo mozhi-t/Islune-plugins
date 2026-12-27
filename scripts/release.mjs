@@ -17,9 +17,6 @@ import semver from 'semver';
 import { officialPluginKeyId, officialPluginPublicKey } from './official-plugin-key.mjs';
 
 export const catalogFile = 'official-plugins.json';
-export const pluginIds = ['notes', 'task-list', 'fragments', 'subscriptions', 'whiteboard'].map(
-  (slug) => 'official.' + slug,
-);
 export const locales = ['zh-CN', 'en'];
 export const changeKeys = ['added', 'fixed', 'other'];
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -44,6 +41,13 @@ const isText = (value, limit) =>
   Buffer.byteLength(value) <= limit &&
   !/[\p{Cc}]/u.test(value);
 
+const manifestSchema = await json(
+  join(root, 'packages/plugin-protocol/schemas/manifest.schema.json'),
+);
+const supportedSystem = manifestSchema.properties.systemVersion.const;
+const currentCatalog = await json(join(root, catalogFile));
+export const pluginIds = [...validateCatalog(currentCatalog, currentCatalog.releaseTag).keys()];
+
 export function batchTag(date) {
   const parsed = new Date(date + 'T00:00:00Z');
   requireCondition(
@@ -62,17 +66,21 @@ export function validateCatalog(catalog, expectedTag) {
     catalog?.schemaVersion === 1 &&
       catalog.releaseTag === expectedTag &&
       Array.isArray(catalog.plugins) &&
-      catalog.plugins.length === pluginIds.length &&
-      pluginIds.every((id) => catalog.plugins.filter((item) => item?.id === id).length === 1) &&
+      catalog.plugins.length > 0 &&
+      catalog.plugins.every(
+        (item) => typeof item?.id === 'string' && /^official\.[a-z][a-z0-9-]*$/.test(item.id),
+      ) &&
+      new Set(catalog.plugins.map((item) => item.id)).size === catalog.plugins.length &&
       catalog.plugins.every(
         (item) =>
           isText(item.name, 300) &&
           isText(item.nameEn, 300) &&
           isText(item.description, 4000) &&
+          (item.systemVersion === undefined || item.systemVersion === supportedSystem) &&
           isStable(item.version) &&
           isStable(item.minimumHostVersion),
       ),
-    'The official catalog must describe all five plugins with stable versions and the matching batch tag.',
+    'The official catalog must describe unique plugins with stable versions and the matching batch tag.',
   );
   return new Map(catalog.plugins.map((item) => [item.id, item]));
 }
@@ -80,6 +88,10 @@ export function validateCatalog(catalog, expectedTag) {
 export function validateBatch(batch, catalog, date, previousCatalog) {
   const tag = batchTag(date);
   const entries = validateCatalog(catalog, tag);
+  requireCondition(
+    [...entries.values()].every((entry) => entry.systemVersion === supportedSystem),
+    'Every released package must declare the supported systemVersion.',
+  );
   requireCondition(
     batch?.schemaVersion === 2 &&
       batch.version === tag &&
@@ -135,9 +147,17 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
         'The new batch must be later than the previous release date.',
       );
       for (const [id, entry] of entries) {
-        const order = semver.compare(entry.version, previous.get(id).version);
+        if (!previous.has(id)) {
+          requireCondition(
+            changed.has(id),
+            id + ' is new and must be listed in the release manifest.',
+          );
+          continue;
+        }
+        const prior = previous.get(id);
+        const order = semver.compare(entry.version, prior.version);
         requireCondition(
-          changed.has(id) ? order > 0 : order === 0,
+          changed.has(id) ? order > 0 : order === 0 && entry.systemVersion === prior.systemVersion,
           id + ' must increase its version exactly when listed in the release manifest.',
         );
       }
@@ -220,19 +240,13 @@ async function previousEntries(directory, previousTag, publicKey, nextTag) {
   const previous = JSON.parse(bytes);
   const { schemaVersion, plugins } = previous;
   requireCondition(
-    (schemaVersion === 1
-      ? previous.releaseTag === previousTag
-      : schemaVersion === 2 && previous.version === previousTag) &&
+    schemaVersion === 2 &&
+      previous.version === previousTag &&
       Array.isArray(plugins) &&
       new Set(plugins.map(({ id }) => id)).size === plugins.length,
     'The previous release manifest does not match its tag.',
   );
-  return new Map(
-    plugins.map((item) => [
-      item.id,
-      { ...item, changes: schemaVersion === 2 ? item.changes : null },
-    ]),
-  );
+  return new Map(plugins.map((item) => [item.id, item]));
 }
 
 async function archiveBytes(path) {
@@ -270,9 +284,12 @@ async function stage(date, directory, previousTag) {
         const manifest = await json(join(source, 'manifest.json'));
         const pkg = await json(join(source, 'package.json'));
         requireCondition(
-          manifest.id === id && manifest.version === version && pkg.version === version,
+          manifest.id === id &&
+            manifest.version === version &&
+            pkg.version === version &&
+            manifest.systemVersion === entry.systemVersion,
           id +
-            ' source manifest and package.json must match the official catalog before releasing.',
+            ' source manifest, systemVersion and package.json must match the official catalog before releasing.',
         );
         run(
           'pack',
@@ -288,7 +305,9 @@ async function stage(date, directory, previousTag) {
       } else {
         const prior = previous.get(id);
         requireCondition(
-          prior?.version === version && prior.asset === asset,
+          prior?.version === version &&
+            prior.asset === asset &&
+            prior.systemVersion === entry.systemVersion,
           'The previous release does not contain the requested archive for ' + id + '.',
         );
         bytes = await archiveBytes(join(directory, asset));

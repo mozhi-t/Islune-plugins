@@ -1,8 +1,30 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "tables": [
     {
       "name": "services",
+      "search": {
+        "title": "name",
+        "fields": [
+          "description",
+          "notes",
+          "url"
+        ]
+      },
+      "notification": {
+        "at": "next_billing_date",
+        "localTime": "09:00",
+        "advance": "reminder_days",
+        "unitMinutes": 1440,
+        "filter": {
+          "status": [
+            "active",
+            "trial"
+          ]
+        },
+        "title": "订阅即将扣费",
+        "body": "name"
+      },
       "columns": [
         {
           "name": "name",
@@ -112,6 +134,7 @@
     },
     {
       "name": "payments",
+      "search": {},
       "columns": [
         {
           "name": "service_id",
@@ -147,6 +170,7 @@
     },
     {
       "name": "categories",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -170,6 +194,7 @@
     },
     {
       "name": "reminders",
+      "search": {},
       "columns": [
         {
           "name": "service_id",

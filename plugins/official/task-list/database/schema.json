@@ -1,8 +1,25 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 6,
+  "maintenance": "task_maintenance",
+  "procedures": {
+    "list": "manage_tasks",
+    "save": "manage_tasks",
+    "deleteCategory": "manage_tasks",
+    "updateSeries": "manage_tasks",
+    "stopSeries": "manage_tasks",
+    "confirmCleanup": "manage_tasks",
+    "capture": "capture_text"
+  },
   "tables": [
     {
       "name": "events",
+      "search": {
+        "title": "title",
+        "fields": [
+          "description",
+          "location"
+        ]
+      },
       "columns": [
         {
           "name": "title",
@@ -78,6 +95,23 @@
     },
     {
       "name": "tasks",
+      "onWrite": "on_task_write",
+      "search": {
+        "title": "title",
+        "fields": [
+          "description",
+          "tags"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": true,
+        "preserve": [
+          "series_id",
+          "occurrence_at"
+        ]
+      },
       "columns": [
         {
           "name": "title",
@@ -106,10 +140,6 @@
           "type": "INTEGER",
           "default": 0,
           "notNull": true
-        },
-        {
-          "name": "event_id",
-          "type": "TEXT"
         },
         {
           "name": "parent_id",
@@ -198,17 +228,30 @@
         {
           "name": "completed_cleanup_at",
           "type": "TEXT"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "occurrence",
+          "columns": [
+            "series_id",
+            "occurrence_at"
+          ],
+          "unique": true
         },
         {
-          "name": "legacy_event",
-          "type": "JSON",
-          "default": {},
-          "notNull": true
+          "name": "due",
+          "columns": [
+            "deleted_at",
+            "completed",
+            "due_date"
+          ]
         }
       ]
     },
     {
       "name": "series",
+      "search": {},
       "columns": [
         {
           "name": "template",
@@ -248,6 +291,10 @@
     },
     {
       "name": "subtasks",
+      "search": {
+        "title": "title",
+        "fields": []
+      },
       "columns": [
         {
           "name": "task_id",
@@ -277,6 +324,7 @@
     },
     {
       "name": "categories",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -300,6 +348,7 @@
     },
     {
       "name": "reminders",
+      "search": {},
       "columns": [
         {
           "name": "resource_type",
@@ -335,6 +384,7 @@
     },
     {
       "name": "recurrence",
+      "search": {},
       "columns": [
         {
           "name": "resource_type",

@@ -1267,7 +1267,7 @@ test('pasted image bytes become a durable attachment at the original editor posi
     fixture.__TAURI_INTERNALS__ = {
       invoke: async (command: string, args: any) => {
         if (command === 'service_request' && args.operation === 'attachments.create') {
-          if (args.pluginId !== 'official.notes' || args.payload.noteId !== 'sample')
+          if (Object.hasOwn(args, 'pluginId') || args.payload.resourceId !== 'sample')
             throw new Error('Unexpected attachment owner');
           await new Promise<void>((resolve) => {
             fixture.completeImagePaste = resolve;
@@ -1335,9 +1335,9 @@ test('Windows clipboard HTML with a local image reference uses the native attach
     fixture.__TAURI_INTERNALS__ = {
       invoke: async (command: string, args: any) => {
         if (
-          command === 'note_import_clipboard_image' &&
+          command === 'attachment_import_clipboard_image' &&
           args.source === source &&
-          args.noteId === 'sample'
+          args.resourceId === 'sample'
         )
           return { id: 'clipboard-file-image' };
         if (command === 'attachment_read' && args.id === 'clipboard-file-image')
@@ -2234,7 +2234,7 @@ for (const [label, mark, tag, otherLabel, otherTag] of [
       (window as any).__TAURI_INTERNALS__ = {
         invoke: async (command: string, payload: unknown) => {
           if (command === 'dialog_save') return 'C:\\fixture\\note.md';
-          if (command === 'note_export') (window as any).noteExport = payload;
+          if (command === 'markdown_export') (window as any).noteExport = payload;
         },
       };
     });
@@ -2243,7 +2243,8 @@ for (const [label, mark, tag, otherLabel, otherTag] of [
     await expect
       .poll(() => page.evaluate(() => (window as any).noteExport?.content))
       .toContain(`<${tag}>第一段可以独立设置格式</${tag}>`);
-    await first.click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await first.click({ position: { x: 16, y: 12 } });
     await expect(editor).toBeFocused();
     await page.keyboard.press('Home');
     await page.keyboard.down('Shift');
@@ -2968,7 +2969,7 @@ test('Chinese italics, strike and color selection are visible; code marker escap
     (window as any).__TAURI_INTERNALS__ = {
       invoke: async (command: string, payload: unknown) => {
         if (command === 'dialog_save') return 'C:\\fixture\\note.md';
-        if (command === 'note_export') (window as any).noteExport = payload;
+        if (command === 'markdown_export') (window as any).noteExport = payload;
       },
     };
   });

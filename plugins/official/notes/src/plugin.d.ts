@@ -1,4 +1,9 @@
-declare module "main" {
+declare module 'main' {
+  export function recent_items(): void;
+  export function attachment_metadata(): void;
+  export function capture_text(): void;
+  export function before_save(): void;
+  export function snapshots(): void;
   export function activate(): void;
   export function list_records(): void;
   export function save_record(): void;

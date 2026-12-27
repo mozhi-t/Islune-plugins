@@ -25,7 +25,14 @@ import {
 } from '@islune/ui';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
 import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
-import { call, db, jsonArray, number, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  surface,
+  db,
+  jsonArray,
+  number,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { FragmentEditor, FragmentImages } from './FragmentEditor';
@@ -36,15 +43,12 @@ import {
   fragmentText,
   readFragment,
   type FragmentDraft,
-  type FragmentTag,
+  fragmentValues,
 } from './fragment-model';
 import './fragments.css';
 
-interface FeedPage {
-  items: Row[];
-  nextCursor: { createdAt: string; id: string } | null;
-  trashRetentionDays?: number;
-}
+import { loadFeed, loadTags, type FeedPage } from './fragment-queries';
+
 export default function Fragments() {
   const client = useQueryClient();
   const notify = useAppStore((s) => s.notify);
@@ -75,22 +79,12 @@ export default function Fragments() {
   const feed = useInfiniteQuery({
     queryKey: ['records', fragmentPlugin, 'feed', { tag, trash, sort, limit }],
     initialPageParam: null as FeedPage['nextCursor'],
-    queryFn: ({ pageParam }) =>
-      call<FeedPage>('database_request', {
-        pluginId: fragmentPlugin,
-        operation: 'fragments.list',
-        payload: { tagPath: tag ?? undefined, deletedOnly: trash, cursor: pageParam, limit, sort },
-      }),
+    queryFn: ({ pageParam }) => loadFeed(db.select, { tag, trash, sort, limit, cursor: pageParam }),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   const tree = useQuery({
     queryKey: ['records', fragmentPlugin, 'tagTree'],
-    queryFn: () =>
-      call<FragmentTag[]>('database_request', {
-        pluginId: fragmentPlugin,
-        operation: 'fragments.tagTree',
-        payload: {},
-      }),
+    queryFn: () => loadTags(db.select),
   });
   const retentionDays = Number(options.trashRetentionDays ?? fragmentTrashRetentionDays);
   const targetId = params.get('id');
@@ -123,7 +117,7 @@ export default function Fragments() {
     void client.invalidateQueries({ queryKey: ['search'] });
   };
   async function save(draft: FragmentDraft, separate: boolean, row?: Row) {
-    const values = { document: draft.document, attachment_ids: draft.attachmentIds };
+    const values = fragmentValues(draft);
     if (row && !separate)
       await db.update(
         fragmentPlugin,
@@ -154,11 +148,7 @@ export default function Fragments() {
       return;
     setPending(true);
     try {
-      await call('database_request', {
-        pluginId: fragmentPlugin,
-        operation,
-        payload: { table: 'items', where: { id: row.id } },
-      });
+      await surface.database({ operation, payload: { table: 'items', where: { id: row.id } } });
       if (editing?.id === row.id) setEditing(null);
       await refresh();
       notify(
@@ -522,9 +512,9 @@ export function FragmentBody({
                 href={url}
                 onClick={(e) => {
                   e.preventDefault();
-                  void call('external_open', { url }).catch((error) =>
-                    useAppStore.getState().notify(error.message, 'error'),
-                  );
+                  void surface.links
+                    .open({ url })
+                    .catch((error) => useAppStore.getState().notify(error.message, 'error'));
                 }}
               >
                 {content}

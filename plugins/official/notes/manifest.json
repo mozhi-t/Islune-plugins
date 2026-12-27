@@ -10,7 +10,10 @@
     "storage.own",
     "resources.read",
     "resources.write",
-    "notifications.send"
+    "notifications.send",
+    "files.select",
+    "clipboard.image",
+    "links.open"
   ],
   "contributes": {
     "pages": [
@@ -62,13 +65,6 @@
         "name": "tags",
         "id": "resource-tags"
       }
-    ],
-    "search": [
-      {
-        "id": "search-records",
-        "name": "搜索笔记",
-        "entrypoint": "search_records"
-      }
     ]
   },
   "entrypoints": {
@@ -78,6 +74,8 @@
       "list_records",
       "save_record",
       "delete_record"
-    ]
-  }
+    ],
+    "surface": "embedded"
+  },
+  "systemVersion": "1.0"
 }

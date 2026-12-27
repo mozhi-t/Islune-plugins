@@ -1,8 +1,22 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 7,
   "tables": [
     {
       "name": "items",
+      "search": {
+        "title": "title",
+        "fields": [
+          "content",
+          "url",
+          "tags"
+        ]
+      },
+      "retention": {
+        "days": 30,
+        "setting": "trashRetentionDays",
+        "tombstone": false,
+        "preserve": []
+      },
       "columns": [
         {
           "name": "title",
@@ -70,10 +84,22 @@
           "default": {},
           "notNull": true
         }
+      ],
+      "onWrite": "on_item_write",
+      "onIndex": "index_item",
+      "indexes": [
+        {
+          "name": "feed",
+          "columns": [
+            "deleted_at",
+            "created_at"
+          ]
+        }
       ]
     },
     {
       "name": "tags",
+      "search": {},
       "columns": [
         {
           "name": "name",
@@ -97,10 +123,12 @@
           "name": "parent_id",
           "type": "TEXT"
         }
-      ]
+      ],
+      "derived": true
     },
     {
       "name": "item_tags",
+      "search": {},
       "columns": [
         {
           "name": "item_id",
@@ -114,7 +142,25 @@
           "default": "",
           "notNull": true
         }
+      ],
+      "derived": true,
+      "indexes": [
+        {
+          "name": "item",
+          "columns": [
+            "item_id"
+          ]
+        },
+        {
+          "name": "tag",
+          "columns": [
+            "tag_id"
+          ]
+        }
       ]
     }
-  ]
+  ],
+  "procedures": {
+    "capture": "capture_text"
+  }
 }

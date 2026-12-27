@@ -31,7 +31,8 @@ export function assertExportContract(exports, declaration, manifest) {
     );
   }
   for (const action of manifest.entrypoints?.actions ?? []) {
-    if (!actual.has(action)) throw new Error(`Manifest action is not exported by the plugin: ${action}`);
+    if (!actual.has(action))
+      throw new Error(`Manifest action is not exported by the plugin: ${action}`);
   }
   for (const group of Object.values(manifest.contributes ?? {})) {
     if (!Array.isArray(group)) continue;

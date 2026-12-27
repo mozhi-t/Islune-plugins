@@ -26,18 +26,14 @@ import { QueryError } from '../../../../../packages/official-plugin-tools/src/de
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
 import { flushSave } from '../../../../../packages/official-plugin-tools/src/desktop/services/autosave';
 import {
-  call,
+  surface,
   jsonArray,
   number,
   settings,
   text,
   type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import {
-  loadRecentNotes,
-  recordRecentNote,
-  type RecentNote,
-} from '../../../../../packages/official-plugin-tools/src/desktop/services/recent';
+import { loadRecentNotes, recordRecentNote, type RecentNote } from './recent';
 import {
   trashCountdown,
   trashRetentionDays,
@@ -396,15 +392,15 @@ export default function NotesWorkspace() {
         multiple: false,
       });
       if (typeof path !== 'string') return;
-      const data = await call<{
-        noteId: string;
+      const data = await surface.files.importMarkdown<{
+        resourceId: string;
         content: string;
         name: string;
         importedImages: number;
         warnings: string[];
-      }>('note_import', { path });
+      }>({ path });
       const row = await records.insert.mutateAsync({
-        id: data.noteId,
+        id: data.resourceId,
         title: data.name.replace(/\.(md|markdown|txt)$/i, ''),
         content: { format: 'islune.note', blocks: [] },
         import_markdown: data.content,

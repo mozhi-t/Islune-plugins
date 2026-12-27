@@ -43,6 +43,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.task-list-row.is-focused')).toHaveCount(0);
 });
 
+test('task page owns reduced motion styles', async ({ page }) => {
+  await page.evaluate(() => document.documentElement.classList.add('reduce-motion'));
+  await expect(page.locator('.task-list-row').first()).toHaveCSS('animation-duration', '0.12s');
+});
+
 async function grabTask(page: Page, source: Locator, target: Locator) {
   const from = (await source.boundingBox())!;
   const to = (await target.boundingBox())!;
@@ -377,8 +382,10 @@ test('month drag preserves task settings and leaves the original date on cancel 
   await grabTask(page, source, otherMonth);
   await page.mouse.up();
   await expect(otherMonth.locator(entry)).toBeVisible();
-  expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toEqual({
+  expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toMatchObject({
     due_date: '2024-01-31',
+    due_at: '2024-01-31T13:30:00.000Z',
+    overridden: 1,
   });
   expect(await page.evaluate(() => (window as any).taskFixture.tasks[1])).toMatchObject({
     due_time: '14:30',
@@ -458,6 +465,7 @@ test('quadrants keep priority order at narrow widths and move tasks into empty q
   await expect(high.getByText('暂无任务')).toBeVisible();
   expect(await page.evaluate(() => (window as any).taskFixture.lastSave.values)).toEqual({
     priority: 0,
+    overridden: 1,
   });
   await high.getByRole('button', { name: '新建高优先级任务' }).click();
   await expect(page.getByRole('radio', { name: '高', exact: true })).toBeChecked();
@@ -866,15 +874,22 @@ test('custom repeat uses number fields and weekday selection, and details expand
   await expect(page.locator('[data-slot="sheet-dialog"]')).toBeInViewport({ ratio: 1 });
   await page.getByRole('textbox', { name: '任务描述', exact: true }).fill('自定义重复任务');
   await page.getByRole('button', { name: '选择任务日期' }).click();
+  const calendar = page.getByRole('grid');
+  await expect(calendar).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(calendar).toBeHidden();
   await page.getByText('是否重复', { exact: true }).click();
   await page.getByRole('button', { name: '重复规则' }).click();
-  await page.getByRole('option', { name: '自定义', exact: true }).click();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('option', { name: '自定义', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   const interval = page.locator('[data-slot="number-field"]').filter({ hasText: '每隔' });
   await interval.locator('input').fill('2');
   await interval.locator('input').press('Tab');
   await page.getByRole('button', { name: '周期' }).click();
-  await page.getByRole('option', { name: '周', exact: true }).click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: '周', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   await page.locator('.task-weekdays').getByText('一', { exact: true }).click();
   await page.locator('.task-weekdays').getByText('五', { exact: true }).click();
   await expect(page.getByRole('switch', { name: '是否通知' })).not.toBeChecked();

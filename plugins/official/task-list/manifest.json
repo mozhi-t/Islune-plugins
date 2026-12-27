@@ -60,13 +60,6 @@
         "name": "categories",
         "id": "resource-categories"
       }
-    ],
-    "search": [
-      {
-        "id": "search-records",
-        "name": "搜索任务清单",
-        "entrypoint": "search_records"
-      }
     ]
   },
   "entrypoints": {
@@ -76,6 +69,8 @@
       "list_records",
       "save_record",
       "delete_record"
-    ]
-  }
+    ],
+    "surface": "embedded"
+  },
+  "systemVersion": "1.0"
 }

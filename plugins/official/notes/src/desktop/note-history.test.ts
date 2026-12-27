@@ -128,7 +128,7 @@ describe('history comparisons', () => {
     expect(result.json.content).toHaveLength(1);
     expect(list).toEqual(saved);
   });
-  it('uses the earliest before and latest after for an interval, retains legacy snapshots', () => {
+  it('uses the earliest before and latest after for an interval', () => {
     const before = doc(block('a', '前')),
       after = doc(block('a', '后'));
     expect(
@@ -137,10 +137,10 @@ describe('history comparisons', () => {
         { id: 'b', content: before, result_content: after },
         'n',
       ),
-    ).toEqual({ before, after, legacy: false });
-    expect(
-      historyComparison({ id: 'old', content: before }, { id: 'old', content: before }, 'n'),
-    ).toEqual({ before, after: before, legacy: true });
+    ).toEqual({ before, after });
+    expect(() => historyComparison({ id: 'a', content: before }, { id: 'b' }, 'n')).toThrow(
+      '缺少保存结果',
+    );
   });
   it('groups continuous events without crossing the local day or a 30-minute idle gap', () => {
     const events = [

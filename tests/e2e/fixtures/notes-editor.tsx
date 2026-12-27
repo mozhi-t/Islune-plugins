@@ -1,8 +1,9 @@
+import {noteActions} from '../../../plugins/official/notes/src/desktop/note-actions';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PluginUIProvider, Toast } from '@workspace/plugin-sdk/ui';
-import '@workspace/plugin-sdk/ui/styles.css';
+import { PluginUIProvider, Toast } from '@islune/plugin-sdk/ui';
+import '@islune/plugin-sdk/ui/styles.css';
 import pluginSettings from '../../../plugins/official/notes/settings.json';
 import NotesWorkspace from '../../../plugins/official/notes/src/desktop/NotesWorkspace';
 import {
@@ -45,6 +46,7 @@ const folders: Row[] = [
   { id: 'root', name: '工作记录', parent_id: null },
   { id: 'nested', name: '界面设计', parent_id: 'root' },
 ];
+folders.forEach(row=>row.version=1);
 const workload = new URLSearchParams(location.search);
 if (workload.has('deepPath')) {
   let parent = 'nested';
@@ -110,42 +112,11 @@ for (const [index, minutes, previous, current] of [
     summary: { added: index === 0 ? 2 : 0, modified: index === 0 ? 0 : 1 },
   });
 }
-db.noteHistory = async ({ documentId, from, to, cursor, limit = 100 }) => {
-  const sorted = revisions
-    .filter(
-      (r) =>
-        r.document_id === documentId &&
-        (!from || String(r.created_at) >= from) &&
-        (!to || String(r.created_at) <= to),
-    )
-    .sort(
-      (a, b) =>
-        String(b.created_at).localeCompare(String(a.created_at)) ||
-        Number(b.document_version) - Number(a.document_version) ||
-        b.id.localeCompare(a.id),
-    );
-  const start = cursor ? sorted.findIndex((r) => r.id === cursor.id) + 1 : 0;
-  const items = structuredClone(sorted.slice(start, start + limit));
-  const last = items.at(-1);
-  return {
-    items:
-      items as import('../../../plugins/official/notes/src/desktop/note-history').HistoryEvent[],
-    cursor:
-      sorted.length > start + items.length && last
-        ? { id: last.id, time: String(last.created_at), version: Number(last.document_version) }
-        : null,
-  };
-};
-db.noteHistoryDetail = async (id, revisionId) => {
-  const row = revisions.find((r) => r.document_id === id && r.id === revisionId);
-  if (!row) throw new Error('历史记录不存在');
-  return structuredClone(row);
-};
-db.restoreNoteHistory = async (id, revisionId, expectedVersion) => {
+noteActions.restoreNoteHistory = async (id, revisionId, expectedVersion) => {
   const row = documents.find((r) => r.id === id)!;
   if (row.locked) throw new Error('笔记已锁定');
   if (row.version !== expectedVersion) throw new Error('数据已在另一处更新');
-  const source = await db.noteHistoryDetail(id, revisionId);
+  const source = await noteActions.noteHistoryDetail(id, revisionId);
   const before = structuredClone(row.content);
   row.content = structuredClone(source.result_content ?? source.content);
   row.version = expectedVersion + 1;
@@ -167,6 +138,18 @@ settings.set = async (key, value) => {
   store.set(key, structuredClone(value));
 };
 db.select = async (_plugin, table, options = {}) => {
+  if (table === 'revisions') {
+    const where = options.where as Record<string,unknown>;
+    const conditions = (options.conditions ?? []) as {field:string;op:string;value:string}[];
+    const sorted = revisions.filter(r => Object.entries(where).every(([key,val])=>r[key]===val) &&
+      conditions.every(c => c.op === 'ne' ? r[c.field] !== c.value :
+        c.op === 'gte' ? String(r[c.field])>=c.value : String(r[c.field])<=c.value))
+      .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)) ||
+        Number(b.document_version)-Number(a.document_version) || b.id.localeCompare(a.id));
+    const after = options.after as {id:string}|undefined;
+    const start = after ? sorted.findIndex(row=>row.id===after.id)+1 : 0;
+    return structuredClone(sorted.slice(start,start+Number(options.limit)));
+  }
   const values = table === 'documents' ? documents : table === 'folders' ? folders : [];
   const where = options.where as Record<string, unknown> | undefined;
   return structuredClone(
@@ -197,7 +180,7 @@ db.remove = async (_plugin, table, id) => {
   row.deleted_at = new Date().toISOString();
   return structuredClone(row);
 };
-db.changeNoteTrash = async (id, operation, version) => {
+noteActions.changeNoteTrash = async (id, operation, version) => {
   const note = documents.find((row) => row.id === id && !row.purged_at);
   if (!note || (version !== undefined && note.version !== version)) throw new Error('记录不存在');
   if (operation === 'delete') note.deleted_at = new Date().toISOString();
@@ -206,28 +189,12 @@ db.changeNoteTrash = async (id, operation, version) => {
   note.version = Number(note.version) + 1;
   return structuredClone(note);
 };
-db.reorderNotes = async (move) => {
-  const source = (move.kind === 'folder' ? folders : documents).find((row) => row.id === move.id)!;
-  source[move.kind === 'folder' ? 'parent_id' : 'folder_id'] = move.parentId;
-  const siblings = [
-    ...folders
-      .filter((row) => (row.parent_id ?? null) === move.parentId)
-      .map((row) => ({ row, kind: 'folder' })),
-    ...documents
-      .filter((row) => (row.folder_id ?? null) === move.parentId)
-      .map((row) => ({ row, kind: 'note' })),
-  ]
-    .filter((item) => item.row !== source)
-    .sort((a, b) => Number(a.row.sort_order ?? 0) - Number(b.row.sort_order ?? 0));
-  const index = move.before
-    ? siblings.findIndex(
-        (item) => item.row.id === move.before!.id && item.kind === move.before!.kind,
-      )
-    : siblings.length;
-  siblings.splice(index < 0 ? siblings.length : index, 0, { row: source, kind: move.kind });
-  siblings.forEach((item, index) => (item.row.sort_order = (index + 1) * 1024));
-  return structuredClone(source);
-};
+db.transaction = async (_plugin,operations) => operations.map(step=>{
+  if (step.operation !== 'update' && step.operation !== 'check') throw new Error('unexpected operation');
+  const row = (step.table === 'folders' ? folders : documents).find(r=>r.id===step.id)!;
+  if (step.operation === 'update') Object.assign(row,step.values,{version:Number(row.version ?? 1)+1});
+  return {id:step.id,version:Number(row.version ?? 1)};
+});
 db.insert = async (_plugin, table, values) => {
   const row = { ...values, id: crypto.randomUUID(), version: 1 };
   (table === 'folders' ? folders : documents).push(row);

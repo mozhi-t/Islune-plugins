@@ -1,4 +1,4 @@
-import { TZDate } from '@date-fns/tz';
+import { TZDate, tzOffset } from '@date-fns/tz';
 import { addDays, endOfDay, format, isSameDay, startOfDay } from 'date-fns';
 import { RRule, rrulestr } from 'rrule';
 import { text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
@@ -19,10 +19,15 @@ export function fromLocalInput(value: string, zone: string) {
   if (!match) throw new Error('请选择完整的日期和时间');
   new Intl.DateTimeFormat('zh-CN', { timeZone: zone });
   const [, y, m, d, h, minute] = match;
-  const date = new TZDate(Number(y), Number(m) - 1, Number(d), Number(h), Number(minute), zone);
-  if (format(date, "yyyy-MM-dd'T'HH:mm") !== value)
-    throw new Error('该时间在所选时区无效，请调整夏令时切换时间');
-  return date.toISOString();
+  const wall = Date.UTC(+y, +m - 1, +d, +h, +minute);
+  // Resolve both sides of an offset transition. Match the earlier instant on overlaps.
+  if (new Date(wall).toISOString().slice(0, 16) !== value) throw new Error('请选择有效日期');
+  const offsets = [-1, 0, 1].map((days) => tzOffset(zone, new Date(wall + days * 86400000)));
+  for (const offset of new Set(offsets.sort((a, b) => b - a))) {
+    const instant = new Date(wall - offset * 60000);
+    if (tzOffset(zone, instant) === offset) return instant.toISOString();
+  }
+  throw new Error('该时间在所选时区无效，请调整夏令时切换时间');
 }
 export function recurrenceRule(value: unknown): string {
   return typeof value === 'object' && value !== null && 'rrule' in value

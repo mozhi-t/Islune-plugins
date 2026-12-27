@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   fragmentTags,
+  fragmentValues,
   fragmentText,
   normalizeFragment,
   fragmentTrashCountdown,
 } from './fragment-model';
+
+it('derives searchable fields and links when saving a fragment', () => {
+  const document = normalizeFragment({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: '阅读 #分类/书籍' }] }],
+  });
+  expect(fragmentValues({ document, attachmentIds: [] })).toMatchObject({
+    title: '阅读 #分类/书籍',
+    tags: ['分类/书籍'],
+    url: '',
+  });
+});
 
 describe('fragment trash countdown', () => {
   const deleted = '2026-11-04T00:00:00.000Z';

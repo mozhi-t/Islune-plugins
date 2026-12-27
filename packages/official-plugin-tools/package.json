@@ -6,12 +6,13 @@
   "exports": {
     "./records": "./src/records.ts",
     "./ui": "./src/ui.tsx",
+    "./widget": "./src/desktop/pages/dashboard/widget.tsx",
     "./desktop-root": "./src/desktop-root.tsx",
     "./host-core": "./src/host-core.ts",
     "./host-dialog": "./src/host-dialog.ts"
   },
   "dependencies": {
-    "@workspace/plugin-sdk": "workspace:*",
+    "@islune/plugin-sdk": "workspace:*",
     "@islune/ui": "workspace:*",
     "react": "19.3.1",
     "@date-fns/tz": "^1.4.1",
@@ -32,7 +33,7 @@
     "@tiptap/pm": "3.32.0",
     "@tiptap/react": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",
-    "@workspace/plugin-protocol": "workspace:*",
+    "@islune/plugin-protocol": "workspace:*",
     "date-fns": "^4.1.0",
     "lucide": "1.61.0",
     "lucide-react": "^1.61.0",

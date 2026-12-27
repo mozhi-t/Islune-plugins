@@ -20,8 +20,13 @@ import {
 } from '@islune/ui';
 import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
 import { TaskDatePicker, TaskTimeField } from './TaskDateFields';
-import { db, number, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import { taskListPlugin } from '../../../../../packages/official-plugin-tools/src/desktop/services/task-list';
+import {
+  db,
+  number,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { taskListPlugin } from './task-actions';
 import { dayInZone, leads, presets, priorities, shiftDay, type Draft } from './task-model';
 
 export function TaskForm({
@@ -171,13 +176,6 @@ export function TaskForm({
               value={d.description}
               onChange={(e) => set({ ...d, description: e.target.value })}
             />
-            {d.legacy && Object.keys(d.legacy).length > 0 && (
-              <p>
-                原日程：{String(d.legacy.start_at || '')} — {String(d.legacy.end_at || '')}
-                <br />
-                {String(d.legacy.location || '')}
-              </p>
-            )}
             {d.id && (
               <>
                 <h3>子任务</h3>

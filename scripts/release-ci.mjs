@@ -42,7 +42,12 @@ function validateCatalogEdit(base, head) {
   if (previous) {
     const old = validateCatalog(previous, previous.releaseTag);
     requireCondition(
-      [...entries].every(([id, item]) => old.get(id).version === item.version),
+      old.size === entries.size &&
+        [...entries].every(
+          ([id, item]) =>
+            old.get(id)?.version === item.version &&
+            old.get(id)?.systemVersion === item.systemVersion,
+        ),
       'Change official plugin versions in a dated release commit.',
     );
   }
@@ -205,7 +210,22 @@ async function draft(tag, directory, notes) {
   const entries = validateCatalog(JSON.parse(catalogBytes), tag);
   requireCondition(
     catalogBytes.equals(await readFile(catalogFile)) &&
+      metadata.schemaVersion === 2 &&
+      metadata.beta === false &&
       metadata.version === tag &&
+      Array.isArray(metadata.plugins) &&
+      metadata.plugins.length === entries.size &&
+      metadata.plugins.every((item) =>
+        [
+          'id',
+          'name',
+          'nameEn',
+          'version',
+          'description',
+          'minimumHostVersion',
+          'systemVersion',
+        ].every((field) => entries.get(item.id)?.[field] === item[field]),
+      ) &&
       metadata.officialCatalogSha256 === sha256(catalogBytes),
     'The release manifest and catalog disagree.',
   );
@@ -218,7 +238,7 @@ async function draft(tag, directory, notes) {
   const files = await readdir(directory);
   requireCondition(
     files.length === expected.length && files.every((file) => expected.includes(file)),
-    'The draft must contain exactly the catalog, signed manifest, and five official archives.',
+    'The draft must contain exactly the catalog, signed manifest, and all listed archives.',
   );
   for (const { id, version } of entries.values()) {
     const name = pluginFile(id, version);

@@ -48,15 +48,25 @@ import {
   Input,
   Sheet,
 } from '@islune/ui';
-import { Loading, QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
-import { db, jsonArray, number, settings, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  Loading,
+  QueryError,
+} from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
+import {
+  db,
+  jsonArray,
+  number,
+  settings,
+  text,
+  type Row,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import {
   performTaskAction,
   taskListPlugin as plugin,
   taskRequest,
   undoTask,
   type TaskFeed,
-} from '../../../../../packages/official-plugin-tools/src/desktop/services/task-list';
+} from './task-actions';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
 import { validateRule } from './model';
 import { TaskForm } from './TaskForm';
@@ -285,7 +295,7 @@ export default function TaskList() {
     const id = params.get('id');
     if (!id || focused.current === id || !feed.data) return;
     focused.current = id;
-    const target = tasks.find((r) => r.id === id || r.event_id === id);
+    const target = tasks.find((r) => r.id === id);
     if (target) {
       setView(target.deleted_at ? 'trash' : number(target, 'completed') ? 'completed' : 'all');
       requestAnimationFrame(() =>
@@ -528,7 +538,7 @@ export default function TaskList() {
               layout={reduce ? false : 'position'}
               key={row.id}
               id={`task-${row.id}`}
-              className={`task-list-row ${number(row, 'completed') ? 'is-complete' : ''} ${params.get('id') && (params.get('id') === row.id || params.get('id') === row.event_id) ? 'is-focused' : ''}`}
+              className={`task-list-row ${number(row, 'completed') ? 'is-complete' : ''} ${params.get('id') && params.get('id') === row.id ? 'is-focused' : ''}`}
               style={
                 {
                   '--task-priority': `var(--task-priority-${number(row, 'priority')})`,

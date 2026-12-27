@@ -12,9 +12,9 @@ import {
   Sheet,
   Toggle,
 } from '@islune/ui';
-import type { PluginActionOption, PluginValueOption } from '@workspace/plugin-protocol';
+import type { PluginActionOption, PluginValueOption } from '@islune/plugin-protocol';
 import { NumberStepper } from '../../components/NumberStepper';
-import { call } from '../../services/core';
+import { surface } from '../../services/core';
 import { pluginOptionsKey, type InstalledPlugin } from './plugin-management';
 
 type OptionValue = PluginValueOption['default'];
@@ -54,12 +54,7 @@ export function PluginSettingsPanel({
   renderAction?: (option: PluginActionOption, resetOptions: (prefix: string) => void) => ReactNode;
   confirmSave?: (previous: SavedOptions, next: SavedOptions) => Promise<boolean>;
 }) {
-  const legacy = plugin.settingsOptions ?? [];
-  const groups =
-    plugin.settings?.groups ??
-    (legacy.length
-      ? [{ id: 'legacy', title: '插件选项', description: undefined, options: legacy }]
-      : []);
+  const groups = plugin.settings?.groups ?? [];
   const options = groups.flatMap((group) =>
     group.options.filter((option) => option.type !== 'action'),
   );
@@ -69,7 +64,7 @@ export function PluginSettingsPanel({
   const client = useQueryClient();
   const query = useQuery({
     queryKey,
-    queryFn: () => call<SavedOptions>('plugin_settings_get', { id: plugin.id }),
+    queryFn: () => surface.settings.get<SavedOptions>(),
     enabled: native && open && hasValues,
   });
   const [draft, setDraft] = useState(new Map<string, DraftValue>());
@@ -135,7 +130,7 @@ export function PluginSettingsPanel({
     setSaveError(undefined);
     try {
       if (confirmSave && !(await confirmSave(baseline, { ...baseline, ...changes }))) return;
-      const values = await call<SavedOptions>('plugin_settings_save', { id: plugin.id, changes });
+      const values = await surface.settings.save<SavedOptions>({ changes });
       await client.cancelQueries({ queryKey, exact: true });
       setSaved(values);
       setDraft(new Map());

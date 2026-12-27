@@ -1,4 +1,9 @@
-import { type Row, jsonArray, number, text } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import {
+  type Row,
+  jsonArray,
+  number,
+  text,
+} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 export interface Draft {
   id?: string;
   version?: number;
@@ -16,7 +21,6 @@ export interface Draft {
   tags: string;
   seriesId?: string;
   occurrence?: string;
-  legacy?: Record<string, unknown>;
 }
 export type ListView = 'all' | 'today' | 'week' | 'completed' | 'trash' | `category:${string}`;
 export type CalendarView = 'year' | 'month' | 'calendar-week' | 'agenda';
@@ -166,7 +170,6 @@ export function draftOf(row: Row, series?: Row): Draft {
     tags: jsonArray(row, 'tags').join(', '),
     seriesId: text(row, 'series_id'),
     occurrence: text(row, 'occurrence_at'),
-    legacy: row.legacy_event as Record<string, unknown>,
   };
 }
 export function draftValues(d: Draft) {

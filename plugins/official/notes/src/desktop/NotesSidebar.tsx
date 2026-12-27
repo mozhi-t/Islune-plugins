@@ -1,3 +1,4 @@
+import { noteActions } from './note-actions';
 import { Select } from '@islune/ui';
 import {
   memo,
@@ -557,7 +558,7 @@ export function NotesSidebar({
     void run(async () => {
       try {
         await flushAll();
-        await db.reorderNotes(next.move);
+        await noteActions.reorderNotes(next.move);
         if (source.kind === 'note' && selected?.id === source.id) onGroup(next.move.parentId ?? '');
         if (next.move.parentId) reveal(next.move.parentId);
         await onRefresh();
@@ -1066,7 +1067,7 @@ export function NotesSidebar({
               void run(async () => {
                 if (!moving || moving.entry.kind === 'ungrouped') return;
                 await flushAll();
-                await db.reorderNotes({
+                await noteActions.reorderNotes({
                   kind: moving.entry.kind,
                   id: moving.entry.id,
                   parentId: moving.parent || null,

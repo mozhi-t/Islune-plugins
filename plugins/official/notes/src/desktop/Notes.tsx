@@ -1,3 +1,4 @@
+import { noteActions } from './note-actions';
 import { Select } from '@islune/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -59,7 +60,7 @@ import {
   useReducedUiMotion,
 } from '@islune/ui';
 import {
-  call,
+  surface,
   db,
   jsonArray,
   number,
@@ -638,7 +639,7 @@ export const NoteEditor = memo(function NoteEditor({
       filters: [{ name: 'Markdown', extensions: ['md'] }],
     });
     if (path) {
-      await call('note_export', {
+      await surface.files.exportMarkdown({
         path,
         content: `# ${title}\n\n${editor.getMarkdown()}`,
         attachmentIds: extractAttachmentIds(editor.getJSON()),
@@ -654,9 +655,9 @@ export const NoteEditor = memo(function NoteEditor({
     });
     if (typeof path === 'string') {
       if (!editor.isEditable) return;
-      const attachment = await call<{ id: string; name: string }>('attachment_import', {
+      const attachment = await surface.attachments.importFile<{ id: string; name: string }>({
         path,
-        noteId: note.id,
+        resourceId: note.id,
       });
       if (!editor.isEditable) return;
       editor
@@ -688,7 +689,7 @@ export const NoteEditor = memo(function NoteEditor({
     actionLock.current = true;
     try {
       await flush();
-      const saved = await db.restoreNoteHistory(note.id, revisionId, version.current);
+      const saved = await noteActions.restoreNoteHistory(note.id, revisionId, version.current);
       version.current = number(saved, 'version');
       snapshot.current = {
         ...snapshot.current,
@@ -919,7 +920,7 @@ export const NoteEditor = memo(function NoteEditor({
                 navigate(href);
               } else if (href && /^https?:\/\//.test(href)) {
                 event.preventDefault();
-                void call('external_open', { url: href }).catch((e) => notify(e.message, 'error'));
+                void surface.links.open({ url: href }).catch((e) => notify(e.message, 'error'));
               }
             }}
           >
