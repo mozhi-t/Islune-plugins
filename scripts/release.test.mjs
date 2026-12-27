@@ -76,29 +76,31 @@ test('the signed catalog accepts new plugins with explicit release entries and r
   );
 });
 
-test('only the first declared system migration can reuse a plugin version', () => {
-  const id = batch.plugins[0].id;
-  const migration = { ...batch, plugins: [{ ...batch.plugins[0], version: '1.0.1' }] };
-  const entries = previous.plugins.map((item) =>
-    item.id === id ? { ...item, systemVersion: '1.0' } : item,
+test('a release needs the supported system version and a strictly higher package version', () => {
+  const same = { ...batch, plugins: [{ ...batch.plugins[0], version: '1.0.1' }] };
+  assert.throws(
+    () =>
+      validateBatch(same, { ...catalog, plugins: previous.plugins }, batch.releaseDate, previous),
+    /must increase/,
   );
-  const next = { ...catalog, plugins: entries };
-  assert.ok(validateBatch(migration, next, batch.releaseDate, previous).changed.has(id));
-  assert.throws(() =>
-    validateBatch(migration, next, batch.releaseDate, { ...previous, plugins: entries }),
-  );
-  assert.throws(() =>
-    validateBatch(
-      migration,
-      { ...catalog, plugins: previous.plugins },
-      batch.releaseDate,
-      previous,
-    ),
-  );
-  const invalid = entries.map((item) =>
-    item.id === id ? { ...item, systemVersion: '99.0' } : item,
-  );
-  assert.throws(() =>
-    validateBatch(migration, { ...next, plugins: invalid }, batch.releaseDate, previous),
-  );
+  for (const systemVersion of [undefined, '99.0']) {
+    const invalid = {
+      ...catalog,
+      plugins: catalog.plugins.map((entry) => ({ ...entry, systemVersion })),
+    };
+    assert.throws(() => validateBatch(batch, invalid, batch.releaseDate, previous));
+  }
+});
+test('official package sources have no historical workspace payload', async () => {
+  for (const source of ['../scripts/release.mjs', '../packages/plugin-cli/src/cli.mjs'])
+    assert.doesNotMatch(
+      await readFile(new URL(source, import.meta.url), 'utf8'),
+      /workspace-archive|workspace-v0/,
+    );
+  for (const { id } of catalog.plugins) {
+    const dir = new URL('../plugins/official/' + id.slice(9) + '/', import.meta.url);
+    const schema = JSON.parse(await readFile(new URL('database/schema.json', dir), 'utf8'));
+    assert.equal(schema.migrate, undefined);
+    assert.equal(schema.procedures?.upgradeRecord, undefined);
+  }
 });

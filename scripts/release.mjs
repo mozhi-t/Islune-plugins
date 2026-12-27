@@ -89,6 +89,10 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
   const tag = batchTag(date);
   const entries = validateCatalog(catalog, tag);
   requireCondition(
+    [...entries.values()].every((entry) => entry.systemVersion === supportedSystem),
+    'Every released package must declare the supported systemVersion.',
+  );
+  requireCondition(
     batch?.schemaVersion === 2 &&
       batch.version === tag &&
       batch.beta === false &&
@@ -152,15 +156,9 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
         }
         const prior = previous.get(id);
         const order = semver.compare(entry.version, prior.version);
-        const adoptsSystem =
-          prior.systemVersion === undefined && entry.systemVersion === supportedSystem;
         requireCondition(
-          changed.has(id)
-            ? (order > 0 && (!prior.systemVersion || !!entry.systemVersion)) ||
-                (order === 0 && adoptsSystem)
-            : order === 0 && entry.systemVersion === prior.systemVersion,
-          id +
-            ' must increase its version exactly when listed in the release manifest, except on first system adoption.',
+          changed.has(id) ? order > 0 : order === 0 && entry.systemVersion === prior.systemVersion,
+          id + ' must increase its version exactly when listed in the release manifest.',
         );
       }
     }
@@ -242,19 +240,13 @@ async function previousEntries(directory, previousTag, publicKey, nextTag) {
   const previous = JSON.parse(bytes);
   const { schemaVersion, plugins } = previous;
   requireCondition(
-    (schemaVersion === 1
-      ? previous.releaseTag === previousTag
-      : schemaVersion === 2 && previous.version === previousTag) &&
+    schemaVersion === 2 &&
+      previous.version === previousTag &&
       Array.isArray(plugins) &&
       new Set(plugins.map(({ id }) => id)).size === plugins.length,
     'The previous release manifest does not match its tag.',
   );
-  return new Map(
-    plugins.map((item) => [
-      item.id,
-      { ...item, changes: schemaVersion === 2 ? item.changes : null },
-    ]),
-  );
+  return new Map(plugins.map((item) => [item.id, item]));
 }
 
 async function archiveBytes(path) {
@@ -304,8 +296,6 @@ async function stage(date, directory, previousTag) {
           source,
           '--out',
           target,
-          '--workspace-archive',
-          join(root, 'packages/plugin-protocol/compat/workspace-v0.json'),
           '--sign-key',
           keyPath,
           '--key-id',
