@@ -1,11 +1,13 @@
 import { differenceInCalendarDays, endOfMonth, parseISO } from 'date-fns';
 import {
   billingDates,
+  costTotals,
   cycleAt,
   isoDay,
   monthlyCost,
   nextRenewal,
   validDay,
+  type Exchange,
   type Service,
 } from './calculations';
 import {
@@ -175,17 +177,17 @@ export function eventsBetween(items: Subscription[], from: string, until: string
   );
 }
 
-export function monthSummary(items: Subscription[], month: string, today: string) {
+export function monthSummary(
+  items: Subscription[],
+  month: string,
+  today: string,
+  exchange?: Exchange,
+) {
   const start = month + '-01';
   const end = isoDay(endOfMonth(parseISO(start)));
   const events = eventsBetween(items, start, end, today);
-  const totals = new Map<string, number>();
-  for (const { item, charge } of events) {
-    if (!charge) continue;
-    const total = (totals.get(item.currency) ?? 0) + item.price_minor;
-    if (!Number.isSafeInteger(total)) throw new Error('累计金额超出安全范围');
-    totals.set(item.currency, total);
-  }
+  const charges = events.filter((event) => event.charge).map((event) => event.item);
+  const totals = costTotals(charges, 'charge', exchange);
   return { events, totals };
 }
 
@@ -203,10 +205,10 @@ export function percentages(amounts: number[]) {
   return result;
 }
 
-export function categoriesFor(items: Subscription[], currency: string) {
+export function categoriesFor(items: Subscription[], currency: string, exchange?: Exchange) {
   const groups = new Map<string, Subscription[]>();
   for (const item of items) {
-    if (!item.active || item.currency !== currency) continue;
+    if (!item.active || (!exchange && item.currency !== currency)) continue;
     const category = item.category;
     if (!groups.has(category)) groups.set(category, []);
     groups.get(category)!.push(item);
@@ -215,7 +217,7 @@ export function categoriesFor(items: Subscription[], currency: string) {
     .map(([name, group]) => ({
       name,
       count: group.length,
-      amount: monthlyCost(group)[currency] ?? 0,
+      amount: monthlyCost(group, exchange)[currency] ?? 0,
     }))
     .sort((a, b) => b.amount - a.amount || b.count - a.count);
 }

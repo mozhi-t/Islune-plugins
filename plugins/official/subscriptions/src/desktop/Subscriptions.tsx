@@ -40,6 +40,7 @@ import {
   type Subscription,
 } from '../subscriptions';
 import { useSubscriptions } from '../useSubscriptions';
+import { useSettlement } from '../useSettlement';
 import { Overview } from './Overview';
 import { RenewalCalendar } from './RenewalCalendar';
 import { Search } from './Search';
@@ -124,6 +125,7 @@ export default function Subscriptions() {
   const [editor, setEditor] = useState<Editor>();
   // Wait for the actual sheet exit before laying out a refreshed grid.
   const items = editor?.snapshot ?? current;
+  const settlement = useSettlement(items, String(options.statsCurrency ?? 'CNY'), !records.error);
   const releaseEditor = useCallback(() => {
     startTransition(() => setEditor((prev) => (prev?.open ? prev : undefined)));
   }, []);
@@ -259,15 +261,10 @@ export default function Subscriptions() {
       {records.error ? (
         <QueryError error={records.error} retry={records.refetch} />
       ) : page === 'calendar' ? (
-        <RenewalCalendar items={items} today={today} onEdit={edit} />
+        <RenewalCalendar items={items} today={today} onEdit={edit} settlement={settlement} />
       ) : (
         <div className="sub-main">
-          <Overview
-            items={items}
-            today={today}
-            preferred={String(options.statsCurrency ?? 'CNY')}
-            onFilter={showFilter}
-          />
+          <Overview items={items} today={today} settlement={settlement} onFilter={showFilter} />
           {!items.length ? (
             <p className="sub-empty">当前无任何订阅</p>
           ) : (

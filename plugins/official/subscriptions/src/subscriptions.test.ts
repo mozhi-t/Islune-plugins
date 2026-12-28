@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apps, findApp, searchApps } from './apps';
-import { monthlyCost } from './calculations';
+import { exchangeFor, monthlyCost } from './calculations';
 import {
   byDue,
   categoriesFor,
@@ -31,6 +31,63 @@ const item = (values: Record<string, unknown> = {}, day = today) =>
     },
     day,
   );
+
+describe('mixed-currency settlement', () => {
+  const quotes = {
+    CNY: { date: today, rate: 7 },
+    JPY: { date: '2026-09-02', rate: 150 },
+    KWD: { date: today, rate: 0.3 },
+  };
+  const items = [
+    item({ currency: 'JPY', price_minor: 1500 }),
+    item({ currency: 'KWD', price_minor: 1200 }),
+    item({ currency: 'USD', price_minor: 1200, auto_renew: 0, billing_cycle: 'year' }),
+    item({ currency: 'EUR', price_minor: 9000, status: 'cancelled' }),
+  ];
+  const sources = ['USD', 'JPY', 'KWD'];
+
+  it('converts zero- and three-decimal charges via USD while retaining original event prices', () => {
+    const exchange = exchangeFor(sources, 'CNY', quotes)!;
+    expect(exchange.date).toBe('2026-09-02');
+    const { totals, events } = monthSummary(items, '2026-09', today, exchange);
+    expect(Object.fromEntries(totals)).toEqual({ CNY: 9800 });
+    expect(monthlyCost(items, exchange)).toEqual({ CNY: 10500 });
+    expect(categoriesFor(items, 'CNY', exchange)).toEqual([
+      { name: '音乐', count: 3, amount: 10500 },
+    ]);
+    expect(events.map(({ item }) => item.currency)).toEqual(['JPY', 'KWD', 'USD']);
+    expect(monthlyCost(items, exchangeFor(sources, 'JPY', quotes))).toEqual({ JPY: 2250 });
+    expect(monthlyCost(items, exchangeFor(sources, 'KWD', quotes))).toEqual({ KWD: 4500 });
+    expect(monthlyCost(items, exchangeFor(sources, 'USD', quotes))).toEqual({ USD: 1500 });
+  });
+
+  it('rounds only after summing fractional charges and monthly shares', () => {
+    const exchange = exchangeFor(['JPY', 'USD'], 'CNY', quotes)!;
+    const yen = item({ currency: 'JPY', price_minor: 1 });
+    expect(monthlyCost([yen, yen, yen], exchange)).toEqual({ CNY: 14 });
+    expect(monthSummary([yen, yen, yen], '2026-09', today, exchange).totals.get('CNY')).toBe(14);
+    const annual = item({ currency: 'USD', price_minor: 1, billing_cycle: 'year' });
+    expect(monthlyCost([annual], exchange)).toEqual({ CNY: 1 });
+    const tiny = exchangeFor(['USD', 'CNY'], 'CNY', { CNY: { date: today, rate: 1e-7 } });
+    expect(monthlyCost([item({ currency: 'USD', price_minor: 5000000 })], tiny)).toEqual({
+      CNY: 1,
+    });
+    expect(() =>
+      monthlyCost([item({ currency: 'USD', price_minor: Number.MAX_SAFE_INTEGER })], exchange),
+    ).toThrow('安全范围');
+  });
+
+  it('does not treat a missing source, invalid rate, or missing target as a 1:1 quote', () => {
+    expect(exchangeFor(['EUR', 'CNY'], 'USD', quotes)).toBeUndefined();
+    expect(exchangeFor(sources, 'EUR', quotes)).toBeUndefined();
+    for (const rate of [NaN, 0, -1, Infinity])
+      expect(
+        exchangeFor(sources, 'CNY', { ...quotes, JPY: { date: today, rate } }),
+      ).toBeUndefined();
+    const subset = exchangeFor(['USD', 'JPY'], 'CNY', quotes)!;
+    expect(() => monthlyCost(items, subset)).toThrow('KWD');
+  });
+});
 
 describe('subscription manager', () => {
   it('defaults to manual renewal and honors existing automatic subscriptions', () => {

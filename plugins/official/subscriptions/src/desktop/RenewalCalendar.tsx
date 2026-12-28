@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Button, Calendar, I18nProvider, parseDate } from '@islune/ui';
 import { AppIcon } from '../AppIcon';
 import { formatMinor } from '../calculations';
+import type { Settlement } from '../useSettlement';
+import { RateNotice } from './RateNotice';
 import {
   monthSummary,
   shortDate,
@@ -13,17 +15,20 @@ export function RenewalCalendar({
   items,
   today,
   onEdit,
+  settlement,
 }: {
   items: Subscription[];
   today: string;
   onEdit: (item: Subscription) => void;
+  settlement: Settlement;
 }) {
+  const { exchange, loading } = settlement;
   const [focus, setFocus] = useState(today);
   const [selected, setSelected] = useState('');
   const month = focus.slice(0, 7);
   const summary = useMemo(() => {
     try {
-      const { events, totals } = monthSummary(items, month, today);
+      const { events, totals } = monthSummary(items, month, today, exchange);
       const days = new Map<string, SubscriptionEvent[]>();
       for (const event of events) {
         if (!days.has(event.date)) days.set(event.date, []);
@@ -33,7 +38,7 @@ export function RenewalCalendar({
     } catch (error) {
       return error as Error;
     }
-  }, [items, month, today]);
+  }, [items, month, today, exchange]);
   if (summary instanceof Error)
     return (
       <p role="alert" className="sub-error">
@@ -110,9 +115,19 @@ export function RenewalCalendar({
           <div className="sub-monthly">
             <span>{Number(month.slice(5))} 月预计扣费</span>
             <strong key={month}>
-              {[...totals].map(([currency, amount]) => formatMinor(amount, currency)).join(' · ') ||
-                '无自动扣费'}
+              {loading
+                ? '—'
+                : [...totals]
+                    .map(([currency, amount]) => formatMinor(amount, currency))
+                    .join(' · ') || '无自动扣费'}
             </strong>
+            {loading && <small>正在获取参考汇率…</small>}
+            {exchange && (
+              <small>
+                {exchange.currency} · {exchange.date} 参考汇率
+              </small>
+            )}
+            <RateNotice settlement={settlement} />
           </div>
           <div className="sub-agenda-head">
             <h2>{selected ? shortDate(selected, today) : '整月安排'}</h2>

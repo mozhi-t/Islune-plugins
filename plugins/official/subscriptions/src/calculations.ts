@@ -52,38 +52,92 @@ export function parseMinor(value: string, currency: string): number {
 export function formatMinor(minor: number, currency: string) {
   return moneyFormat(currency).format(minor / 10 ** currencyDigits(currency));
 }
+type Fraction = readonly [bigint, bigint];
+export type RateTable = Record<string, { date: string; rate: number }>;
+export interface Exchange {
+  currency: string;
+  date: string;
+  factors: ReadonlyMap<string, Fraction>;
+}
+
+// Express the quote as minor units per USD. Retain the published decimal
+// precision even when crossing currencies with 0, 2 or 3 fraction digits.
+function minorRate(rate: number, code: string): Fraction {
+  const [mantissa, exponent = '0'] = String(rate).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  const power = currencyDigits(code) + Number(exponent) - fraction.length;
+  return [
+    BigInt(whole + fraction) * 10n ** BigInt(Math.max(0, power)),
+    10n ** BigInt(Math.max(0, -power)),
+  ];
+}
+
+export function exchangeFor(
+  sources: string[],
+  currency: string,
+  table: RateTable,
+): Exchange | undefined {
+  const rates = new Map<string, Fraction>();
+  let date = '';
+  for (const code of new Set([...sources, currency])) {
+    if (code === 'USD') {
+      rates.set(code, minorRate(1, code));
+      continue;
+    }
+    const quote = table[code];
+    if (!quote || !Number.isFinite(quote.rate) || quote.rate <= 0 || !validDay(quote.date))
+      return undefined;
+    if (!date || quote.date < date) date = quote.date;
+    rates.set(code, minorRate(quote.rate, code));
+  }
+  const [n, d] = rates.get(currency)!;
+  const factors = new Map<string, Fraction>();
+  for (const [code, [a, b]] of rates) factors.set(code, [n * b, d * a]);
+  return { currency, date, factors };
+}
+
 const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
-export function monthlyCost(services: Service[]): Record<string, number> {
-  const groups: Record<string, [bigint, bigint]> = {};
-  for (const s of services.filter(
-    (s) => !s.status || s.status === 'active' || s.status === 'trial',
-  )) {
+// Combine proration and conversion before rounding. Rounding a single charge
+// first would lose small amounts, especially for daily plans and JPY.
+export function costTotals(services: Service[], period: 'monthly' | 'charge', exchange?: Exchange) {
+  const groups = new Map<string, Fraction>();
+  for (const s of services) {
+    if (s.status && s.status !== 'active' && s.status !== 'trial') continue;
     if (!Number.isSafeInteger(s.price_minor) || s.price_minor < 0)
       throw new Error('订阅金额不是安全整数');
-    let numerator = BigInt(s.price_minor);
-    let denominator = BigInt(Math.max(1, s.billing_interval || 1));
-    if (s.billing_cycle === 'year') denominator *= 12n;
-    if (s.billing_cycle === 'week') {
-      numerator *= 3652425n;
-      denominator *= 840000n;
+    const factor = exchange?.factors.get(s.currency);
+    if (exchange && !factor) throw new Error('缺少 ' + s.currency + ' 参考汇率');
+    let numerator = BigInt(s.price_minor) * (factor?.[0] ?? 1n);
+    let denominator = factor?.[1] ?? 1n;
+    if (period === 'monthly') {
+      denominator *= BigInt(Math.max(1, s.billing_interval || 1));
+      if (s.billing_cycle === 'year') denominator *= 12n;
+      if (s.billing_cycle === 'week') {
+        numerator *= 3652425n;
+        denominator *= 840000n;
+      }
+      if (s.billing_cycle === 'day') {
+        numerator *= 3652425n;
+        denominator *= 120000n;
+      }
     }
-    if (s.billing_cycle === 'day') {
-      numerator *= 3652425n;
-      denominator *= 120000n;
-    }
-    const [n, d] = groups[s.currency] || [0n, 1n];
+    const currency = exchange?.currency ?? s.currency;
+    const [n, d] = groups.get(currency) ?? [0n, 1n];
     const nextN = n * denominator + numerator * d;
     const nextD = d * denominator;
     const common = gcd(nextN, nextD);
-    groups[s.currency] = [nextN / common, nextD / common];
+    groups.set(currency, [nextN / common, nextD / common]);
   }
-  return Object.fromEntries(
-    Object.entries(groups).map(([currency, [n, d]]) => {
-      const minor = Number((n * 2n + d) / (d * 2n));
-      if (!Number.isSafeInteger(minor)) throw new Error('累计金额超出安全范围');
-      return [currency, minor];
-    }),
-  );
+  const totals = new Map<string, number>();
+  for (const [currency, [n, d]] of groups) {
+    const minor = Number((n * 2n + d) / (d * 2n));
+    if (!Number.isSafeInteger(minor)) throw new Error('累计金额超出安全范围');
+    totals.set(currency, minor);
+  }
+  return totals;
+}
+export function monthlyCost(services: Service[], exchange?: Exchange): Record<string, number> {
+  return Object.fromEntries(costTotals(services, 'monthly', exchange));
 }
 export function actualSpend(payments: Payment[], month: string): Record<string, number> {
   const groups: Record<string, number> = {};

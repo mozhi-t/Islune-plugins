@@ -276,6 +276,10 @@ async function changeFilter(page: Page, label: string) {
   await page.getByRole('button', { name: /筛选订阅/ }).click();
   await page.getByRole('option', { name: label, exact: true }).click();
 }
+function rateRequests(page: Page) {
+  return page.evaluate(() => (window as Window & { rateRequests?: unknown[] }).rateRequests);
+}
+
 async function stored(page: Page) {
   return page.evaluate(() => JSON.parse(sessionStorage.getItem('services') ?? '[]')) as Promise<
     ServiceRow[]
@@ -284,14 +288,16 @@ async function stored(page: Page) {
 
 test.describe('subscription management', () => {
   test.use({ timezoneId: 'Asia/Shanghai' });
-  test('the overview separates automatic charges, expiring items, currencies and live filters', async ({
+  test('the overview converts charges, monthly costs and categories without changing card prices', async ({
     page,
   }) => {
     await seed(page);
     await page.goto('/subscriptions');
     await expect(page.getByRole('heading', { name: '订阅管理' })).toBeVisible();
-    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥11.00');
-    await expect(page.locator('.sub-forecast')).toContainText('月均 ¥61.00');
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥151.00');
+    await expect(page.locator('.sub-forecast')).toContainText('月均 ¥201.00');
+    await expect(page.locator('.sub-forecast')).toContainText('09/02 参考汇率');
+    await expect(page.getByRole('article', { name: 'ChatGPT Plus' })).toContainText('US$20.00');
     await expect(page.getByRole('article')).toHaveCount(5);
     await expect(page.getByRole('article').first()).toContainText('明天');
     await expect(page.getByRole('article', { name: '腾讯视频 SVIP' })).toContainText('还剩 2 天');
@@ -299,15 +305,19 @@ test.describe('subscription management', () => {
       page.getByRole('article', { name: 'Apple Music 家庭' }).locator('[data-app="Apple Music"]'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: '查看全部订阅' })).toContainText('4 项有效');
-    await page.getByRole('button', { name: /统计币种/ }).click();
+    await page.getByRole('button', { name: /结算币种/ }).click();
     await page.getByRole('option', { name: 'USD' }).click();
-    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('US$20.00');
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('US$21.57');
+    await expect(page.locator('.sub-forecast')).toContainText('月均 US$28.71');
+    await expect(page.getByRole('article', { name: 'Apple Music 家庭' })).toContainText('¥11.00');
     await page.getByRole('button', { name: '查看月均费用分类占比' }).click();
     // The currency picker also has a dialog role while its exit animation finishes.
     const distribution = page
       .getByRole('dialog')
       .filter({ has: page.getByRole('heading', { name: '月均费用占比 · USD' }) });
     await expect(distribution).toContainText('AI 工具');
+    await expect(distribution).toContainText('US$20.00');
+    await expect(distribution).toContainText('US$4.29');
     await page.keyboard.press('Escape');
     await expect(distribution).toBeHidden();
     await page.getByRole('button', { name: /查看 7 天内到期/ }).click();
@@ -334,9 +344,96 @@ test.describe('subscription management', () => {
     ).toEqual(['services']);
   });
 
+  test('a third settlement currency is shared by views and the widget follows plugin settings', async ({
+    page,
+  }) => {
+    await seed(page, services, { statsCurrency: 'JPY', defaultCurrency: 'KWD' });
+    await page.goto('/subscriptions');
+    const forecast = page.locator('.sub-forecast .sub-amount');
+    await expect(forecast).toContainText('3,236');
+    await expect(page.getByRole('button', { name: /结算币种/ })).toContainText('JPY');
+    await page.getByRole('tab', { name: '续费日历' }).click();
+    await expect(page.locator('.sub-monthly')).toContainText('3,236');
+    await expect(page.locator('.sub-events')).toContainText('US$20.00');
+    await page.getByRole('tab', { name: '订阅总览' }).click();
+    await page.getByRole('button', { name: /结算币种/ }).click();
+    await page.getByRole('option', { name: 'KWD' }).click();
+    await expect(forecast).toContainText('6.471');
+    await page.getByRole('tab', { name: '续费日历' }).click();
+    await expect(page.locator('.sub-monthly')).toContainText('6.471');
+    expect(await rateRequests(page)).toEqual([{}]);
+    expect(await stored(page)).toEqual(services);
+    const widget = encodeURIComponent(
+      JSON.stringify({
+        pluginId: 'official.subscriptions',
+        widgetId: 'monthly-cost',
+        settings: {},
+      }),
+    );
+    await page.goto('/subscriptions?widget=' + widget);
+    await expect(page.locator('.sub-widget-fee b')).toContainText('3,236');
+    expect(await rateRequests(page)).toEqual([{}]);
+  });
+
+  test('exchange rates are only requested for a mix of active currencies, including resume and pause', async ({
+    page,
+  }) => {
+    const rows = services.map((row) => (row.id === 'ai' ? { ...row, status: 'paused' } : row));
+    await seed(page, rows, { statsCurrency: 'EUR' });
+    await page.goto('/subscriptions');
+    const forecast = page.locator('.sub-forecast .sub-amount');
+    await expect(forecast).toHaveText('¥11.00');
+    await expect(page.getByRole('button', { name: /结算币种/ })).toHaveCount(0);
+    await page.getByRole('tab', { name: '续费日历' }).click();
+    await expect(page.locator('.sub-monthly')).toContainText('¥11.00');
+    await page.getByRole('tab', { name: '订阅总览' }).click();
+    expect(await rateRequests(page)).toEqual([]);
+    const menu = page.getByRole('button', { name: 'ChatGPT Plus更多操作' });
+    await menu.click();
+    await page.getByRole('menuitem', { name: '恢复订阅' }).click();
+    await expect(forecast).toContainText('19.41');
+    expect(await rateRequests(page)).toEqual([{}]);
+    await menu.click();
+    await page.getByRole('menuitem', { name: '暂停订阅' }).click();
+    await expect(forecast).toHaveText('¥11.00');
+    await expect(page.locator('.sub-forecast')).not.toContainText('参考汇率');
+    expect(await rateRequests(page)).toEqual([{}]);
+    await page.reload();
+    await expect(forecast).toHaveText('¥11.00');
+    expect(await rateRequests(page)).toEqual([]);
+  });
+
+  test('offline and incomplete rates explain separate totals and allow retry', async ({ page }) => {
+    await seed(page, services, { statsCurrency: 'EUR' });
+    await page.addInitScript(() => sessionStorage.setItem('rates', 'offline'));
+    await page.goto('/subscriptions');
+    const warning = page.locator('.sub-rate-notice');
+    await expect(warning).toContainText('订阅含多种币种');
+    await expect(warning).toContainText('无法获取完整汇率');
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥11.00');
+    await page.getByRole('button', { name: /查看原币金额/ }).click();
+    await page.getByRole('option', { name: 'USD' }).click();
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('US$20.00');
+    await expect(page.locator('.sub-forecast')).toContainText('仅 USD');
+    await page.getByRole('tab', { name: '续费日历' }).click();
+    await expect(page.locator('.sub-monthly')).toContainText('¥11.00 · US$20.00');
+    await page.evaluate(() => sessionStorage.setItem('rates', 'missing'));
+    await warning.getByRole('button', { name: '重试' }).click();
+    await expect.poll(() => rateRequests(page)).toHaveLength(2);
+    await expect(warning).toBeVisible();
+    await page.evaluate(() => sessionStorage.removeItem('rates'));
+    await warning.getByRole('button', { name: '重试' }).click();
+    await expect(warning).toHaveCount(0);
+    await expect(page.locator('.sub-monthly')).toContainText('US$21.57');
+    await page.getByRole('tab', { name: '订阅总览' }).click();
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('US$21.57');
+    expect(await rateRequests(page)).toEqual([{}, {}, {}]);
+  });
+
   test('the first overview frames stay put and show no transient empty state', async ({ page }) => {
     await seed(page);
     await page.addInitScript(() => {
+      sessionStorage.setItem('rates', 'slow');
       const frames: number[][] = [];
       Object.assign(window, { overviewFrames: frames });
       const capture = () => {
@@ -351,15 +448,19 @@ test.describe('subscription management', () => {
       };
       requestAnimationFrame(capture);
     });
-    await page.goto('/subscriptions');
     const frames = () =>
       page.evaluate(() => (window as Window & { overviewFrames: number[][] }).overviewFrames);
-    await expect.poll(async () => (await frames()).length).toBe(25);
-    const positions = await frames();
-    expect(positions[0][2]).toBeGreaterThan(0);
-    for (let column = 0; column < 3; column++) {
-      const ys = positions.map((row) => row[column]);
-      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1);
+    for (const width of [1440, 920, 780]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/subscriptions');
+      await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥151.00');
+      await expect.poll(async () => (await frames()).length).toBe(25);
+      const positions = await frames();
+      expect(positions[0][2]).toBeGreaterThan(0);
+      for (let column = 0; column < 3; column++) {
+        const ys = positions.map((row) => row[column]);
+        expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1);
+      }
     }
   });
 
@@ -459,6 +560,7 @@ test.describe('subscription management', () => {
     await seed(page, []);
     await page.goto('/subscriptions');
     await expect(page.getByText('当前无任何订阅', { exact: true })).toBeVisible();
+    expect(await rateRequests(page)).toEqual([]);
     await expect(
       page.locator('.sub-main :is(.sub-icon, .sub-choice, .sub-toolbar, svg)'),
     ).toHaveCount(0);
@@ -512,6 +614,7 @@ test.describe('subscription management', () => {
     await modal.getByRole('button', { name: '移入回收站' }).click();
     await expect(page.getByText('当前无任何订阅')).toBeVisible();
     expect(await stored(page)).toHaveLength(0);
+    expect(await rateRequests(page)).toEqual([]);
   });
 
   test('bottom sheet keeps the preset picker and only common fields in separate steps', async ({
@@ -654,7 +757,8 @@ test.describe('subscription management', () => {
     await seed(page);
     await page.goto('/subscriptions');
     await page.getByRole('tab', { name: '续费日历' }).click();
-    await expect(page.locator('.sub-monthly')).toContainText('¥11.00 · US$20.00');
+    await expect(page.locator('.sub-monthly')).toContainText('¥151.00');
+    await expect(page.locator('.sub-monthly')).toContainText('CNY · 2026-09-02 参考汇率');
     await page.locator('[data-day="2026-09-05"]').click();
     await expect(page.locator('.sub-event')).toHaveCount(1);
     await expect(page.locator('.sub-event')).toContainText('腾讯视频');
@@ -781,7 +885,7 @@ test.describe('subscription management', () => {
   }) => {
     await seed(page);
     for (const [id, width, height, shown] of [
-      ['monthly-cost', 300, 145, '¥11.00'],
+      ['monthly-cost', 300, 145, '≈¥151.00'],
       ['subscription-count', 156, 86, '4 项有效'],
       ['category-expenses', 314, 148, '视频'],
       ['expiring-services', 272, 120, '腾讯视频'],
@@ -798,6 +902,9 @@ test.describe('subscription management', () => {
       await page.goto('/subscriptions?widget=' + widget);
       const body = page.locator('.widget-body');
       await expect(body).toContainText(shown);
+      expect(await rateRequests(page)).toEqual(
+        ['monthly-cost', 'category-expenses'].includes(id) ? [{}] : [],
+      );
       await expect(page.locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await page.locator('html').evaluate((el) => el.setAttribute('data-theme', 'dark'));
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

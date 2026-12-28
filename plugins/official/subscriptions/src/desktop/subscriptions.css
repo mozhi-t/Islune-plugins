@@ -47,7 +47,7 @@
   line-height: 1.35;
 }
 .sub-forecast {
-  min-width: min(21cqi, 245px);
+  min-width: min(100%, clamp(200px, 21cqi, 245px));
 }
 .sub-counts {
   display: flex;
@@ -112,12 +112,28 @@
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
+.sub-rate-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sub-rate-notice .islune-button {
+  flex-shrink: 0;
+  min-height: 28px;
+  height: 28px;
+  padding-inline: 8px;
+  font-size: inherit;
+  color: var(--accent);
+}
 .sub-counts {
   flex-shrink: 0;
 }
 .sub-forecast:has(.sub-amount[data-long]) .sub-amount {
   font-size: 25px;
-  line-height: 1.3;
 }
 .sub-amount {
   display: block;
@@ -141,8 +157,15 @@
   color: var(--text);
   min-width: 0;
 }
+/* Give the loading ring and the four-row legend the same footprint. */
+@container (width >= 775px) {
+  .sub-distribution.islune-button {
+    min-height: 120px;
+  }
+}
 .sub-donut {
   width: 102px;
+  background: var(--control);
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
@@ -150,6 +173,7 @@
 }
 .sub-legend {
   display: grid;
+  line-height: 1.25;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   width: 170px;
@@ -163,6 +187,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  line-height: 15px;
 }
 .sub-legend-heading {
   color: var(--muted);
@@ -523,6 +548,9 @@
   }
 }
 @container (width < 650px) {
+  .sub-forecast {
+    min-width: 0;
+  }
   .sub-overview {
     flex-wrap: wrap;
     justify-content: space-between;

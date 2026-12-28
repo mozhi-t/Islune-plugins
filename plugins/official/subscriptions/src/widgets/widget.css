@@ -45,15 +45,6 @@
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
-  .sub-widget-fees[data-multiple] .sub-widget-fee {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    padding-block: 3px;
-  }
-  .sub-widget-fees[data-multiple] .sub-widget-fee b,
   .sub-widget-fee b[data-long] {
     font-size: clamp(15px, 6.7vw, 24px);
   }
@@ -134,9 +125,6 @@
   @media (height<110px) {
     .sub-widget-summary {
       display: none;
-    }
-    .sub-widget-fees[data-multiple] .sub-widget-fee {
-      padding: 0;
     }
   }
   @media (width<210px) {
