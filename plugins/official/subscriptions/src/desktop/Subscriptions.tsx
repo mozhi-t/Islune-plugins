@@ -1,748 +1,507 @@
-import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
-import { Select } from '@islune/ui';
-import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CreditCard, History, Pause, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import {
-  Badge,
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowDownUp,
+  CalendarDays,
+  CalendarPlus,
+  LayoutGrid,
+  List,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import {
   Button,
   confirmDialog,
-  Dialog,
-  DialogFooter,
   Empty,
-  Field,
-  Switch,
-  Input,
+  FloatingMenu,
+  FloatingMenuItem,
+  FloatingMenuSeparator,
   PageLoading,
+  QueryError,
+  SegmentedControl,
+  Select,
+  useReducedUiMotion,
 } from '@islune/ui';
-import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
-import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
-import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
-import { number, text, type Row } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
+import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
+import { normalize } from '../apps';
 import {
-  actualSpend,
-  annualForecast,
-  billingDates,
-  currencyDigits,
-  expectedSpend,
-  formatMinor,
-  monthlyCost,
-  parseMinor,
-  type Payment,
-  type Service,
-} from './calculations';
+  compareName,
+  filters,
+  matchesFilter,
+  nextPeriod,
+  pluginId,
+  shortDate,
+  type Subscription,
+} from '../subscriptions';
+import { useSubscriptions } from '../useSubscriptions';
+import { useSettlement } from '../useSettlement';
+import { Overview } from './Overview';
+import { RenewalCalendar } from './RenewalCalendar';
+import { Search } from './Search';
+import { ServiceForm } from './ServiceForm';
+import { SubscriptionCard } from './SubscriptionCard';
+import { useRevealMore } from './useRevealMore';
+import './subscriptions.css';
 
-const cycleLabels: Record<string, string> = { month: '月', year: '年', week: '周', day: '天' };
-const today = () => new Date().toLocaleDateString('en-CA');
-function asService(r: Row): Service {
-  return {
-    id: r.id,
-    price_minor: number(r, 'price_minor'),
-    currency: text(r, 'currency', 'CNY'),
-    billing_cycle: text(r, 'billing_cycle', 'month'),
-    billing_interval: number(r, 'billing_interval', 1),
-    start_date: text(r, 'start_date', today()),
-    next_billing_date: text(r, 'next_billing_date', today()),
-    status: text(r, 'status', 'active'),
-    auto_renew: number(r, 'auto_renew', 1),
-    trial_end_date: text(r, 'trial_end_date'),
-  };
+const pages = [
+  {
+    value: 'overview',
+    label: '订阅总览',
+    icon: <LayoutGrid size={15} />,
+  },
+  {
+    value: 'calendar',
+    label: '续费日历',
+    icon: <CalendarDays size={15} />,
+  },
+];
+const sorts = { due: '按到期日期', name: '按服务名称', price: '按价格从高到低（同币种）' };
+const movement = { duration: 0.2, ease: [0.23, 1, 0.32, 1] as const };
+type Editor = { key: number; open: boolean; item?: Subscription; snapshot?: Subscription[] };
+type Menu = { anchor: HTMLButtonElement; item: Subscription };
+
+// SegmentedControl generates the active tab's aria-controls ID. Our panels
+// live outside the header so that the header can stay still during a slide.
+function linkSelectedPanel(panel: HTMLDivElement | null) {
+  if (!panel) return;
+  // Allow the tab list to finish mounting its collection first.
+  const frame = requestAnimationFrame(() => {
+    const tab = panel.closest('.sub-page')?.querySelector('[role="tab"][aria-selected="true"]');
+    const id = tab?.getAttribute('aria-controls');
+    if (id) panel.id = id;
+  });
+  return () => cancelAnimationFrame(frame);
 }
 
-const majorAmount = (minor: number, currency: string) => minor / 10 ** currencyDigits(currency);
-
-function AmountField({
-  label,
-  currency,
-  value,
-  onChange,
-  isDisabled,
+const SubscriptionGrid = memo(function SubscriptionGrid({
+  visible,
+  today,
+  animated,
+  list,
+  menuId,
+  layout,
+  onMenu,
+  onEdit,
+  onRenew,
 }: {
-  label: string;
-  currency: string;
-  value: number;
-  onChange: (value: number) => void;
-  isDisabled: boolean;
+  visible: Subscription[];
+  today: string;
+  animated: boolean;
+  list: boolean;
+  menuId?: string;
+  layout: string;
+  onMenu: (menu: Menu) => void;
+  onEdit: (item: Subscription) => void;
+  onRenew: (item: Subscription) => void;
 }) {
-  const digits = currencyDigits(currency);
-  const step = 10 ** -digits;
-  return (
-    <NumberStepper
-      label={label}
-      minValue={0}
-      maxValue={majorAmount(Number.MAX_SAFE_INTEGER, currency)}
-      step={step}
-      formatOptions={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
-      value={value}
-      onChange={onChange}
-      isDisabled={isDisabled}
-      isRequired
-      commitBehavior="validate"
-      validationBehavior="native"
-    />
-  );
-}
-
-function amountInMinorUnits(
-  amount: number,
-  currency: string,
-  originalMinor: number,
-  originalCurrency: string,
-) {
-  if (currency === originalCurrency && amount === majorAmount(originalMinor, currency)) {
-    return originalMinor;
-  }
-  return parseMinor(amount.toFixed(currencyDigits(currency)), currency);
-}
-
-export default function Subscriptions() {
-  const options = usePluginOptions('official.subscriptions');
-  const records = useRecords('official.subscriptions', 'services', {
-    orderBy: 'next_billing_date',
-  });
-  const payments = useRecords('official.subscriptions', 'payments', {
-    orderBy: 'paid_at',
-    descending: true,
-  });
-  const [editing, setEditing] = useState<Row | 'new' | null>(null);
-  const [paying, setPaying] = useState<Row | null>(null);
-  const [history, setHistory] = useState<Row | null>(null);
-  const [month, setMonth] = useState(today().slice(0, 7));
-  const [chosenCurrency, setCurrency] = useState<string>();
-  const [chosenFilter, setFilter] = useState<string>();
-  const [chosenView, setView] = useState<string>();
-  const currency = chosenCurrency ?? String(options.statsCurrency ?? 'CNY');
-  const filter = chosenFilter ?? String(options.defaultFilter ?? 'active');
-  const view = chosenView ?? String(options.defaultView ?? 'list');
-  const notify = useAppStore((s) => s.notify);
-  const services = records.rows.map(asService);
-  const paymentValues: Payment[] = payments.rows.map((r) => ({
-    amount_minor: number(r, 'amount_minor'),
-    currency: text(r, 'currency', 'CNY'),
-    paid_at: text(r, 'paid_at'),
-  }));
-  const currencies = [
-    ...new Set([
-      'CNY',
-      currency,
-      ...services.map((s) => s.currency),
-      ...paymentValues.map((p) => p.currency),
-    ]),
-  ];
-  const cost = monthlyCost(services);
-  const yearly = annualForecast(services, month);
-  const actual = actualSpend(paymentValues, month);
-  const expected = expectedSpend(services, month);
-  const active = records.rows.filter(
-    (r) => filter === 'all' || text(r, 'status', 'active') === filter,
-  );
-  const trend = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => {
-        const date = new Date(`${month}-01T12:00:00`);
-        date.setMonth(date.getMonth() - 11 + i);
-        const m = date.toLocaleDateString('en-CA').slice(0, 7);
-        return {
-          month: m.slice(5),
-          actual: (actualSpend(paymentValues, m)[currency] || 0) / 10 ** currencyDigits(currency),
-          expected: (expectedSpend(services, m)[currency] || 0) / 10 ** currencyDigits(currency),
-        };
-      }),
-    [records.data, payments.data, month, currency],
-  );
-  const categoryServices = records.rows
-    .filter(
-      (r) => text(r, 'status', 'active') === 'active' && text(r, 'currency', 'CNY') === currency,
-    )
-    .reduce<Record<string, Service[]>>((groups, row) => {
-      const category = text(row, 'category', '未分类');
-      (groups[category] ||= []).push(asService(row));
-      return groups;
-    }, {});
-  const categories = Object.fromEntries(
-    Object.entries(categoryServices).map(([name, services]) => [
-      name,
-      monthlyCost(services)[currency] || 0,
-    ]),
-  );
-  if (!records.error && !payments.error && (records.isPending || payments.isPending)) {
-    return <PageLoading label="正在加载订阅与开销" />;
-  }
+  const { limit, hasMore, more, showMore } = useRevealMore(visible.length, 12, '80px');
+  // Only remeasure the grid for intentional reordering, not while dismissing a sheet.
   return (
     <>
-      <PageHeader
-        title="订阅与开销"
-        meta={
-          <label className="page-header-meta-label">
-            <span>统计币种</span>
-            <Select
-              aria-label="统计币种"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
+      <ul className="sub-grid" data-layout={list ? 'list' : 'cards'} aria-label="我的订阅">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {visible.slice(0, limit).map((item) => (
+            <motion.li
+              key={item.id}
+              layout={animated && !hasMore ? 'position' : false}
+              layoutDependency={layout}
+              initial={animated ? { opacity: 0, y: 6, scale: 0.97 } : false}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={animated ? { opacity: 0, y: -4, scale: 0.97 } : undefined}
+              transition={animated ? movement : { duration: 0 }}
             >
-              {currencies.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </Select>
-          </label>
+              <SubscriptionCard
+                item={item}
+                today={today}
+                menuOpen={menuId === item.id}
+                onRenew={onRenew}
+                onEdit={onEdit}
+                onMenu={onMenu}
+              />
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      {hasMore && (
+        <Button className="sub-reveal" ref={more} variant="ghost" onClick={showMore}>
+          显示更多订阅
+        </Button>
+      )}
+    </>
+  );
+});
+
+export default function Subscriptions() {
+  const options = usePluginOptions(pluginId);
+  const { records, today, items: current } = useSubscriptions();
+  const notify = useAppStore((s) => s.notify);
+  const reduced = useReducedUiMotion();
+  const [page, setPage] = useState('overview');
+  const [sliding, setSliding] = useState(false);
+  const calendar = page === 'calendar';
+  const moving = sliding && !reduced;
+  useEffect(() => {
+    if (!sliding) return;
+    // A hidden frame or a change to reduced motion can cancel the transition.
+    const stop = window.setTimeout(() => setSliding(false), reduced ? 0 : 400);
+    return () => window.clearTimeout(stop);
+  }, [page, sliding, reduced]);
+  const [editor, setEditor] = useState<Editor>();
+  // Wait for the actual sheet exit before laying out a refreshed grid.
+  const items = editor?.snapshot ?? current;
+  const settlement = useSettlement(items, String(options.statsCurrency ?? 'CNY'), !records.error);
+  const releaseEditor = useCallback(() => {
+    startTransition(() => setEditor((prev) => (prev?.open ? prev : undefined)));
+  }, []);
+  const [menu, setMenu] = useState<Menu & { placement: 'right-start' | 'bottom-end' }>();
+  const openMenu = useCallback(({ anchor, item }: Menu) => {
+    // At the viewport edge keep the menu aligned to the trigger's right edge.
+    const available = window.innerWidth - anchor.getBoundingClientRect().right;
+    setMenu({ anchor, item, placement: available >= 210 + 8 + 10 ? 'right-start' : 'bottom-end' });
+  }, []);
+  const [sortAnchor, setSortAnchor] = useState<HTMLButtonElement | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('due');
+  const [chosenFilter, setFilter] = useState<string>();
+  const [chosenView, setView] = useState<string>();
+  const filter = chosenFilter ?? String(options.defaultFilter ?? 'all');
+  const list = (chosenView ?? options.defaultView) === 'list';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const opened = useRef<string | undefined>(undefined);
+  const visible = useMemo(() => {
+    const word = normalize(query);
+    const result = items.filter(
+      (item) =>
+        matchesFilter(item, filter) &&
+        (!word ||
+          [item.name, item.category, item.row.notes, item.row.description].some(
+            (v) => v && normalize(String(v)).includes(word),
+          )),
+    );
+    if (sort === 'name') result.sort((a, b) => compareName(a.name, b.name));
+    if (sort === 'price')
+      result.sort((a, b) => a.currency.localeCompare(b.currency) || b.price_minor - a.price_minor);
+    return result;
+  }, [items, query, filter, sort]);
+
+  const { mutate: update, mutateAsync: updateAsync } = records.update;
+  const { mutateAsync: insertAsync } = records.insert;
+  const edit = useCallback((item?: Subscription) => {
+    startTransition(() => setEditor((prev) => ({ key: (prev?.key ?? 0) + 1, open: true, item })));
+  }, []);
+  const closeEditor = useCallback(() => {
+    setEditor((prev) => (prev?.open ? { ...prev, open: false, snapshot: current } : prev));
+    // The host retains this page. Allow the same widget or search result to open it again.
+    const params = new URLSearchParams(location.search);
+    if (params.has('id')) {
+      params.delete('id');
+      void navigate({ search: params.toString(), hash: location.hash }, { replace: true });
+    }
+  }, [location, navigate, current]);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id || opened.current === location.key || !records.data) return;
+    const item = current.find((item) => item.id === id);
+    if (item) {
+      opened.current = location.key;
+      edit(item);
+    }
+  }, [location, current, records.data, edit]);
+
+  const showFilter = useCallback((value: string) => {
+    setQuery('');
+    setFilter(value);
+  }, []);
+  const save = useCallback(
+    async (values: Record<string, unknown>) => {
+      if (editor?.item) {
+        await updateAsync({ id: editor.item.id, values });
+      } else {
+        await insertAsync(values);
+        setPage('overview');
+        showFilter('all');
+      }
+      closeEditor();
+      notify('订阅已保存');
+    },
+    [editor?.item, updateAsync, insertAsync, showFilter, closeEditor, notify],
+  );
+  async function remove(item: Subscription) {
+    if (
+      await confirmDialog({
+        title: '删除订阅？',
+        description: `将“${item.name}”移入回收站。`,
+        confirmLabel: '移入回收站',
+        variant: 'danger',
+      })
+    ) {
+      records.remove.mutate(item.id, { onSuccess: () => notify('订阅已移入回收站') });
+    }
+  }
+  const renew = useCallback(
+    async (item: Subscription) => {
+      const date = nextPeriod(item, today);
+      if (
+        await confirmDialog({
+          title: '续费一个周期？',
+          description: `“${item.name}”的到期日将更新为 ${shortDate(date, today)}。这里只更新订阅记录，不会扣款。`,
+          confirmLabel: '确认续费',
+        })
+      ) {
+        update(
+          {
+            id: item.id,
+            values: {
+              next_billing_date: date,
+              status: 'active',
+              ...(item.trial && { trial_end_date: null }),
+            },
+          },
+          { onSuccess: () => notify('到期日已更新') },
+        );
+      }
+    },
+    [today, update, notify],
+  );
+  const actionItem = menu?.item;
+  const canPause = actionItem && (actionItem.active || actionItem.expired);
+  // Prepare the calendar after the overview's first paint. Both panels retain
+  // their local state and don't need to remount when the direction reverses.
+  const schedule = useMemo(
+    () =>
+      records.data ? (
+        <RenewalCalendar items={items} today={today} onEdit={edit} settlement={settlement} />
+      ) : null,
+    [records.data, items, today, edit, settlement],
+  );
+  const standbySchedule = useDeferredValue(schedule, null);
+  if (records.isPending) return <PageLoading label="正在加载订阅" />;
+  const animated = !reduced && !query;
+  return (
+    <div
+      className="sub-page"
+      onKeyDownCapture={(event) => {
+        // Finish the move before Tab traverses the newly selected panel.
+        if (moving && event.key === 'Tab') setSliding(false);
+      }}
+    >
+      <PageHeader
+        title="订阅管理"
+        meta={
+          <SegmentedControl
+            label="订阅视图"
+            value={page}
+            options={pages}
+            onValueChange={(next) => {
+              if (next === page) return;
+              setMenu(undefined);
+              setSortAnchor(null);
+              setSliding(!reduced);
+              setPage(next);
+            }}
+          />
         }
         actions={
-          <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus size={15} />
+          <Button variant="primary" onClick={() => edit()} disabled={!!records.error}>
+            <Plus size={23} />
             添加订阅
           </Button>
         }
       />
-      <QueryError
-        error={records.error || payments.error}
-        retry={() => {
-          void records.refetch();
-          void payments.refetch();
-        }}
-      />
-      <div className="stats-grid">
-        {[
-          ['本月实际支出', actual[currency] || 0, '仅统计已确认付款'],
-          ['本月预计扣费', expected[currency] || 0, '根据订阅周期计算'],
-          ['等效月均成本', cost[currency] || 0, '按有效订阅摊销'],
-          ['年度费用预测', yearly[currency] || 0, '从所选月起未来十二个月'],
-        ].map(([title, amount, hint]) => (
-          <div className="stat-card surface" key={String(title)}>
-            <span className="label">{title}</span>
-            <div className="metric">{formatMinor(Number(amount), currency)}</div>
-            <small>{hint}</small>
-          </div>
-        ))}
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0,2fr) minmax(200px,1fr)',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <section className="surface" style={{ padding: 22 }}>
-          <div className="section-title" style={{ marginTop: 0 }}>
-            <h2>支出趋势</h2>
-            <Input
-              type="month"
-              aria-label="统计月份"
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-              style={{
-                width: 150,
-                flexShrink: 0,
-                border: 0,
-                background: 'transparent',
-                color: 'var(--muted)',
-                fontSize: 11,
-              }}
-            />
-          </div>
-          <div style={{ width: '100%', height: 170 }}>
-            <ResponsiveContainer>
-              <BarChart data={trend} barGap={3}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis
-                  dataKey="month"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 9, fill: 'var(--muted)' }}
-                />
-                <YAxis hide />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    fontSize: 11,
-                  }}
-                />
-                <Bar name="实际支出" dataKey="actual" fill="#7e9fcc" radius={[3, 3, 0, 0]} />
-                <Bar name="预计扣费" dataKey="expected" fill="#dce5f3" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-        <section className="surface" style={{ padding: 22 }}>
-          <h3>分类月均成本</h3>
-          {Object.entries(categories).length ? (
-            Object.entries(categories).map(([name, amount]) => (
-              <div className="widget-list-row" key={name}>
-                <span>{name}</span>
-                <span className="money" style={{ marginLeft: 'auto' }}>
-                  {formatMinor(amount, currency)}
-                </span>
-              </div>
-            ))
-          ) : (
-            <p className="muted" style={{ marginTop: 20, fontSize: 11 }}>
-              添加订阅后查看分类分布。
-            </p>
-          )}
-        </section>
-      </div>
-      <div className="filter-tabs">
-        {[
-          ['active', '有效订阅'],
-          ['paused', '已暂停'],
-          ['cancelled', '已取消'],
-          ['all', '全部'],
-        ].map(([id, title]) => (
-          <Button
-            variant="ghost"
-            className={filter === id ? 'active' : ''}
-            key={id}
-            onClick={() => setFilter(id)}
-          >
-            {title}
-          </Button>
-        ))}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-          <Button variant="ghost" onClick={() => setView(view === 'list' ? 'cards' : 'list')}>
-            {view === 'list' ? '卡片视图' : '列表视图'}
-          </Button>
-          <span className="muted" style={{ alignSelf: 'center', fontSize: 10 }}>
-            {active.length} 项订阅
-          </span>
-        </div>
-      </div>
-      {view === 'list' ? (
-        <div className="surface" style={{ overflowX: 'auto' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>服务</th>
-                <th>订阅费用</th>
-                <th>下次扣费</th>
-                <th>分类 / 状态</th>
-                <th>管理</th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <div style={{ display: 'flex', gap: 11, alignItems: 'center' }}>
-                      <div className="plugin-icon" style={{ width: 33, height: 33, fontSize: 13 }}>
-                        {text(row, 'name').slice(0, 1).toUpperCase()}
-                      </div>
-                      <strong style={{ fontSize: 12, fontWeight: 550 }}>{text(row, 'name')}</strong>
-                    </div>
-                  </td>
-                  <td className="money">
-                    {formatMinor(number(row, 'price_minor'), text(row, 'currency', 'CNY'))}
-                    <small className="muted">
-                      {' '}
-                      /{' '}
-                      {number(row, 'billing_interval', 1) > 1
-                        ? number(row, 'billing_interval')
-                        : ''}
-                      {cycleLabels[text(row, 'billing_cycle', 'month')]}
-                    </small>
-                  </td>
-                  <td>{text(row, 'next_billing_date')}</td>
-                  <td>
-                    <Badge color="gray">{text(row, 'category', '未分类')}</Badge>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <Button
-                        variant="ghost"
-                        onClick={() => setPaying(row)}
-                        aria-label={`记录${text(row, 'name')}付款`}
-                      >
-                        <CreditCard size={14} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => setEditing(row)}
-                        aria-label={`编辑${text(row, 'name')}`}
-                      >
-                        <Pencil size={13} />
-                      </Button>
-                      <Button variant="ghost" onClick={() => setHistory(row)} aria-label="付款历史">
-                        <History size={13} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          records.update.mutate({
-                            id: row.id,
-                            values: {
-                              status: text(row, 'status') === 'paused' ? 'active' : 'paused',
-                            },
-                          })
-                        }
-                        aria-label="暂停或恢复订阅"
-                      >
-                        <Pause size={13} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        aria-label="删除订阅"
-                        onClick={async () => {
-                          const id = row.id;
-                          if (
-                            await confirmDialog({
-                              title: '删除订阅？',
-                              description: '将此订阅移入回收站，付款记录会保留。',
-                              confirmLabel: '移入回收站',
-                              variant: 'danger',
-                            })
-                          )
-                            records.remove.mutate(id);
-                        }}
-                      >
-                        <Trash2 size={13} />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!active.length && (
-            <Empty
-              title="给持续投入一个清晰的记录"
-              description="添加第一个订阅，开始了解每月开销。"
-              action={<Button onClick={() => setEditing('new')}>添加订阅</Button>}
-            />
-          )}
-        </div>
+      {records.error ? (
+        <QueryError error={records.error} retry={records.refetch} />
       ) : (
-        <div className="cards-grid">
-          {active.map((row) => (
-            <article className="plugin-card surface" key={row.id}>
-              <div className="plugin-top">
-                <div className="plugin-icon">
-                  <Wallet size={20} />
-                </div>
-                <div>
-                  <h3>{text(row, 'name')}</h3>
-                  <small>{text(row, 'category', '未分类')}</small>
-                </div>
-              </div>
-              <div className="metric" style={{ margin: '20px 0' }}>
-                {formatMinor(number(row, 'price_minor'), text(row, 'currency', 'CNY'))}
-                <small> / {cycleLabels[text(row, 'billing_cycle', 'month')]}</small>
-              </div>
-              <footer>
-                <span className="muted" style={{ fontSize: 10 }}>
-                  {text(row, 'next_billing_date')}
-                </span>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <Button onClick={() => setEditing(row)}>编辑</Button>
-                  <Button onClick={() => setPaying(row)}>记录付款</Button>
-                </div>
-              </footer>
-            </article>
-          ))}
-        </div>
-      )}
-      {editing && (
-        <ServiceForm
-          record={editing}
-          defaults={options}
-          onClose={() => setEditing(null)}
-          onSave={async (values) => {
-            try {
-              if (editing === 'new') await records.insert.mutateAsync(values);
-              else await records.update.mutateAsync({ id: editing.id, values });
-              setEditing(null);
-              notify('订阅已保存');
-            } catch (e) {
-              notify((e as Error).message, 'error');
-            }
-          }}
-        />
-      )}{' '}
-      {paying && (
-        <PaymentForm
-          record={paying}
-          onClose={() => setPaying(null)}
-          onSave={async (values) => {
-            await payments.insert.mutateAsync(values);
-            const upcoming = billingDates(
-              asService(paying),
-              new Date(Date.now() + 86400000).toLocaleDateString('en-CA'),
-              `${new Date().getFullYear() + 10}-12-31`,
-            )[0];
-            if (upcoming)
-              await records.update.mutateAsync({
-                id: paying.id,
-                values: { next_billing_date: upcoming },
-              });
-            setPaying(null);
-            notify('付款已记录，实际支出已更新');
-          }}
-        />
-      )}
-      <Dialog
-        open={!!history}
-        onOpenChange={(v) => {
-          if (!v) setHistory(null);
-        }}
-        title={`${history ? text(history, 'name') : ''} · 付款历史`}
-      >
-        {payments.rows
-          .filter((p) => text(p, 'service_id') === history?.id)
-          .map((p) => (
-            <div className="widget-list-row" key={p.id}>
-              <span>{text(p, 'paid_at').slice(0, 10)}</span>
-              <strong style={{ marginLeft: 'auto' }}>
-                {formatMinor(number(p, 'amount_minor'), text(p, 'currency', 'CNY'))}
-              </strong>
+        <div className="sub-viewport" data-moving={moving || undefined}>
+          <div
+            className="sub-views"
+            data-calendar={calendar || undefined}
+            onTransitionEnd={(event) => {
+              if (event.target === event.currentTarget && event.propertyName === 'transform')
+                setSliding(false);
+            }}
+          >
+            <div
+              className="sub-main"
+              role="tabpanel"
+              aria-label="订阅总览"
+              ref={calendar ? undefined : linkSelectedPanel}
+              aria-hidden={calendar || undefined}
+            >
+              <Overview items={items} today={today} settlement={settlement} onFilter={showFilter} />
+              {!items.length ? (
+                <p className="sub-empty">当前无任何订阅</p>
+              ) : (
+                <>
+                  <div className="sub-toolbar">
+                    <h2>
+                      我的订阅 <span>{visible.length}</span>
+                    </h2>
+                    <Search
+                      label="搜索订阅"
+                      value={query}
+                      onChange={setQuery}
+                      placeholder="搜索名称、分类或备注"
+                    />
+                    <Select
+                      className="sub-status"
+                      variant="secondary"
+                      aria-label="筛选订阅"
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      {Object.entries(filters).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      aria-label="订阅排序"
+                      title="订阅排序"
+                      aria-expanded={!!sortAnchor}
+                      aria-haspopup="menu"
+                      onClick={(e) => setSortAnchor(e.currentTarget)}
+                    >
+                      <ArrowDownUp size={17} />
+                    </Button>
+                    <FloatingMenu
+                      label="订阅排序"
+                      anchor={sortAnchor}
+                      open={!!sortAnchor}
+                      placement="bottom-end"
+                      onOpenChange={(open) => {
+                        if (!open) setSortAnchor(null);
+                      }}
+                    >
+                      {Object.entries(sorts).map(([id, title]) => (
+                        <FloatingMenuItem
+                          key={id}
+                          checked={sort === id}
+                          onSelect={() => setSort(id)}
+                        >
+                          {title}
+                        </FloatingMenuItem>
+                      ))}
+                    </FloatingMenu>
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      aria-label={list ? '卡片视图' : '列表视图'}
+                      title={list ? '卡片视图' : '列表视图'}
+                      onClick={() => setView(list ? 'cards' : 'list')}
+                    >
+                      {list ? <LayoutGrid size={18} /> : <List size={19} />}
+                    </Button>
+                  </div>
+                  <SubscriptionGrid
+                    visible={visible}
+                    today={today}
+                    animated={animated}
+                    list={list}
+                    layout={`${list}-${sort}-${filter}`}
+                    menuId={actionItem?.id}
+                    onMenu={openMenu}
+                    onEdit={edit}
+                    onRenew={renew}
+                  />
+                  {!visible.length && (
+                    <Empty
+                      title={
+                        query
+                          ? '没有找到匹配的订阅'
+                          : filter === 'soon'
+                            ? '近 7 天没有订阅到期'
+                            : '没有符合条件的订阅'
+                      }
+                      action={<Button onClick={() => showFilter('all')}>查看全部订阅</Button>}
+                    />
+                  )}
+                </>
+              )}
             </div>
-          ))}
-        {!payments.rows.some((p) => text(p, 'service_id') === history?.id) && (
-          <Empty title="还没有付款记录" description="预计扣费不会自动计入实际支出。" />
+
+            <div
+              className="sub-calendar-panel"
+              role="tabpanel"
+              aria-label="续费日历"
+              ref={calendar ? linkSelectedPanel : undefined}
+              aria-hidden={!calendar || undefined}
+            >
+              {calendar ? schedule : standbySchedule}
+            </div>
+          </div>
+        </div>
+      )}
+      <FloatingMenu
+        open={!!menu}
+        anchor={menu?.anchor ?? null}
+        placement={menu?.placement}
+        label="管理订阅"
+        onOpenChange={(open) => {
+          if (!open) setMenu(undefined);
+        }}
+      >
+        {actionItem && (
+          <>
+            <FloatingMenuItem onSelect={() => edit(actionItem)}>
+              <Pencil />
+              编辑订阅
+            </FloatingMenuItem>
+            {canPause && !actionItem.auto_renew && (
+              <FloatingMenuItem onSelect={() => void renew(actionItem)}>
+                <CalendarPlus />
+                续订一个周期
+              </FloatingMenuItem>
+            )}
+            <FloatingMenuItem
+              onSelect={() =>
+                records.update.mutate(
+                  { id: actionItem.id, values: { status: canPause ? 'paused' : 'active' } },
+                  { onSuccess: () => notify(canPause ? '订阅已暂停' : '订阅已恢复') },
+                )
+              }
+            >
+              {canPause ? <Pause /> : <Play />}
+              {canPause ? '暂停订阅' : '恢复订阅'}
+            </FloatingMenuItem>
+            <FloatingMenuSeparator />
+            <FloatingMenuItem className="sub-remove" onSelect={() => void remove(actionItem)}>
+              <Trash2 />
+              删除订阅
+            </FloatingMenuItem>
+          </>
         )}
-        <DialogFooter>
-          <Button variant="primary" onClick={() => setHistory(null)}>
-            关闭
-          </Button>
-        </DialogFooter>
-      </Dialog>
-    </>
-  );
-}
-function ServiceForm({
-  record,
-  defaults,
-  onClose,
-  onSave,
-}: {
-  record: Row | 'new';
-  defaults: Record<string, string | number | boolean>;
-  onClose: () => void;
-  onSave: (values: Record<string, unknown>) => Promise<void>;
-}) {
-  const row =
-    record === 'new'
-      ? {
-          id: '',
-          currency: defaults.defaultCurrency,
-          billing_cycle: defaults.defaultCycle,
-          billing_interval: defaults.defaultInterval,
-          auto_renew: defaults.defaultAutoRenew === false ? 0 : 1,
-          reminder_days: defaults.defaultReminderDays,
-        }
-      : record;
-  const [name, setName] = useState(text(row, 'name'));
-  const originalCurrency = text(row, 'currency', 'CNY');
-  const originalMinor = number(row, 'price_minor');
-  const [currency, setCurrency] = useState(originalCurrency);
-  const [amount, setAmount] = useState(majorAmount(originalMinor, originalCurrency));
-  const [cycle, setCycle] = useState(text(row, 'billing_cycle', 'month'));
-  const [interval, setInterval] = useState(number(row, 'billing_interval', 1));
-  const [start, setStart] = useState(text(row, 'start_date', today()));
-  const [next, setNext] = useState(text(row, 'next_billing_date', today()));
-  const [category, setCategory] = useState(text(row, 'category'));
-  const [status, setStatus] = useState(text(row, 'status', 'active'));
-  const [renew, setRenew] = useState(!!number(row, 'auto_renew'));
-  const [trial, setTrial] = useState(text(row, 'trial_end_date'));
-  const [cancel, setCancel] = useState(text(row, 'cancel_before_date'));
-  const [method, setMethod] = useState(text(row, 'payment_method'));
-  const [reminder, setReminder] = useState(number(row, 'reminder_days', 3));
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog open onOpenChange={onClose} title={record === 'new' ? '添加订阅' : '编辑订阅'}>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError('');
-          try {
-            if (!Number.isInteger(interval) || interval < 1 || interval > 120)
-              throw new Error('计费间隔须为 1 到 120 之间的整数。');
-            if (!Number.isInteger(reminder) || reminder < 0 || reminder > 365)
-              throw new Error('提前提醒天数须为 0 到 365 之间的整数。');
-            await onSave({
-              name: name.trim(),
-              currency,
-              price_minor: amountInMinorUnits(amount, currency, originalMinor, originalCurrency),
-              billing_cycle: cycle,
-              billing_interval: interval,
-              start_date: start,
-              next_billing_date: next,
-              category,
-              status,
-              auto_renew: renew ? 1 : 0,
-              trial_end_date: trial || null,
-              cancel_before_date: cancel || null,
-              payment_method: method,
-              reminder_days: reminder,
-              reminder_policy: { days: reminder },
-            });
-          } catch (err) {
-            setError((err as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <div className="form-grid">
-          <Field label="服务名称">
-            <Input required value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label="分类">
-            <Input
-              value={category}
-              placeholder="软件工具、影音、云服务…"
-              onChange={(e) => setCategory(e.target.value)}
-            />
-          </Field>
-          <AmountField
-            label="费用"
-            currency={currency}
-            value={amount}
-            onChange={setAmount}
-            isDisabled={busy}
-          />
-          <Field label="币种">
-            <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {['CNY', 'USD', 'EUR', 'JPY', 'HKD', 'GBP', 'KWD'].map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="计费周期">
-            <Select value={cycle} onChange={(e) => setCycle(e.target.value)}>
-              {Object.entries(cycleLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <NumberStepper
-            label="每隔几个周期"
-            minValue={1}
-            maxValue={120}
-            value={interval}
-            onChange={setInterval}
-            isDisabled={busy}
-            isRequired
-            commitBehavior="validate"
-            validationBehavior="native"
-          />
-          <Field label="开始日期">
-            <Input type="date" required value={start} onChange={(e) => setStart(e.target.value)} />
-          </Field>
-          <Field label="下次扣费日期">
-            <Input type="date" required value={next} onChange={(e) => setNext(e.target.value)} />
-          </Field>
-          <Field label="试用结束">
-            <Input type="date" value={trial} onChange={(e) => setTrial(e.target.value)} />
-          </Field>
-          <Field label="最晚取消日期">
-            <Input type="date" value={cancel} onChange={(e) => setCancel(e.target.value)} />
-          </Field>
-          <Field label="付款方式">
-            <Input value={method} onChange={(e) => setMethod(e.target.value)} />
-          </Field>
-          <NumberStepper
-            label="提前提醒（天）"
-            minValue={0}
-            maxValue={365}
-            value={reminder}
-            onChange={setReminder}
-            isDisabled={busy}
-            isRequired
-            commitBehavior="validate"
-            validationBehavior="native"
-          />
-          <Field label="状态">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="active">有效</option>
-              <option value="paused">暂停</option>
-              <option value="cancelled">取消</option>
-            </Select>
-          </Field>
-          <Field label="自动续费">
-            <Switch checked={renew} onChange={(e) => setRenew(e.target.checked)} />
-          </Field>
-        </div>
-        {error && <p style={{ color: '#d54d54', marginTop: 15 }}>{error}</p>}
-        <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            取消
-          </Button>
-          <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>
-            保存订阅
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
-  );
-}
-function PaymentForm({
-  record,
-  onClose,
-  onSave,
-}: {
-  record: Row;
-  onClose: () => void;
-  onSave: (values: Record<string, unknown>) => Promise<void>;
-}) {
-  const currency = text(record, 'currency', 'CNY');
-  const originalMinor = number(record, 'price_minor');
-  const [amount, setAmount] = useState(majorAmount(originalMinor, currency));
-  const [date, setDate] = useState(today());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  return (
-    <Dialog
-      open
-      onOpenChange={onClose}
-      title={`记录付款 · ${text(record, 'name')}`}
-      description="只记录已经发生的付款，不会将预计扣费自动记为支出。"
-    >
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          try {
-            await onSave({
-              service_id: record.id,
-              currency,
-              amount_minor: amountInMinorUnits(amount, currency, originalMinor, currency),
-              paid_at: date,
-            });
-          } catch (err) {
-            setError((err as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <div className="form-grid">
-          <AmountField
-            label={`金额（${currency}）`}
-            currency={currency}
-            value={amount}
-            onChange={setAmount}
-            isDisabled={busy}
-          />
-          <Field label="付款日期">
-            <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-        </div>
-        {error && <p style={{ color: '#d54d54' }}>{error}</p>}
-        <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            取消
-          </Button>
-          <Button type="submit" variant="primary" busy={busy}>
-            确认付款
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
+      </FloatingMenu>
+      {editor && (
+        <ServiceForm
+          key={editor.key}
+          item={editor.item}
+          open={editor.open}
+          defaults={options}
+          today={today}
+          onSave={save}
+          onClose={closeEditor}
+          onExited={releaseEditor}
+        />
+      )}
+    </div>
   );
 }

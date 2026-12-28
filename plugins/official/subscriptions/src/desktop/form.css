@@ -1,0 +1,347 @@
+.islune-sheet-content.sub-sheet {
+  width: min(580px, calc(100vw - 24px));
+  height: 596px;
+  max-height: calc(100dvh - 24px);
+}
+.islune-sheet-content.sub-sheet-add {
+  height: 672px;
+}
+/* @islune/ui portals the select list into the sheet dialog. Let it open above the
+   panel without making any content outside the sheet body scrollable. */
+.islune-sheet-content.sub-sheet:has([data-slot='select-popover']),
+.sub-sheet .islune-sheet-dialog:has([data-slot='select-popover']) {
+  overflow: visible;
+}
+.sub-sheet .islune-sheet-header {
+  padding-block-end: 13px;
+}
+.sub-sheet .islune-sheet-body {
+  padding: 0 25px 16px;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 12px;
+}
+.sub-sheet .islune-sheet-footer {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 14px;
+  align-items: center;
+}
+.sub-sheet .sub-error {
+  flex: 1 1 50%;
+  margin: 0;
+}
+.sub-picker-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  padding-block: 16px 12px;
+  background: var(--surface);
+  z-index: 2;
+}
+.sub-picker-bar form {
+  flex: 1;
+  min-width: 0;
+}
+.sub-picker .sub-search {
+  width: 100%;
+}
+.sub-picker-bar .islune-select {
+  width: 114px;
+}
+.sub-picker-bar .sub-custom,
+.sub-name-row > .islune-button {
+  padding-inline: 6px;
+  gap: 4px;
+  color: var(--accent);
+}
+.sub-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sub-choice.islune-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  gap: 8px;
+  padding: 8px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+.sub-choice[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sub-choice > span:last-child {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-reveal.islune-button {
+  width: 100%;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.sub-no-app {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  padding-block: 40px;
+}
+.sub-form {
+  display: grid;
+  gap: clamp(14px, 2.5dvh, 22px);
+  padding-top: 20px;
+}
+.sub-form .form-grid,
+.sub-name-row,
+.sub-payment-row,
+.sub-renew-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px 16px;
+}
+.sub-name-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.sub-payment-row {
+  grid-template-columns: minmax(0, 1fr) 110px 134px;
+}
+.sub-renew-row {
+  grid-template-columns: minmax(0, 1fr) 134px;
+  align-items: end;
+}
+.sub-renew-row .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+.sub-renew-row .field label {
+  cursor: pointer;
+}
+.sub-form .field,
+.sub-form [data-slot='number-field'],
+.sub-date-picker {
+  min-width: 0;
+}
+.sub-form .field > label,
+.sub-form .sub-date-picker > label,
+.sub-form [data-slot='number-field']:has(.numeric-field-group) > label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.sub-form [data-slot='number-field']:has(.numeric-field-group) {
+  gap: 7px;
+}
+.sub-form [data-slot='number-field'] .numeric-field-group {
+  height: 40px;
+}
+.sub-form [data-slot='date-input-group'] {
+  min-width: 0;
+}
+.sub-date-picker {
+  gap: 7px;
+}
+.sub-date-picker .islune-button {
+  height: 24px;
+  width: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+.sub-name-input {
+  position: relative;
+}
+.sub-name-input .sub-icon {
+  position: absolute;
+  top: calc(50% - 13px);
+  left: 10px;
+  z-index: 1;
+  pointer-events: none;
+}
+.sub-name-input .input {
+  padding-left: 44px;
+  width: 100%;
+}
+.sub-name-row[data-preset] {
+  align-items: center;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--sub-brand) 13%, var(--surface)),
+    var(--surface-hover)
+  );
+  padding: 9px 10px 9px 12px;
+}
+.sub-name-row[data-preset] label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.sub-name-row[data-preset] .sub-name-input {
+  padding-left: 50px;
+  min-width: 0;
+}
+.sub-name-row[data-preset] .sub-icon {
+  left: 0;
+  top: calc(50% - 21px);
+}
+.sub-name-row[data-preset] .input {
+  padding: 2px 5px;
+  min-height: 0;
+  height: 30px;
+  font-size: 17px;
+  font-weight: 640;
+  border-radius: 6px;
+}
+.sub-name-row[data-preset] .input:not(:hover, :focus) {
+  background: transparent;
+  box-shadow: none;
+}
+.sub-name-input small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  padding-inline: 5px;
+}
+.sub-extra {
+  margin-top: -2px;
+}
+.sub-extra .islune-button[aria-expanded] {
+  color: var(--muted);
+  padding-inline: 0;
+  font-weight: 500;
+}
+/* HeroUI clips the disclosure while it animates. Leave the focus ring inside
+   the clip and compensate outside it so all form rows keep the same edges. */
+.sub-extra [data-slot='disclosure-content'] {
+  margin-inline: -5px;
+}
+.sub-extra [data-slot='disclosure-body'] {
+  padding: 10px 5px 5px;
+}
+.sub-form :is(input, textarea, button, [role='spinbutton']) {
+  scroll-margin-block: 10px;
+}
+.sub-extra .form-grid + .field {
+  margin-top: 14px;
+}
+.sub-error {
+  width: 100%;
+  font-size: 13px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+@media (width<560px) {
+  .sub-sheet .islune-sheet-header,
+  .sub-sheet .islune-sheet-body,
+  .sub-sheet .islune-sheet-footer {
+    padding-inline: 16px;
+  }
+  .sub-extra [data-slot='disclosure-heading'] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+  }
+  .sub-sheet .islune-sheet-body:has(.sub-extra [aria-expanded='true']) {
+    scroll-padding-top: 48px;
+  }
+  .sub-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sub-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sub-payment-row {
+    grid-template-columns: minmax(0, 1fr) 88px 102px;
+    gap: 8px;
+  }
+  .sub-name-row {
+    gap: 6px;
+  }
+  .sub-renew-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .sub-picker-bar {
+    gap: 5px;
+  }
+  .sub-picker-bar .islune-select {
+    width: 105px;
+  }
+}
+@media (width<430px) {
+  .sub-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sub-picker-bar {
+    flex-wrap: wrap;
+  }
+  .sub-picker-bar form {
+    min-width: calc(100% - 50px);
+  }
+  .sub-picker-bar .sub-custom {
+    margin-inline-start: auto;
+  }
+  .sub-form {
+    gap: 10px;
+  }
+  .sub-payment-row {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .sub-payment-row > :last-child {
+    grid-column: 1/-1;
+  }
+  .sub-renew-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sub-renew-row .field {
+    justify-content: space-between;
+  }
+  .islune-sheet-content.sub-sheet {
+    height: 660px;
+    max-height: calc(100dvh - 16px);
+  }
+  .islune-sheet-content.sub-sheet-add {
+    height: 732px;
+  }
+}
+@media (forced-colors: active) {
+  .sub-sheet .islune-sheet-dialog {
+    border: 1px solid CanvasText;
+  }
+}
+@keyframes sub-step-in {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) {
+    .sub-form,
+    .sub-picker .sub-choices,
+    .sub-no-app {
+      animation: sub-step-in 180ms var(--ease-out);
+    }
+    .sub-choice[data-pressed] .sub-icon {
+      transform: scale(0.93);
+    }
+  }
+}

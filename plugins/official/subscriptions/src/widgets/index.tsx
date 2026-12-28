@@ -1,46 +1,53 @@
 import './widget.css';
-import { Select } from '@islune/ui';
+import type { CSSProperties } from 'react';
+import { Field, ProgressBar, Select } from '@islune/ui';
 import { Link } from 'react-router';
-import { addDays, format } from 'date-fns';
-import { Field } from '@islune/ui';
+import { addDays, differenceInCalendarDays, parseISO } from 'date-fns';
 import { useRecords } from '../../../../../packages/official-plugin-tools/src/desktop/hooks/useRecords';
-import {
-  number,
-  text,
-  type Row,
-} from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import {
-  actualSpend,
-  billingDates,
-  expectedSpend,
-  formatMinor,
-  monthlyCost,
-  type Payment,
-  type Service,
-} from '../desktop/calculations';
+import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
+import { text } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import {
   type WidgetProps,
   type WidgetSettingsProps,
   WidgetOptions,
   WidgetEmpty,
   WidgetError,
-  useCount,
   windowDays,
   useRowLimit,
 } from '@islune/official-plugin-tools/widget';
-export function Widget({ widget }: WidgetProps) {
-  const id = widget.widgetId;
-  return <SubscriptionsWidget id={id} settings={widget.settings} />;
+import { AppIcon, brandStyle } from '../AppIcon';
+import { formatMinor, isoDay, monthlyCost, validDay } from '../calculations';
+import {
+  categoriesFor,
+  categoryColors,
+  currencies,
+  pluginId,
+  daysLabel,
+  eventLabel,
+  eventsBetween,
+  isSoon,
+  monthSummary,
+  shortDate,
+  soonDays,
+  type Subscription,
+} from '../subscriptions';
+import { useSettlement } from '../useSettlement';
+import { useSubscriptions } from '../useSubscriptions';
+
+function isSummary(id: string) {
+  return id === 'monthly-cost' || id === 'category-expenses';
 }
 
 export function WidgetSettings(props: WidgetSettingsProps) {
   const { widget, onChange } = props;
   const id = widget.widgetId;
   const withSelector = id !== 'subscription-count';
-  const records = useRecords(widget.pluginId, 'services', {}, withSelector);
+  const summary = isSummary(id);
+  const records = useRecords(widget.pluginId, 'services', {}, withSelector && !summary);
   const settings = widget.settings;
-  const update = (key: string, value: unknown) => onChange({ ...settings, [key]: value });
-  const currencies = [...new Set(records.rows.map((row) => text(row, 'currency')).filter(Boolean))];
+  const options = summary
+    ? currencies
+    : [...new Set(records.rows.map((row) => text(row, 'currency')).filter(Boolean))];
   return (
     <WidgetOptions
       {...props}
@@ -48,14 +55,16 @@ export function WidgetSettings(props: WidgetSettingsProps) {
       days={['upcoming-bills', 'expiring-services'].includes(id)}
     >
       {withSelector && (
-        <Field label="统计币种" hint="多币种按币种分别展示，不使用隐含汇率。">
+        <Field
+          label={summary ? '结算币种' : '筛选币种'}
+          hint={summary ? '仅多币种订阅需要换算。' : '按每项订阅的原币筛选。'}
+        >
           <Select
-            className="input"
             value={String(settings.currency || '')}
-            onChange={(event) => update('currency', event.target.value)}
+            onChange={(event) => onChange({ ...settings, currency: event.target.value })}
           >
-            <option value="">{id === 'category-expenses' ? '首个有效订阅币种' : '所有币种'}</option>
-            {currencies.map((currency) => (
+            <option value="">{summary ? '跟随插件设置' : '所有币种'}</option>
+            {options.map((currency) => (
               <option key={currency}>{currency}</option>
             ))}
           </Select>
@@ -64,211 +73,199 @@ export function WidgetSettings(props: WidgetSettingsProps) {
     </WidgetOptions>
   );
 }
-function asService(row: Row): Service {
-  return {
-    id: row.id,
-    price_minor: number(row, 'price_minor'),
-    currency: text(row, 'currency', 'CNY'),
-    billing_cycle: text(row, 'billing_cycle', 'month'),
-    billing_interval: number(row, 'billing_interval', 1),
-    start_date: text(row, 'start_date'),
-    next_billing_date: text(row, 'next_billing_date'),
-    status: text(row, 'status', 'active'),
-    auto_renew: number(row, 'auto_renew', 1),
-    trial_end_date: text(row, 'trial_end_date'),
-  };
+
+function Logos({ items }: { items: Subscription[] }) {
+  return (
+    <span className="sub-widget-logos">
+      {items.slice(0, 3).map((item) => (
+        <AppIcon key={item.id} name={item.name} size={24} />
+      ))}
+    </span>
+  );
 }
-function SubscriptionsWidget({ id, settings }: { id: string; settings: Record<string, unknown> }) {
-  const capacity = useRowLimit(settings, 43);
-  const records = useRecords('official.subscriptions', 'services');
-  const payments = useRecords('official.subscriptions', 'payments');
-  const count = useCount('official.subscriptions', 'services');
-  const active = useCount('official.subscriptions', 'services', {
-    status: 'active',
-  });
-  const trialCount = records.rows.filter(
-    (row) =>
-      text(row, 'status') === 'trial' ||
-      (text(row, 'status', 'active') === 'active' &&
-        text(row, 'trial_end_date') >= format(new Date(), 'yyyy-MM-dd')),
-  ).length;
-  if (
-    records.error ||
-    (id === 'monthly-cost' && payments.error) ||
-    (id === 'subscription-count' && (count.error || active.error))
-  )
-    return (
-      <WidgetError
-        error={(records.error || payments.error || count.error || active.error)!}
-        retry={() => {
-          void records.refetch();
-          void payments.refetch();
-          void count.refetch();
-          void active.refetch();
-        }}
-      />
-    );
-  if (records.isPending) return <div className="widget-empty">正在读取订阅…</div>;
-  if (id === 'subscription-count' && (count.isPending || active.isPending))
-    return <div className="widget-empty">正在统计订阅…</div>;
-  if (id === 'subscription-count')
-    return (
-      <Link to="/subscriptions" className="simple-count">
-        <b className="widget-figure">{count.data?.count ?? 0}</b>
-        <span>
-          {active.data?.count ?? 0} 有效 · {trialCount} 试用
-        </span>
-      </Link>
-    );
-  const services = records.rows.map(asService);
-  const today = format(new Date(), 'yyyy-MM-dd');
-  const until = format(addDays(new Date(), windowDays(settings)), 'yyyy-MM-dd');
-  const selected = typeof settings.currency === 'string' ? settings.currency : '';
+
+function CostWidget({
+  id,
+  selected,
+  active,
+  today,
+  capacity,
+  retry,
+}: {
+  id: string;
+  selected: string;
+  active: Subscription[];
+  today: string;
+  capacity: number;
+  retry: () => unknown;
+}) {
+  const options = usePluginOptions(pluginId);
+  const { currency, exchange, loading, unavailable } = useSettlement(
+    active,
+    selected || String(options.statsCurrency ?? 'CNY'),
+  );
+  if (loading) return <div className="widget-empty">正在获取参考汇率…</div>;
+  if (unavailable) return <WidgetEmpty to="/subscriptions">多币种订阅 · 汇率暂不可用</WidgetEmpty>;
+  const title = exchange ? `${currency} · ${exchange.date} 参考汇率` : undefined;
   try {
     if (id === 'monthly-cost') {
-      const month = today.slice(0, 7);
-      const cost = monthlyCost(services);
-      const paymentValues: Payment[] = payments.rows.map((row) => ({
-        amount_minor: number(row, 'amount_minor'),
-        currency: text(row, 'currency', 'CNY'),
-        paid_at: text(row, 'paid_at'),
-      }));
-      const actual = actualSpend(paymentValues, month);
-      const expected = expectedSpend(services, month);
-      const currencies = [
-        ...new Set([...Object.keys(cost), ...Object.keys(actual), ...Object.keys(expected)]),
-      ].filter((currency) => !selected || currency === selected);
-      if (!currencies.length)
-        return <WidgetEmpty to="/subscriptions">添加订阅后查看月度开销</WidgetEmpty>;
+      const cost = monthlyCost(active, exchange);
+      const { totals } = monthSummary(active, today.slice(0, 7), today, exchange);
+      const soon = active.filter((item) => isSoon(item));
+      const value = formatMinor(totals.get(currency) ?? 0, currency);
       return (
-        <>
-          {currencies.slice(0, 3).map((currency) => (
-            <Link className="monthly-figure" key={currency} to="/subscriptions">
+        <Link to="/subscriptions" className="sub-widget-fees" title={title}>
+          <span className="sub-widget-fee">
+            <b key={value} data-long={value.length > 10 || undefined}>
+              {exchange && '≈'}
+              {value}
+            </b>
+            <small>月均 {formatMinor(cost[currency], currency)}</small>
+          </span>
+          <span className="sub-widget-summary">
+            <Logos items={soon} />
+            <small>
+              {soonDays} 天内到期 {soon.length} 项
+            </small>
+          </span>
+        </Link>
+      );
+    }
+    const groups = categoriesFor(active, currency, exchange);
+    const total = groups.reduce((sum, group) => sum + group.amount, 0);
+    return (
+      <div className="sub-widget-rows">
+        {groups.slice(0, capacity).map((group, index) => (
+          <Link
+            key={group.name}
+            to="/subscriptions"
+            className="sub-widget-category"
+            title={title}
+            style={
+              { '--sub-brand': categoryColors[index % categoryColors.length] } as CSSProperties
+            }
+          >
+            <span>
+              <strong>{group.name}</strong>
+              <small>{group.count} 项</small>
               <b>
-                {formatMinor(cost[currency] || 0, currency)}
-                <small> / 月</small>
+                {exchange && '≈'}
+                {formatMinor(group.amount, currency)}
               </b>
-              <span>
-                本月实际
-                <strong>{formatMinor(actual[currency] || 0, currency)}</strong>
-              </span>
-              <span>
-                预计支出
-                <strong>{formatMinor(expected[currency] || 0, currency)}</strong>
-              </span>
-            </Link>
-          ))}
-        </>
-      );
-    }
-    if (id === 'category-expenses') {
-      const currency =
-        selected ||
-        (records.rows.find((row) => text(row, 'status', 'active') === 'active')
-          ?.currency as string) ||
-        'CNY';
-      const groups = new Map<string, Service[]>();
-      for (const row of records.rows.filter(
-        (row) =>
-          text(row, 'status', 'active') === 'active' && text(row, 'currency', 'CNY') === currency,
-      )) {
-        const category = text(row, 'category') || '未分类';
-        groups.set(category, [...(groups.get(category) || []), asService(row)]);
-      }
-      const values = [...groups]
-        .map(([name, items]) => ({
-          name,
-          amount: monthlyCost(items)[currency] || 0,
-        }))
-        .sort((a, b) => b.amount - a.amount);
-      const max = Math.max(1, ...values.map((value) => value.amount));
-      if (!values.length)
-        return <WidgetEmpty to="/subscriptions">没有此币种的分类支出</WidgetEmpty>;
-      return (
-        <>
-          {values.slice(0, capacity).map((value) => (
-            <Link className="category-share" key={value.name} to="/subscriptions">
-              <span>
-                <span>{value.name}</span>
-                <strong>{formatMinor(value.amount, currency)}</strong>
-              </span>
-              <span className="completion-track">
-                <i style={{ width: (100 * value.amount) / max + '%' }} />
-              </span>
-            </Link>
-          ))}
-        </>
-      );
-    }
-    const upcoming =
-      id === 'upcoming-bills'
-        ? services
-            .flatMap((service) =>
-              billingDates(service, today, until).map((date) => ({
-                id: `${service.id}:${date}`,
-                source: service.id,
-                date,
-                title: text(
-                  records.rows.find((row) => row.id === service.id)!,
-                  'name',
-                ),
-                amount: service.price_minor,
-                currency: service.currency,
-                label: '扣费',
-              })),
-            )
-            .sort((a, b) => a.date.localeCompare(b.date))
-        : records.rows
-            .filter((row) => ['active', 'trial'].includes(text(row, 'status', 'active')))
-            .map((row) => {
-              const dates = [
-                { date: text(row, 'trial_end_date'), label: '试用结束' },
-                { date: text(row, 'cancel_before_date'), label: '取消截止' },
-                { date: text(row, 'next_billing_date'), label: '续期日期' },
-              ]
-                .filter((item) => item.date >= today)
-                .sort((a, b) => a.date.localeCompare(b.date));
-              return {
-                id: row.id,
-                source: row.id,
-                date: dates[0]?.date || '',
-                title: text(row, 'name'),
-                amount: number(row, 'price_minor'),
-                currency: text(row, 'currency', 'CNY'),
-                label: dates[0]?.label || '到期',
-              };
-            })
-            .filter((row) => row.date >= today && row.date <= until)
-            .sort((a, b) => a.date.localeCompare(b.date));
-    const rows = upcoming.filter((row) => !selected || row.currency === selected);
-    if (!rows.length)
+            </span>
+            <ProgressBar
+              value={group.amount}
+              maxValue={Math.max(1, total)}
+              aria-label={group.name + '月均费用占比'}
+            >
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+          </Link>
+        ))}
+      </div>
+    );
+  } catch (error) {
+    return <WidgetError error={error as Error} retry={retry} />;
+  }
+}
+
+export function Widget({ widget }: WidgetProps) {
+  const { widgetId: id, settings } = widget;
+  const capacity = useRowLimit(settings, id === 'category-expenses' ? 43 : 51);
+  const { records, today, items } = useSubscriptions();
+  if (records.error) return <WidgetError error={records.error} retry={records.refetch} />;
+  if (records.isPending) return <div className="widget-empty">正在读取订阅…</div>;
+  const selected = typeof settings.currency === 'string' ? settings.currency : '';
+  if (!items.length) return <WidgetEmpty to="/subscriptions">添加第一项订阅</WidgetEmpty>;
+  if (isSummary(id)) {
+    const active = items.filter((item) => item.active);
+    if (!active.length) return <WidgetEmpty to="/subscriptions">暂无有效订阅</WidgetEmpty>;
+    return (
+      <CostWidget
+        id={id}
+        active={active}
+        selected={selected}
+        today={today}
+        capacity={capacity}
+        retry={records.refetch}
+      />
+    );
+  }
+  const active = items.filter(
+    (item) =>
+      item.active && (!selected || item.currency === selected || id === 'subscription-count'),
+  );
+  const soon = active.filter((item) => isSoon(item));
+  if (id === 'subscription-count') {
+    return (
+      <Link
+        to="/subscriptions"
+        className="sub-widget-count"
+        aria-label={`共 ${items.length} 项订阅，${active.length} 项有效，${soon.length} 项在 ${soonDays} 天内到期`}
+      >
+        <span>
+          <b key={items.length}>{items.length}</b>
+          <Logos items={active} />
+        </span>
+        <small>
+          {active.length} 项有效 · {soon.length} 项即将到期
+        </small>
+      </Link>
+    );
+  }
+  const empty = (
+    <WidgetEmpty to="/subscriptions">
+      {selected ? `暂无 ${selected} 有效订阅` : '暂无有效订阅'}
+    </WidgetEmpty>
+  );
+  if (!active.length) return empty;
+  try {
+    const days = windowDays(settings);
+    const until = isoDay(addDays(parseISO(today), days));
+    const charges = id === 'upcoming-bills';
+    const entries = charges
+      ? eventsBetween(active, today, until, today).filter((event) => event.charge)
+      : active
+          .map((item) => {
+            const cancel = text(item.row, 'cancel_before_date');
+            if (validDay(cancel) && cancel >= today && cancel <= item.due)
+              return { item, date: cancel, label: '取消截止' };
+            return { item, date: item.due, label: eventLabel(item) };
+          })
+          .filter(({ date }) => date >= today && date <= until)
+          .sort((a, b) => a.date.localeCompare(b.date));
+    if (!entries.length)
       return (
         <WidgetEmpty to="/subscriptions">
-          未来 {windowDays(settings)} 天没有
-          {id === 'upcoming-bills' ? '预计扣费' : '即将到期的服务'}
+          未来 {days} 天没有{charges ? '自动扣费' : '即将到期的订阅'}
         </WidgetEmpty>
       );
     return (
-      <>
-        {rows.slice(0, capacity).map((row) => (
-          <Link
-            className="bill-entry"
-            title={row.title}
-            key={row.id}
-            to={`/subscriptions?id=${encodeURIComponent(row.source)}`}
-          >
-            <time>
-              {row.date.slice(8)}
-              <small>{Number(row.date.slice(5, 7))}月</small>
-            </time>
-            <div className="bill-service">
-              <span>{row.title}</span>
-              <small>{row.label}</small>
-            </div>
-            <span className="bill-price">{formatMinor(row.amount, row.currency)}</span>
-          </Link>
-        ))}
-      </>
+      <div className="sub-widget-rows">
+        {entries.slice(0, capacity).map(({ item, date, label }) => {
+          const countdown = daysLabel(differenceInCalendarDays(parseISO(date), parseISO(today)));
+          const when = shortDate(date, today) + label;
+          const detail = charges ? `${when} · ${countdown}` : `${countdown} · ${when}`;
+          return (
+            <Link
+              key={item.id + date}
+              className="sub-widget-event"
+              style={brandStyle(item.name)}
+              title={item.name + ' · ' + detail}
+              to={`/subscriptions?id=${encodeURIComponent(item.id)}`}
+            >
+              <AppIcon name={item.name} size={32} />
+              <span>
+                <strong>{item.name}</strong>
+                <small>{detail}</small>
+              </span>
+              <b>{formatMinor(item.price_minor, item.currency)}</b>
+            </Link>
+          );
+        })}
+      </div>
     );
   } catch (error) {
     return <WidgetError error={error as Error} retry={records.refetch} />;

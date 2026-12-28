@@ -1,85 +1,189 @@
 #root > .widget-body[data-view] {
-  .monthly-figure {
+  .sub-widget-count,
+  .sub-widget-fees {
     display: flex;
+    min-height: 100%;
     flex-direction: column;
     justify-content: center;
-    gap: 7px;
-    min-height: 100%;
+    gap: clamp(4px, 4vh, 10px);
   }
-  .monthly-figure > span {
-    font-size: clamp(11px, 4.5vw, 14px);
+  :is(.sub-widget-count, .sub-widget-fees, .sub-widget-rows) small {
     color: var(--muted);
+    font-size: clamp(11px, 4vw, 13px);
+    font-weight: 450;
   }
-  &[data-view='subscription-count'] .simple-count b,
-  .monthly-figure b {
-    color: light-dark(#bf4d3c, #ff967c);
+  .sub-widget-count > span,
+  .sub-widget-summary,
+  .sub-widget-logos {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
-  .monthly-figure b {
+  .sub-widget-logos {
+    gap: 0;
+  }
+  .sub-widget-logos > span + span {
+    margin-left: -4px;
+  }
+  .sub-widget-logos:empty {
+    display: none;
+  }
+  .sub-widget-count b {
+    font-size: clamp(26px, min(22vw, 42vh), 60px);
+    line-height: 1.05;
+    font-weight: 680;
+    letter-spacing: -0.03em;
+  }
+  .sub-widget-fee {
+    display: grid;
+    gap: 3px;
+  }
+  .sub-widget-fee b {
+    font-size: clamp(21px, min(11vw, 26vh), 40px);
     line-height: 1.2;
-    font-size: clamp(19px, min(10vw, 27vh), 40px);
+    font-weight: 680;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
-  .monthly-figure small {
-    font-size: 0.5em;
+  .sub-widget-fee b[data-long] {
+    font-size: clamp(15px, 6.7vw, 24px);
   }
-  .category-share {
+  .sub-widget-summary {
+    padding-top: 6px;
+  }
+  .sub-widget-rows {
     display: grid;
-    gap: 5px;
-    padding-block: 5px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    align-content: start;
   }
-  .category-share > span:first-child,
-  .monthly-figure > span {
+  .sub-widget-event {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 5px;
+    gap: 8px;
+    padding: 5px 8px;
+    background: linear-gradient(
+      105deg,
+      color-mix(in srgb, var(--sub-brand) 17%, transparent),
+      color-mix(in srgb, var(--sub-brand) 5%, transparent)
+    );
+    border-radius: var(--radius);
+    align-items: center;
+    height: 45px;
+    min-width: 0;
   }
-  .category-share > span > span {
-    overflow: hidden;
+  .sub-widget-event > span:nth-child(2) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    min-width: 0;
+  }
+  .sub-widget-rows :is(strong, small, b) {
     white-space: nowrap;
+    overflow: hidden;
     text-overflow: ellipsis;
   }
-  .monthly-figure strong,
-  .category-share strong {
-    color: var(--foreground);
-    white-space: nowrap;
-    font-weight: 560;
-  }
-  .category-share .completion-track {
-    height: 6px;
-    background: color-mix(in srgb, var(--slip) 12%, transparent);
-  }
-  .category-share .completion-track i {
-    background: var(--slip);
-  }
-  .bill-entry {
-    min-height: 43px;
-  }
-  .bill-entry time {
-    display: grid;
-    justify-items: center;
-    min-width: 32px;
-    background: color-mix(in srgb, var(--slip) 12%, transparent);
-    border-radius: 9px;
-    color: var(--slip);
+  .sub-widget-rows b {
+    margin-left: auto;
+    max-width: 45%;
+    flex: none;
     font-weight: 620;
-    padding: 3px 0;
-    line-height: 1.2;
+    font-size: clamp(12px, 4.6vw, 15px);
   }
-  .bill-entry small {
-    font-size: 10px;
-    font-weight: 400;
+  .sub-widget-event small {
+    font-size: 11px;
   }
-  .bill-service {
-    flex: 1;
-    min-width: 0;
+  .sub-widget-rows strong {
+    font-size: clamp(12px, 4.5vw, 14px);
+    font-weight: 580;
+  }
+  .sub-widget-category {
     display: grid;
-    gap: 2px;
+    align-content: center;
+    height: 37px;
+    gap: 5px;
   }
-  .bill-service small {
-    color: var(--muted);
+  .sub-widget-category > span {
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+    min-width: 0;
   }
-  .bill-price {
-    font-weight: 600;
+  .sub-widget-category small {
+    flex: none;
+  }
+  .sub-widget-category [data-slot='progress-bar-track'] {
+    background: color-mix(in srgb, var(--sub-brand) 13%, transparent);
+    height: 5px;
+    border-radius: var(--radius);
+  }
+  .sub-widget-category [data-slot='progress-bar-fill'] {
+    border-radius: inherit;
+    background: var(--sub-brand);
+    transform-origin: left;
+    transition: none;
+  }
+  @media (height<110px) {
+    .sub-widget-summary {
+      display: none;
+    }
+  }
+  @media (width<210px) {
+    .sub-widget-count small {
+      font-size: 10px;
+    }
+    .sub-widget-event {
+      padding-inline: 5px;
+      gap: 5px;
+    }
+    .sub-widget-event .sub-icon {
+      display: none;
+    }
+  }
+  @media (width<155px) {
+    .sub-widget-count .sub-icon:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .sub-widget-event {
+      border: 1px solid CanvasText;
+    }
+    .sub-widget-category [data-slot='progress-bar-fill'] {
+      background: Highlight;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not(.reduce-motion) & {
+      .sub-widget-count b,
+      .sub-widget-fee b,
+      .sub-widget-rows a {
+        animation: sub-value-in 200ms var(--ease-out) backwards;
+      }
+      .sub-widget-rows a:nth-child(2) {
+        animation-delay: 30ms;
+      }
+      .sub-widget-rows a:nth-child(3) {
+        animation-delay: 60ms;
+      }
+      .sub-widget-category [data-slot='progress-bar-fill'] {
+        animation: sub-draw 240ms var(--ease-out);
+      }
+      .sub-widget-rows a,
+      .sub-widget-logos .sub-icon,
+      .sub-widget-event .sub-icon {
+        transition: transform 160ms var(--ease-out);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .sub-widget-rows a:active {
+          transform: scale(0.98);
+        }
+        .sub-widget-rows a:hover .sub-icon {
+          transform: rotate(-5deg) translateY(-1px);
+        }
+        a:hover .sub-widget-logos .sub-icon + .sub-icon {
+          transform: translateX(3px);
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,38 @@
+.sub-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 24%;
+  corner-shape: var(--ui-corner-shape);
+  box-shadow: 0 0.06em 0.2em rgb(10 19 42 / 10%);
+  line-height: 1;
+  vertical-align: middle;
+  user-select: none;
+  forced-color-adjust: none;
+}
+.sub-icon svg {
+  width: 74%;
+  height: 74%;
+}
+.sub-icon[data-full] svg {
+  width: 100%;
+  height: 100%;
+}
+.sub-icon span {
+  font-size: 0.52em;
+  font-weight: 700;
+}
+.sub-icon[data-app='美团'] span,
+.sub-icon [data-length='2'] {
+  font-size: 0.4em;
+}
+.sub-icon[data-app='爱奇艺'] span,
+.sub-icon [data-length='3'] {
+  font-size: 0.31em;
+}
+.sub-icon[data-app='Spotify'] svg,
+.sub-icon[data-app='腾讯视频'] svg {
+  width: 82%;
+  height: 82%;
+}

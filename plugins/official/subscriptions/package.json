@@ -44,6 +44,7 @@
     "react-router": "^7.0.0",
     "recharts": "^3.0.0",
     "rrule": "^2.8.1",
+    "simple-icons": "14.15.0",
     "zod": "^4.0.0",
     "zustand": "^5.0.16",
     "@islune/official-plugin-tools": "workspace:*"

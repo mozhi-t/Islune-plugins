@@ -1,5 +1,6 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
+  "maintenance": "subscription_maintenance",
   "tables": [
     {
       "name": "services",
@@ -10,20 +11,6 @@
           "notes",
           "url"
         ]
-      },
-      "notification": {
-        "at": "next_billing_date",
-        "localTime": "09:00",
-        "advance": "reminder_days",
-        "unitMinutes": 1440,
-        "filter": {
-          "status": [
-            "active",
-            "trial"
-          ]
-        },
-        "title": "订阅即将扣费",
-        "body": "name"
       },
       "columns": [
         {
@@ -91,7 +78,7 @@
         {
           "name": "auto_renew",
           "type": "INTEGER",
-          "default": 1,
+          "default": 0,
           "notNull": true
         },
         {

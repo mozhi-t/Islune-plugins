@@ -152,6 +152,12 @@ export function renderDesktopPlugin(
   );
   // Page layout depends on font metrics. Small widgets use only the faces in their CSS.
   function mount() {
+    // The frame type is fixed. Checking the entire document with :root:has() on every
+    // focus or hover change forces Chromium to restyle the page behind a sheet.
+    document.documentElement.toggleAttribute(
+      'data-widget-frame',
+      !!widget && !configureWidget && !pluginSettings,
+    );
     createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[initial]}>
