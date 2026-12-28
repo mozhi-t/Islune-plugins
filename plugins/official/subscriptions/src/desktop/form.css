@@ -4,7 +4,7 @@
   max-height: calc(100dvh - 24px);
 }
 .islune-sheet-content.sub-sheet-add {
-  height: 632px;
+  height: 672px;
 }
 /* @islune/ui portals the select list into the sheet dialog. Let it open above the
    panel without making any content outside the sheet body scrollable. */
@@ -320,7 +320,7 @@
     max-height: calc(100dvh - 16px);
   }
   .islune-sheet-content.sub-sheet-add {
-    height: 692px;
+    height: 732px;
   }
 }
 @media (forced-colors: active) {

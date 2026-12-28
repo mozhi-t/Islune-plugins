@@ -19,6 +19,63 @@
 .sub-page .page-header-meta {
   max-width: 100%;
 }
+/* A sliding indicator can still cover the previous tab during a quick reversal. */
+.sub-page .page-header-meta [data-slot='tabs-indicator'] {
+  pointer-events: none;
+}
+/* Extend the moving content to the frame edges, retaining the host page gutters
+   and enough space for card shadows and keyboard focus outlines. */
+.sub-viewport {
+  --sub-gutter: clamp(16px, 3.5vw, 40px);
+  isolation: isolate;
+  margin: -10px calc(-1 * var(--sub-gutter)) -18px;
+  padding-block: 10px 18px;
+  overflow: clip;
+}
+.sub-views {
+  position: relative;
+  display: grid;
+  grid-template-columns: 100% 100%;
+  align-items: start;
+  transition-property: none;
+}
+.sub-views > [role='tabpanel'] {
+  grid-row: 1;
+  min-width: 0;
+  padding-inline: var(--sub-gutter);
+}
+.sub-views > .sub-main {
+  grid-column: 1 / 2;
+}
+.sub-calendar-panel {
+  grid-column: 2 / 3;
+}
+/* Keep outgoing pixels available until the slide ends. Skipping the inactive
+   subtree also removes its controls from keyboard navigation. */
+.sub-viewport:not([data-moving]) .sub-views > [aria-hidden='true'] {
+  content-visibility: hidden;
+  height: 0;
+  overflow: clip;
+}
+@supports not (content-visibility: hidden) {
+  .sub-viewport:not([data-moving]) .sub-views > [aria-hidden='true'] {
+    display: none;
+  }
+}
+.sub-viewport[data-moving] .sub-views::after {
+  content: '';
+  position: absolute;
+  inset: 0 -100% 0 0;
+  z-index: 1;
+}
+.sub-views[data-calendar] {
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .sub-viewport[data-moving] .sub-views {
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
 .sub-empty {
   margin: 0;
   padding: clamp(65px, 19dvh, 210px) 0;

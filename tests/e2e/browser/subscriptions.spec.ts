@@ -178,6 +178,7 @@ test('a long subscription form scrolls inside the bottom sheet while its heading
     .click();
   const dialog = page.getByRole('dialog', { name: '添加订阅', exact: true });
   await expectBottomSheet(dialog);
+  expect((await dialog.boundingBox())!.height).toBeCloseTo(576, 0);
   await dialog.getByRole('button', { name: '自定义', exact: true }).click();
   await dialog.getByRole('button', { name: '更多设置' }).click();
   await expect
@@ -407,7 +408,7 @@ test.describe('subscription management', () => {
     await seed(page, services, { statsCurrency: 'EUR' });
     await page.addInitScript(() => sessionStorage.setItem('rates', 'offline'));
     await page.goto('/subscriptions');
-    const warning = page.locator('.sub-rate-notice');
+    const warning = page.getByRole('tabpanel').locator('.sub-rate-notice');
     await expect(warning).toContainText('订阅含多种币种');
     await expect(warning).toContainText('无法获取完整汇率');
     await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥11.00');
@@ -628,7 +629,7 @@ test.describe('subscription management', () => {
     await expectBottomSheet(sheet);
     await expect(sheet.getByRole('textbox', { name: '服务名称' })).toHaveCount(0);
     await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', /搜索 \d{3} 个应用/);
-    expect((await sheet.boundingBox())!.height).toBeGreaterThan(610);
+    expect((await sheet.boundingBox())!.height).toBeCloseTo(672, 0);
     const tiles = sheet.locator('.sub-choice');
     const initialCount = await tiles.count();
     expect(initialCount).toBeGreaterThan(5);
@@ -661,7 +662,7 @@ test.describe('subscription management', () => {
     await clickSheetOption(page, '每季');
     await expect(sheet.getByRole('switch', { name: '自动续费' })).not.toBeChecked();
     await sheet.getByRole('button', { name: /选择到期日期/ }).click();
-    await page.locator('[data-slot="calendar-cell"]').filter({ hasText: /^20$/ }).click();
+    await page.getByRole('button', { name: /2026年9月20日/ }).click();
     await sheet.getByRole('button', { name: '保存订阅' }).click();
     const card = page.getByRole('article', { name: '夸克网盘' });
     await expect(card).toContainText('9月20日');
@@ -687,11 +688,15 @@ test.describe('subscription management', () => {
       defaultReminderDays: 1,
       defaultAutoRenew: true,
     });
-    await page.setViewportSize({ width: 375, height: 670 });
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/subscriptions');
     await page.getByRole('button', { name: '添加订阅', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: '添加订阅' });
     await expectBottomSheet(sheet);
+    expect((await sheet.boundingBox())!.height).toBeCloseTo(732, 0);
+    await page.setViewportSize({ width: 375, height: 670 });
+    await expectBottomSheet(sheet);
+    expect((await sheet.boundingBox())!.height).toBeCloseTo(654, 0);
     await sheet.getByRole('searchbox').fill('我的自定义服务');
     await sheet.getByRole('button', { name: '用这个名称自定义订阅' }).click();
     await expect(sheet.getByRole('textbox', { name: '服务名称' })).toHaveValue('我的自定义服务');
@@ -751,6 +756,142 @@ test.describe('subscription management', () => {
     await page.getByRole('tab', { name: '续费日历' }).click();
     await page.getByRole('button', { name: '下个月' }).click();
     await expect(page.locator('.sub-events')).toContainText('10月31日');
+  });
+
+  test('view switch slides both panels together with a fixed header and clear edges', async ({
+    page,
+  }) => {
+    await seed(page);
+    await page.goto('/subscriptions');
+    await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥151.00');
+    const viewport = page.locator('.sub-viewport');
+    const rail = page.locator('.sub-views');
+    const overview = page.getByRole('tab', { name: '订阅总览' });
+    const calendar = page.getByRole('tab', { name: '续费日历' });
+    const header = page.locator('.page-header');
+    const origin = await header.boundingBox();
+    const start = await page.locator('.sub-overview').boundingBox();
+    await expect(overview.locator('[data-slot="tabs-indicator"]')).toHaveCSS(
+      'pointer-events',
+      'none',
+    );
+    await expect(rail).toHaveCSS('transform', 'none');
+    await expect(page.getByRole('tabpanel')).toHaveCount(1);
+    await expect(page.getByRole('tabpanel')).toHaveAttribute(
+      'id',
+      (await overview.getAttribute('aria-controls'))!,
+    );
+
+    // Sample the actual CSS transition at a known time, independent of machine speed.
+    await rail.evaluate((element) => {
+      function sample(event: Event) {
+        if (event.target !== element) return;
+        const transition = element
+          .getAnimations()
+          .find((a) => a instanceof CSSTransition && a.transitionProperty === 'transform');
+        if (!transition) return;
+        const duration = Number(transition.effect!.getTiming().duration);
+        transition.currentTime = duration / 5;
+        const bounds = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        Object.assign(window, {
+          slideSample: {
+            panel: bounds('.sub-overview').x,
+            list: bounds('.sub-grid').x,
+            incoming: bounds('.sub-schedule').x,
+            width: bounds('.sub-views').width,
+            header: [bounds('.page-header').x, bounds('.page-header').y],
+            filters: [
+              getComputedStyle(element).filter,
+              getComputedStyle(element.parentElement!, '::before').backdropFilter,
+              getComputedStyle(element.parentElement!, '::after').backdropFilter,
+            ],
+          },
+        });
+        element.removeEventListener('transitionrun', sample);
+      }
+      element.addEventListener('transitionrun', sample);
+    });
+
+    await calendar.click();
+    await expect(page.getByRole('tabpanel', { name: '续费日历' })).toHaveCount(1);
+    await expect(page.getByRole('tabpanel')).toHaveAttribute(
+      'id',
+      (await calendar.getAttribute('aria-controls'))!,
+    );
+    await expect(viewport).not.toHaveAttribute('data-moving');
+    const sample = await page.evaluate(
+      () =>
+        (
+          window as Window & {
+            slideSample: {
+              panel: number;
+              list: number;
+              incoming: number;
+              width: number;
+              header: number[];
+              filters: string[];
+            };
+          }
+        ).slideSample,
+    );
+    expect(sample.header).toEqual([origin!.x, origin!.y]);
+    expect(sample.panel).toBeLessThan(start!.x);
+    expect(sample.panel).toBeGreaterThan(start!.x - sample.width);
+    expect(sample.list).toBeCloseTo(sample.panel, 1);
+    expect(sample.incoming - sample.panel).toBeCloseTo(sample.width, 1);
+    expect(sample.filters).toEqual(['none', 'none', 'none']);
+    await expect(page.getByRole('tabpanel')).toHaveCount(1);
+    await page.locator('[data-day="2026-09-05"]').click();
+    await expect(page.locator('.sub-events')).toContainText('腾讯视频');
+    // Use actual coordinates so Playwright cannot wait out the moving indicator.
+    const target = await calendar.boundingBox();
+    await overview.click();
+    await page.mouse.click(target!.x + target!.width / 2, target!.y + target!.height / 2);
+    await expect(calendar).toHaveAttribute('aria-selected', 'true');
+    await expect(viewport).not.toHaveAttribute('data-moving');
+    await expect(page.locator('.sub-events')).toContainText('腾讯视频');
+    await expect(page.locator('.sub-event')).toHaveCount(1);
+    await overview.click();
+    await expect(viewport).not.toHaveAttribute('data-moving');
+    await expect(rail).toHaveCSS('transform', 'none');
+    expect(await header.boundingBox()).toEqual(origin);
+    expect(await page.locator('.sub-overview').boundingBox()).toEqual(start);
+    expect(
+      await page.locator('.content').evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  });
+
+  test('keyboard selection never enters the outgoing panel and either reduced-motion setting skips sliding', async ({
+    page,
+  }) => {
+    await seed(page);
+    await page.goto('/subscriptions');
+    const calendar = page.getByRole('tab', { name: '续费日历' });
+    const overview = page.getByRole('tab', { name: '订阅总览' });
+    const viewport = page.locator('.sub-viewport');
+    await overview.press('ArrowRight');
+    await expect(calendar).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Tab');
+    await expect(viewport).not.toHaveAttribute('data-moving');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.sub-main'))).toBe(false);
+    await calendar.press('ArrowLeft');
+    await expect(overview).toHaveAttribute('aria-selected', 'true');
+    await expect(viewport).not.toHaveAttribute('data-moving');
+    for (const mode of ['app', 'os']) {
+      await page
+        .locator('html')
+        .evaluate((el, app) => el.classList.toggle('reduce-motion', app), mode === 'app');
+      if (mode === 'os') await page.emulateMedia({ reducedMotion: 'reduce' });
+      await calendar.click();
+      await expect(page.getByRole('tabpanel', { name: '续费日历' })).toHaveCount(1);
+      await expect(page.locator('.sub-views')).toHaveCSS('transition-property', 'none');
+      expect(await page.locator('.sub-views').evaluate((el) => el.getAnimations().length)).toBe(0);
+      expect(await viewport.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+      await overview.click();
+      await expect(viewport).not.toHaveAttribute('data-moving');
+      await expect(page.locator('.sub-views')).toHaveCSS('transform', 'none');
+    }
   });
 
   test('calendar navigation and manual renewal update the same card', async ({ page }) => {
@@ -878,6 +1019,12 @@ test.describe('subscription management', () => {
     await expect(cards).toHaveCount(1);
     await expect(cards).toHaveAccessibleName('订阅1002');
     await expect(page.locator('.sub-forecast .sub-amount')).toHaveText('¥250.75');
+    await page.getByRole('tab', { name: '续费日历' }).click();
+    await expect(page.locator('.sub-monthly')).toContainText('¥250.75');
+    await expect(page.locator('.sub-event').first()).toBeVisible();
+    expect(await page.locator('.sub-event').count()).toBeLessThan(rows.length);
+    await page.getByRole('tab', { name: '订阅总览' }).click();
+    await expect(page.getByRole('searchbox')).toHaveValue('订阅1002');
   });
 
   test('each dashboard size shows only subscriptions and respects the configured range and currency', async ({

@@ -1,4 +1,13 @@
-import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -50,13 +59,34 @@ import { useRevealMore } from './useRevealMore';
 import './subscriptions.css';
 
 const pages = [
-  { value: 'overview', label: '订阅总览', icon: <LayoutGrid size={15} /> },
-  { value: 'calendar', label: '续费日历', icon: <CalendarDays size={15} /> },
+  {
+    value: 'overview',
+    label: '订阅总览',
+    icon: <LayoutGrid size={15} />,
+  },
+  {
+    value: 'calendar',
+    label: '续费日历',
+    icon: <CalendarDays size={15} />,
+  },
 ];
 const sorts = { due: '按到期日期', name: '按服务名称', price: '按价格从高到低（同币种）' };
 const movement = { duration: 0.2, ease: [0.23, 1, 0.32, 1] as const };
 type Editor = { key: number; open: boolean; item?: Subscription; snapshot?: Subscription[] };
 type Menu = { anchor: HTMLButtonElement; item: Subscription };
+
+// SegmentedControl generates the active tab's aria-controls ID. Our panels
+// live outside the header so that the header can stay still during a slide.
+function linkSelectedPanel(panel: HTMLDivElement | null) {
+  if (!panel) return;
+  // Allow the tab list to finish mounting its collection first.
+  const frame = requestAnimationFrame(() => {
+    const tab = panel.closest('.sub-page')?.querySelector('[role="tab"][aria-selected="true"]');
+    const id = tab?.getAttribute('aria-controls');
+    if (id) panel.id = id;
+  });
+  return () => cancelAnimationFrame(frame);
+}
 
 const SubscriptionGrid = memo(function SubscriptionGrid({
   visible,
@@ -122,6 +152,15 @@ export default function Subscriptions() {
   const notify = useAppStore((s) => s.notify);
   const reduced = useReducedUiMotion();
   const [page, setPage] = useState('overview');
+  const [sliding, setSliding] = useState(false);
+  const calendar = page === 'calendar';
+  const moving = sliding && !reduced;
+  useEffect(() => {
+    if (!sliding) return;
+    // A hidden frame or a change to reduced motion can cancel the transition.
+    const stop = window.setTimeout(() => setSliding(false), reduced ? 0 : 400);
+    return () => window.clearTimeout(stop);
+  }, [page, sliding, reduced]);
   const [editor, setEditor] = useState<Editor>();
   // Wait for the actual sheet exit before laying out a refreshed grid.
   const items = editor?.snapshot ?? current;
@@ -242,14 +281,41 @@ export default function Subscriptions() {
   );
   const actionItem = menu?.item;
   const canPause = actionItem && (actionItem.active || actionItem.expired);
+  // Prepare the calendar after the overview's first paint. Both panels retain
+  // their local state and don't need to remount when the direction reverses.
+  const schedule = useMemo(
+    () =>
+      records.data ? (
+        <RenewalCalendar items={items} today={today} onEdit={edit} settlement={settlement} />
+      ) : null,
+    [records.data, items, today, edit, settlement],
+  );
+  const standbySchedule = useDeferredValue(schedule, null);
   if (records.isPending) return <PageLoading label="正在加载订阅" />;
   const animated = !reduced && !query;
   return (
-    <div className="sub-page">
+    <div
+      className="sub-page"
+      onKeyDownCapture={(event) => {
+        // Finish the move before Tab traverses the newly selected panel.
+        if (moving && event.key === 'Tab') setSliding(false);
+      }}
+    >
       <PageHeader
         title="订阅管理"
         meta={
-          <SegmentedControl label="订阅视图" value={page} options={pages} onValueChange={setPage} />
+          <SegmentedControl
+            label="订阅视图"
+            value={page}
+            options={pages}
+            onValueChange={(next) => {
+              if (next === page) return;
+              setMenu(undefined);
+              setSortAnchor(null);
+              setSliding(!reduced);
+              setPage(next);
+            }}
+          />
         }
         actions={
           <Button variant="primary" onClick={() => edit()} disabled={!!records.error}>
@@ -260,99 +326,128 @@ export default function Subscriptions() {
       />
       {records.error ? (
         <QueryError error={records.error} retry={records.refetch} />
-      ) : page === 'calendar' ? (
-        <RenewalCalendar items={items} today={today} onEdit={edit} settlement={settlement} />
       ) : (
-        <div className="sub-main">
-          <Overview items={items} today={today} settlement={settlement} onFilter={showFilter} />
-          {!items.length ? (
-            <p className="sub-empty">当前无任何订阅</p>
-          ) : (
-            <>
-              <div className="sub-toolbar">
-                <h2>
-                  我的订阅 <span>{visible.length}</span>
-                </h2>
-                <Search
-                  label="搜索订阅"
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="搜索名称、分类或备注"
-                />
-                <Select
-                  className="sub-status"
-                  variant="secondary"
-                  aria-label="筛选订阅"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  {Object.entries(filters).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-                <Button
-                  isIconOnly
-                  variant="ghost"
-                  aria-label="订阅排序"
-                  title="订阅排序"
-                  aria-expanded={!!sortAnchor}
-                  aria-haspopup="menu"
-                  onClick={(e) => setSortAnchor(e.currentTarget)}
-                >
-                  <ArrowDownUp size={17} />
-                </Button>
-                <FloatingMenu
-                  label="订阅排序"
-                  anchor={sortAnchor}
-                  open={!!sortAnchor}
-                  placement="bottom-end"
-                  onOpenChange={(open) => {
-                    if (!open) setSortAnchor(null);
-                  }}
-                >
-                  {Object.entries(sorts).map(([id, title]) => (
-                    <FloatingMenuItem key={id} checked={sort === id} onSelect={() => setSort(id)}>
-                      {title}
-                    </FloatingMenuItem>
-                  ))}
-                </FloatingMenu>
-                <Button
-                  isIconOnly
-                  variant="ghost"
-                  aria-label={list ? '卡片视图' : '列表视图'}
-                  title={list ? '卡片视图' : '列表视图'}
-                  onClick={() => setView(list ? 'cards' : 'list')}
-                >
-                  {list ? <LayoutGrid size={18} /> : <List size={19} />}
-                </Button>
-              </div>
-              <SubscriptionGrid
-                visible={visible}
-                today={today}
-                animated={animated}
-                list={list}
-                layout={`${list}-${sort}-${filter}`}
-                menuId={actionItem?.id}
-                onMenu={openMenu}
-                onEdit={edit}
-                onRenew={renew}
-              />
-              {!visible.length && (
-                <Empty
-                  title={
-                    query
-                      ? '没有找到匹配的订阅'
-                      : filter === 'soon'
-                        ? '近 7 天没有订阅到期'
-                        : '没有符合条件的订阅'
-                  }
-                  action={<Button onClick={() => showFilter('all')}>查看全部订阅</Button>}
-                />
+        <div className="sub-viewport" data-moving={moving || undefined}>
+          <div
+            className="sub-views"
+            data-calendar={calendar || undefined}
+            onTransitionEnd={(event) => {
+              if (event.target === event.currentTarget && event.propertyName === 'transform')
+                setSliding(false);
+            }}
+          >
+            <div
+              className="sub-main"
+              role="tabpanel"
+              aria-label="订阅总览"
+              ref={calendar ? undefined : linkSelectedPanel}
+              aria-hidden={calendar || undefined}
+            >
+              <Overview items={items} today={today} settlement={settlement} onFilter={showFilter} />
+              {!items.length ? (
+                <p className="sub-empty">当前无任何订阅</p>
+              ) : (
+                <>
+                  <div className="sub-toolbar">
+                    <h2>
+                      我的订阅 <span>{visible.length}</span>
+                    </h2>
+                    <Search
+                      label="搜索订阅"
+                      value={query}
+                      onChange={setQuery}
+                      placeholder="搜索名称、分类或备注"
+                    />
+                    <Select
+                      className="sub-status"
+                      variant="secondary"
+                      aria-label="筛选订阅"
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      {Object.entries(filters).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      aria-label="订阅排序"
+                      title="订阅排序"
+                      aria-expanded={!!sortAnchor}
+                      aria-haspopup="menu"
+                      onClick={(e) => setSortAnchor(e.currentTarget)}
+                    >
+                      <ArrowDownUp size={17} />
+                    </Button>
+                    <FloatingMenu
+                      label="订阅排序"
+                      anchor={sortAnchor}
+                      open={!!sortAnchor}
+                      placement="bottom-end"
+                      onOpenChange={(open) => {
+                        if (!open) setSortAnchor(null);
+                      }}
+                    >
+                      {Object.entries(sorts).map(([id, title]) => (
+                        <FloatingMenuItem
+                          key={id}
+                          checked={sort === id}
+                          onSelect={() => setSort(id)}
+                        >
+                          {title}
+                        </FloatingMenuItem>
+                      ))}
+                    </FloatingMenu>
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      aria-label={list ? '卡片视图' : '列表视图'}
+                      title={list ? '卡片视图' : '列表视图'}
+                      onClick={() => setView(list ? 'cards' : 'list')}
+                    >
+                      {list ? <LayoutGrid size={18} /> : <List size={19} />}
+                    </Button>
+                  </div>
+                  <SubscriptionGrid
+                    visible={visible}
+                    today={today}
+                    animated={animated}
+                    list={list}
+                    layout={`${list}-${sort}-${filter}`}
+                    menuId={actionItem?.id}
+                    onMenu={openMenu}
+                    onEdit={edit}
+                    onRenew={renew}
+                  />
+                  {!visible.length && (
+                    <Empty
+                      title={
+                        query
+                          ? '没有找到匹配的订阅'
+                          : filter === 'soon'
+                            ? '近 7 天没有订阅到期'
+                            : '没有符合条件的订阅'
+                      }
+                      action={<Button onClick={() => showFilter('all')}>查看全部订阅</Button>}
+                    />
+                  )}
+                </>
               )}
-            </>
-          )}
+            </div>
+
+            <div
+              className="sub-calendar-panel"
+              role="tabpanel"
+              aria-label="续费日历"
+              ref={calendar ? linkSelectedPanel : undefined}
+              aria-hidden={!calendar || undefined}
+            >
+              {calendar ? schedule : standbySchedule}
+            </div>
+          </div>
         </div>
       )}
       <FloatingMenu

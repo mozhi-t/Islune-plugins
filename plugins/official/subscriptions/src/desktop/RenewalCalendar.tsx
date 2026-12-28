@@ -10,6 +10,48 @@ import {
   type Subscription,
   type SubscriptionEvent,
 } from '../subscriptions';
+import { useRevealMore } from './useRevealMore';
+
+// The calendar is prepared off-screen for the next slide. Keep its event list
+// bounded even when hundreds of subscriptions renew on the same day.
+function Agenda({
+  entries,
+  today,
+  onEdit,
+}: {
+  entries: SubscriptionEvent[];
+  today: string;
+  onEdit: (item: Subscription) => void;
+}) {
+  const { limit, hasMore, more, showMore } = useRevealMore(entries.length, 16, '80px');
+  return (
+    <div className="sub-events">
+      {!entries.length && <p className="muted">没有续费或到期的订阅</p>}
+      {entries.slice(0, limit).map(({ item, date, label }) => (
+        <Button
+          key={item.id + date}
+          className="sub-event"
+          variant="ghost"
+          onClick={() => onEdit(item)}
+        >
+          <AppIcon name={item.name} size={34} />
+          <span>
+            <strong>{item.name}</strong>
+            <small>
+              <time dateTime={date}>{shortDate(date, today)}</time> · {label}
+            </small>
+          </span>
+          <b>{formatMinor(item.price_minor, item.currency)}</b>
+        </Button>
+      ))}
+      {hasMore && (
+        <Button ref={more} variant="ghost" onClick={showMore}>
+          显示更多续费安排
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export function RenewalCalendar({
   items,
@@ -137,26 +179,7 @@ export function RenewalCalendar({
               </Button>
             )}
           </div>
-          <div key={selected || month} className="sub-events">
-            {!visible.length && <p className="muted">没有续费或到期的订阅</p>}
-            {visible.map(({ item, date, label }) => (
-              <Button
-                key={item.id + date}
-                className="sub-event"
-                variant="ghost"
-                onClick={() => onEdit(item)}
-              >
-                <AppIcon name={item.name} size={34} />
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    <time dateTime={date}>{shortDate(date, today)}</time> · {label}
-                  </small>
-                </span>
-                <b>{formatMinor(item.price_minor, item.currency)}</b>
-              </Button>
-            ))}
-          </div>
+          <Agenda key={selected || month} entries={visible} today={today} onEdit={onEdit} />
         </section>
       </div>
     </I18nProvider>
