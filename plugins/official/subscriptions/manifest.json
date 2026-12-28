@@ -1,24 +1,19 @@
 {
   "id": "official.subscriptions",
-  "name": "订阅与开销",
+  "name": "订阅管理",
   "version": "1.0.1",
   "apiVersion": "1.x",
   "dbNamespace": "subs",
   "author": "Islune",
-  "description": "看清每一笔订阅，管理扣费日期、付款记录与月度开销。",
-  "permissions": [
-    "storage.own",
-    "resources.read",
-    "resources.write",
-    "notifications.send"
-  ],
+  "description": "查看每月订阅费用、续费日历和即将到期的服务。",
+  "permissions": ["storage.own", "resources.read", "resources.write", "notifications.send"],
   "contributes": {
     "pages": [
       {
         "id": "subscriptions",
         "path": "ui/index.html",
         "icon": "credit-card",
-        "name": "订阅与开销"
+        "name": "订阅管理"
       }
     ],
     "sidebar": [
@@ -26,7 +21,7 @@
         "id": "nav-subscriptions",
         "pageId": "subscriptions",
         "icon": "credit-card",
-        "name": "订阅与开销"
+        "name": "订阅管理"
       }
     ],
     "commands": [
@@ -40,30 +35,14 @@
       {
         "type": "services",
         "table": "services",
-        "actions": [
-          "read",
-          "create"
-        ],
+        "actions": ["read", "create"],
         "name": "services",
         "id": "resource-services"
       },
       {
-        "type": "payments",
-        "table": "payments",
-        "actions": [
-          "read",
-          "create"
-        ],
-        "name": "payments",
-        "id": "resource-payments"
-      },
-      {
         "type": "categories",
         "table": "categories",
-        "actions": [
-          "read",
-          "create"
-        ],
+        "actions": ["read", "create"],
         "name": "categories",
         "id": "resource-categories"
       }
@@ -72,11 +51,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
-    "actions": [
-      "list_records",
-      "save_record",
-      "delete_record"
-    ],
+    "actions": ["list_records", "save_record", "delete_record"],
     "surface": "embedded"
   },
   "systemVersion": "1.0"

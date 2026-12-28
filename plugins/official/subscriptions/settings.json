@@ -78,7 +78,7 @@
           "key": "defaultAutoRenew",
           "label": "默认自动续费",
           "type": "boolean",
-          "default": true
+          "default": false
         },
         {
           "key": "defaultReminderDays",
@@ -99,7 +99,7 @@
           "key": "defaultView",
           "label": "默认布局",
           "type": "select",
-          "default": "list",
+          "default": "cards",
           "choices": [
             {
               "value": "list",
@@ -115,7 +115,7 @@
           "key": "defaultFilter",
           "label": "默认筛选",
           "type": "select",
-          "default": "active",
+          "default": "all",
           "choices": [
             {
               "value": "active",
@@ -137,7 +137,7 @@
         },
         {
           "key": "statsCurrency",
-          "label": "默认统计币种",
+          "label": "总览首选币种",
           "type": "select",
           "default": "CNY",
           "choices": [

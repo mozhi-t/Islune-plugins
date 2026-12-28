@@ -28,10 +28,10 @@
     },
     {
       "id": "official.subscriptions",
-      "name": "订阅与开销",
-      "nameEn": "Subscriptions & Expenses",
+      "name": "订阅管理",
+      "nameEn": "Subscription Manager",
       "version": "1.0.1",
-      "description": "管理订阅、扣费日期、付款记录和月度开销。",
+      "description": "查看每月订阅费用、续费日历和即将到期的服务。",
       "minimumHostVersion": "0.1.0"
     },
     {

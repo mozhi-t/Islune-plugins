@@ -7,7 +7,8 @@
         "w": 4,
         "h": 3
       },
-      "name": "月均订阅成本",
+      "name": "本月预计扣费",
+      "icon": "wallet",
       "entrypoint": "monthly_cost",
       "group": "统计",
       "preview": {
@@ -25,13 +26,11 @@
         "h": 3
       },
       "name": "即将扣费",
+      "icon": "credit-card",
       "entrypoint": "upcoming_bills",
-      "group": "账单",
+      "group": "续费提醒",
       "preview": {
-        "rows": [
-          "音乐会员 · 明天",
-          "云存储 · 周五"
-        ]
+        "rows": ["Apple Music · 明天 · ¥11", "iCloud+ · 还剩 3 天 · ¥6"]
       },
       "minSize": {
         "w": 3,
@@ -45,13 +44,11 @@
         "h": 3
       },
       "name": "即将到期",
+      "icon": "calendar-clock",
       "entrypoint": "expiring_services",
-      "group": "账单",
+      "group": "续费提醒",
       "preview": {
-        "rows": [
-          "视频会员 · 还剩 5 天",
-          "云盘 · 还剩 8 天"
-        ]
+        "rows": ["腾讯视频 · 还剩 5 天", "百度网盘 · 还剩 8 天"]
       },
       "minSize": {
         "w": 3,
@@ -65,6 +62,7 @@
         "h": 2
       },
       "name": "订阅数量",
+      "icon": "layers",
       "entrypoint": "subscription_count",
       "group": "统计",
       "preview": {
@@ -81,15 +79,12 @@
         "w": 4,
         "h": 4
       },
-      "name": "分类开销",
+      "name": "订阅分类（月均）",
+      "icon": "chart-pie",
       "entrypoint": "category_expenses",
       "group": "统计",
       "preview": {
-        "rows": [
-          "影音 · ¥ 36",
-          "工具 · ¥ 25",
-          "阅读 · ¥ 18"
-        ]
+        "rows": ["影音 · ¥ 36", "工具 · ¥ 25", "阅读 · ¥ 18"]
       },
       "minSize": {
         "w": 3,

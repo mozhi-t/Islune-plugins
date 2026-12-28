@@ -1,3 +1,14 @@
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  differenceInCalendarMonths,
+  endOfMonth,
+  format,
+  isValid,
+  parseISO,
+} from 'date-fns';
+
 export interface Service {
   id: string;
   price_minor: number;
@@ -15,11 +26,17 @@ export interface Payment {
   currency: string;
   paid_at: string;
 }
+const formats = new Map<string, Intl.NumberFormat>();
+function moneyFormat(currency: string) {
+  let formatter = formats.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency });
+    formats.set(currency, formatter);
+  }
+  return formatter;
+}
 export function currencyDigits(currency: string) {
-  return (
-    new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-      .maximumFractionDigits ?? 2
-  );
+  return moneyFormat(currency).resolvedOptions().maximumFractionDigits ?? 2;
 }
 export function parseMinor(value: string, currency: string): number {
   const digits = currencyDigits(currency);
@@ -33,14 +50,14 @@ export function parseMinor(value: string, currency: string): number {
   return Number(result);
 }
 export function formatMinor(minor: number, currency: string) {
-  return new Intl.NumberFormat('zh-CN', { style: 'currency', currency }).format(
-    minor / 10 ** currencyDigits(currency),
-  );
+  return moneyFormat(currency).format(minor / 10 ** currencyDigits(currency));
 }
 const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
 export function monthlyCost(services: Service[]): Record<string, number> {
   const groups: Record<string, [bigint, bigint]> = {};
-  for (const s of services.filter((s) => !s.status || s.status === 'active')) {
+  for (const s of services.filter(
+    (s) => !s.status || s.status === 'active' || s.status === 'trial',
+  )) {
     if (!Number.isSafeInteger(s.price_minor) || s.price_minor < 0)
       throw new Error('订阅金额不是安全整数');
     let numerator = BigInt(s.price_minor);
@@ -77,38 +94,98 @@ export function actualSpend(payments: Payment[], month: string): Record<string, 
   }
   return groups;
 }
-export function billingDates(service: Service, from: string, until: string): string[] {
-  if (service.status && service.status !== 'active') return [];
-  if (service.auto_renew === 0)
-    return service.next_billing_date >= from &&
-      service.next_billing_date <= until &&
-      (!service.trial_end_date || service.next_billing_date >= service.trial_end_date)
-      ? [service.next_billing_date]
-      : [];
-  const anchor = new Date(`${service.start_date || service.next_billing_date}T12:00:00Z`);
-  if (!Number.isFinite(anchor.getTime())) return [];
+export const isoDay = (value: Date) => format(value, 'yyyy-MM-dd');
+export function validDay(value?: string): value is string {
+  return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
+}
+
+export type Schedule = Pick<
+  Service,
+  | 'status'
+  | 'auto_renew'
+  | 'start_date'
+  | 'next_billing_date'
+  | 'trial_end_date'
+  | 'billing_cycle'
+  | 'billing_interval'
+>;
+// Offset every occurrence from the anchor, so Jan 31 → Feb 28 → Mar 31 doesn't drift.
+export function cycleAt(service: Schedule, anchor: string, day: string) {
+  const base = parseISO(anchor);
+  const target = parseISO(day);
+  const interval = Math.max(1, Math.trunc(service.billing_interval || 1));
+  const daily = ['day', 'week'].includes(service.billing_cycle);
+  const step =
+    interval *
+    (daily
+      ? service.billing_cycle === 'week'
+        ? 7
+        : 1
+      : service.billing_cycle === 'year'
+        ? 12
+        : 1);
+  const distance = daily
+    ? differenceInCalendarDays(target, base)
+    : differenceInCalendarMonths(target, base);
+  const startDay = Number(service.start_date?.slice(-2)) || 1;
+  const original =
+    base.getDate() === endOfMonth(base).getDate()
+      ? Math.max(startDay, base.getDate())
+      : base.getDate();
+  const at = (index: number) => {
+    if (daily) return isoDay(addDays(base, index * step));
+    const date = addMonths(base, index * step);
+    date.setDate(Math.min(original, endOfMonth(date).getDate()));
+    return isoDay(date);
+  };
+  let index = Math.floor(distance / step);
+  if (at(index) < day) index++;
+  return (offset = 0) => at(index + offset);
+}
+
+/** Use the same date for the cards, widgets and background notification scheduler. */
+export function nextRenewal(service: Schedule, today: string) {
+  const enabled = !service.status || service.status === 'active' || service.status === 'trial';
+  const trialEnd =
+    service.trial_end_date || (service.status === 'trial' ? service.next_billing_date : '');
+  const trial = enabled && !!trialEnd && trialEnd >= today;
+  const anchor = service.next_billing_date || trialEnd || service.start_date;
+  const firstBill = [today, service.start_date, trialEnd].sort().at(-1)!;
+  // Never roll a missed manual payment forward without confirmation.
+  const due = trial
+    ? trialEnd
+    : enabled && service.auto_renew && anchor && anchor < firstBill
+      ? cycleAt(service, anchor, firstBill)()
+      : anchor;
+  return { enabled, trial, due };
+}
+
+/**
+ * Historical callers project from the original start. In the live view the user's
+ * next date is authoritative. Do not invent an earlier future charge when they
+ * have deliberately moved the next one, e.g. after redeeming a free month.
+ */
+export function billingDates(
+  service: Service,
+  from: string,
+  until: string,
+  today?: string,
+): string[] {
+  if (service.status && !['active', 'trial'].includes(service.status)) return [];
+  const next = service.next_billing_date;
+  const start = validDay(service.start_date) ? service.start_date : next;
+  const anchor = today && validDay(next) ? next : start;
+  if (!validDay(anchor) || !validDay(from) || !validDay(until) || from > until) return [];
+  const trial = service.trial_end_date;
+  const first = [from, start, validDay(trial) ? trial : ''].sort().at(-1)!;
+  if (service.auto_renew === 0) return next >= first && next <= until ? [next] : [];
+  if (first > until) return [];
+  const at = cycleAt(service, anchor, first);
   const dates: string[] = [];
-  const interval = Math.max(1, service.billing_interval || 1);
   for (let index = 0; index < 50000; index++) {
-    const next = new Date(anchor);
-    const offset = index * interval;
-    if (service.billing_cycle === 'day' || service.billing_cycle === 'week')
-      next.setUTCDate(anchor.getUTCDate() + offset * (service.billing_cycle === 'week' ? 7 : 1));
-    else {
-      const month = anchor.getUTCMonth() + offset * (service.billing_cycle === 'year' ? 12 : 1);
-      next.setUTCDate(1);
-      next.setUTCMonth(month);
-      next.setUTCDate(
-        Math.min(
-          anchor.getUTCDate(),
-          new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate(),
-        ),
-      );
-    }
-    const date = next.toISOString().slice(0, 10);
-    if (date > until) break;
-    if (date >= from && (!service.trial_end_date || date >= service.trial_end_date))
-      dates.push(date);
+    const date = at(index);
+    if (date > until || date.length !== 10) break;
+    if (!today || date < today || date >= next) dates.push(date);
   }
   return dates;
 }
