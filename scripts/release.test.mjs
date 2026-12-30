@@ -97,10 +97,4 @@ test('official package sources have no historical workspace payload', async () =
       await readFile(new URL(source, import.meta.url), 'utf8'),
       /workspace-archive|workspace-v0/,
     );
-  for (const { id } of catalog.plugins) {
-    const dir = new URL('../plugins/official/' + id.slice(9) + '/', import.meta.url);
-    const schema = JSON.parse(await readFile(new URL('database/schema.json', dir), 'utf8'));
-    assert.equal(schema.migrate, undefined);
-    assert.equal(schema.procedures?.upgradeRecord, undefined);
-  }
 });

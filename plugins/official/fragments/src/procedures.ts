@@ -1,4 +1,4 @@
-import { procedure, type Change, type DataRow } from '@islune/plugin-sdk';
+import { procedure, upgradeRecord, type Change, type DataRow } from '@islune/plugin-sdk';
 import { readFragment, fragmentValues, type FragmentDocument } from './desktop/fragment-model';
 
 function validate(document: FragmentDocument) {
@@ -97,5 +97,17 @@ export function capture_text() {
       { operation: 'insert', table: 'items', values: { id, content: text, status: 'inbox' } },
     ]);
     return { id };
+  });
+}
+
+// The old title, plain text, URL and attachment references are independent
+// user fields. Only supply the missing editor document and its normalized tags.
+export function upgrade_record() {
+  upgradeRecord((_, { table, row }) => {
+    if (table !== 'items' || row.document || row.purged_at) return null;
+    const document = readFragment({ ...row, id: String(row.id) });
+    validate(document);
+    const fields = fragmentValues({ document, attachmentIds: [] });
+    return { document: { ...fields.document }, tags: fields.tags };
   });
 }

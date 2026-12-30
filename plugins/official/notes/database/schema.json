@@ -1,5 +1,23 @@
 {
-  "schemaVersion": 10,
+  "schemaVersion": 11,
+  "syncFrom": 1,
+  "migrations": [
+    {
+      "to": 11,
+      "steps": [
+        {
+          "op": "set",
+          "table": "revisions",
+          "column": "result_content",
+          "whenNull": true,
+          "value": {
+            "kind": "column",
+            "column": "content"
+          }
+        }
+      ]
+    }
+  ],
   "procedures": {
     "restore": "snapshots",
     "inventory": "snapshots",

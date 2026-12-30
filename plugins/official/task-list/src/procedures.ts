@@ -1,5 +1,6 @@
 import {
   procedure,
+  upgradeRecord,
   PluginApiError,
   type TransactionContext as Tx,
   type Change,
@@ -301,7 +302,7 @@ export function maintain(tx: Tx, event: { now: string; notifications: boolean; t
   const reminders = tx.scan('reminders', { where: { status: 'pending', resource_type: 'events' } });
   for (const eventRow of tx.scan('events')) {
     if (
-      ['cancelled', 'canceled'].includes(String(eventRow.status)) ||
+      ['migrated', 'cancelled', 'canceled'].includes(String(eventRow.status)) ||
       Number(eventRow.reminder_minutes) < 0 ||
       !eventRow.start_at
     )
@@ -336,5 +337,33 @@ export function capture_text() {
     const id = tx.newId();
     tx.write([{ operation: 'insert', table: 'tasks', values: { id, title: text } }]);
     return { id };
+  });
+}
+
+// Keep the user's wall-clock deadline, including dates that roll over at midnight.
+// Local upgrades and late packets from the calendar client use the same conversion.
+export function upgrade_record() {
+  upgradeRecord((tx, { previousVersion, table, row }) => {
+    if (
+      previousVersion !== 1 ||
+      table !== 'tasks' ||
+      row.purged_at ||
+      row.due_date ||
+      !row.due_at ||
+      !Number.isFinite(Date.parse(String(row.due_at)))
+    )
+      return null;
+    const timezone = String(row.timezone || 'Asia/Shanghai');
+    const [due] = tx.occurrences({ start: row.due_at, timezone });
+    if (!due) return null;
+    const minutes = Number(row.reminder_minutes ?? 15);
+    const enabled = minutes >= 0 && minutes <= 525600;
+    return {
+      due_date: due.date,
+      due_time: due.time,
+      timezone,
+      notify_enabled: enabled ? 1 : 0,
+      reminder_offsets: enabled ? [minutes] : [],
+    };
   });
 }

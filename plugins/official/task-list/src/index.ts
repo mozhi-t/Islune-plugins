@@ -37,4 +37,4 @@ export function today_pending() {
 
 export { manage_tasks, task_maintenance, on_task_write } from './procedures';
 
-export { capture_text } from './procedures';
+export { capture_text, upgrade_record } from './procedures';

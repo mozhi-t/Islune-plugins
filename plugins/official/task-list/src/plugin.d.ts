@@ -1,4 +1,5 @@
 declare module 'main' {
+  export function upgrade_record(): void;
   export function capture_text(): void;
   export function manage_tasks(): void;
   export function task_maintenance(): void;

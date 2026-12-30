@@ -1,5 +1,12 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
+  "syncFrom": 1,
+  "migrations": [
+    {
+      "to": 4,
+      "steps": []
+    }
+  ],
   "tables": [
     {
       "name": "boards",

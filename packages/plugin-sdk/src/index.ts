@@ -13,6 +13,10 @@ import type {
   UiNode,
 } from '@islune/plugin-protocol';
 export type {
+  DatabaseMigration,
+  MigrationExpression,
+  MigrationStep,
+  PluginDatabaseSchema,
   DatabaseQuery,
   DatabaseReceipt,
   DatabaseStep,
@@ -154,6 +158,10 @@ export function definePlugin(exports: Record<string, () => void>): Record<string
 
 export {
   procedure,
+  upgradeRecord,
+  type MigrationEvent,
+  type UpgradeContext,
+  type UpgradeRecord,
   transactionContext,
   type Change,
   type DataRow,

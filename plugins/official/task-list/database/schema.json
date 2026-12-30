@@ -1,5 +1,23 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
+  "syncFrom": 1,
+  "migrations": [
+    {
+      "to": 7,
+      "steps": [
+        {
+          "op": "retireColumn",
+          "table": "tasks",
+          "column": "event_id"
+        },
+        {
+          "op": "retireColumn",
+          "table": "tasks",
+          "column": "legacy_event"
+        }
+      ]
+    }
+  ],
   "maintenance": "task_maintenance",
   "procedures": {
     "list": "manage_tasks",
@@ -8,7 +26,8 @@
     "updateSeries": "manage_tasks",
     "stopSeries": "manage_tasks",
     "confirmCleanup": "manage_tasks",
-    "capture": "capture_text"
+    "capture": "capture_text",
+    "upgradeRecord": "upgrade_record"
   },
   "tables": [
     {
