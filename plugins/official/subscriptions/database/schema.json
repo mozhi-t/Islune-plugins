@@ -1,5 +1,12 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
+  "syncFrom": 1,
+  "migrations": [
+    {
+      "to": 5,
+      "steps": []
+    }
+  ],
   "maintenance": "subscription_maintenance",
   "tables": [
     {

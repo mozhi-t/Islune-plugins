@@ -1,5 +1,12 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
+  "syncFrom": 1,
+  "migrations": [
+    {
+      "to": 8,
+      "steps": []
+    }
+  ],
   "tables": [
     {
       "name": "items",
@@ -161,6 +168,7 @@
     }
   ],
   "procedures": {
-    "capture": "capture_text"
+    "capture": "capture_text",
+    "upgradeRecord": "upgrade_record"
   }
 }

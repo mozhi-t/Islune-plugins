@@ -6,6 +6,26 @@
 - 根目录的 [third-party-plugins.json](../third-party-plugins.json) 由维护者在审核后更新。作者在 GitHub Issues 选择「第三方插件提交」，填写名称、仓库、版本检测源、下载源和描述。目录条目使用 `name`、`repositoryUrl`、`versionCheckSource`、`downloadSource` 和 `description`，来源地址使用 HTTPS。
 - CI 以只读权限运行构建和签名，逐字节复制已提交的官方插件表。草稿任务将附件中的官方表与仓库原件核对，再上传附件。
 
+## 数据库兼容性
+
+修改结构前，将上次发布的 `database/schema.json` 原样保存为同目录的 `schema.previous.json`。同一发布批次内保留这份基线。下次发布涉及结构变化时再更新基线。按[迁移指南](plugin-development/migrations.md)追加版本和步骤，保留已发布的迁移历史。
+
+运行 `pnpm plugin check-schema plugins/official/<目录>` 和 `node scripts/check-database-history.mjs <目标分支提交>`。后者需要完整 Git 历史。它逐个验证目标分支历史中的结构（含开发版），并校验基线来自旧版本。可用 `HEAD --json` 导出各插件的历史结构供宿主集成测试使用。再运行 `pnpm build` 和 `pnpm test`，在宿主仓库用编译好的 WASM 测试本地升级、备份恢复与旧设备记录。发布时在官方插件表中指定首个支持该系统版本的客户端版本。
+
+### 首次接入插件系统 1.1
+
+这一批五个插件的包版本均为 `1.1.0`。支持旧包的客户端可以先升级，待支持插件系统 1.1 的客户端发布后，再更新官方插件表及最低客户端版本。以下版本号指数据库结构。Git 样本范围单独列出，不能用 `syncFrom: 1` 推断存在所有早期版本的安装包。
+
+| 插件 ID                  | 该批次之前的 Git 样本 | 目标 | 升级时要核对的内容                                                                                                    |
+| ------------------------ | --------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
+| `official.task-list`     | 3 到 6                | 7    | `event_id` 和 `legacy_event` 移入宿主恢复区。旧日历任务按记录时区转换到期时间，不覆盖已有日期。已迁移的事件不重复提醒 |
+| `official.fragments`     | 4 到 7                | 8    | 缺少文档的旧条目补齐文档并重建标签索引，保留原始标题、链接和附件引用                                                  |
+| `official.notes`         | 6 到 10               | 11   | 用旧修订内容回填缺失的 `result_content`，检查新记录的历史设置和派生索引                                               |
+| `official.subscriptions` | 1 到 4                | 5    | 已存的自动续订选择保持不变。新记录省略 `auto_renew` 时使用数据库默认值 `0`                                            |
+| `official.whiteboard`    | 1 到 3                | 4    | 对照画板元素、版本和资源引用，沿用已有内容                                                                            |
+
+宿主中的 `pnpm test:database:plugins <本仓库目录>` 会执行真实 WASM。另可在宿主设置 `ISLUNE_TEST_PLUGINS` 为此仓库的 `plugins/official` 绝对路径，运行 `pnpm test:database:beta` 验证已发布的内置插件与旧归档。两个命令都可在末尾附加 Android 测试模拟器序列号。
+
 ## 提交批次
 
 1. 在普通开发提交中完成代码和验证。需要更新的插件在对应目录的 `manifest.json` 和 `package.json` 同步升版。首次发布可使用已有版本，并将所有官方插件都列入清单。

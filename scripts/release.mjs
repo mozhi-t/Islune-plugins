@@ -44,7 +44,7 @@ const isText = (value, limit) =>
 const manifestSchema = await json(
   join(root, 'packages/plugin-protocol/schemas/manifest.schema.json'),
 );
-const supportedSystem = manifestSchema.properties.systemVersion.const;
+const supportedSystems = manifestSchema.properties.systemVersion.enum;
 const currentCatalog = await json(join(root, catalogFile));
 export const pluginIds = [...validateCatalog(currentCatalog, currentCatalog.releaseTag).keys()];
 
@@ -76,7 +76,7 @@ export function validateCatalog(catalog, expectedTag) {
           isText(item.name, 300) &&
           isText(item.nameEn, 300) &&
           isText(item.description, 4000) &&
-          (item.systemVersion === undefined || item.systemVersion === supportedSystem) &&
+          (item.systemVersion === undefined || supportedSystems.includes(item.systemVersion)) &&
           isStable(item.version) &&
           isStable(item.minimumHostVersion),
       ),
@@ -89,7 +89,7 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
   const tag = batchTag(date);
   const entries = validateCatalog(catalog, tag);
   requireCondition(
-    [...entries.values()].every((entry) => entry.systemVersion === supportedSystem),
+    [...entries.values()].every((entry) => supportedSystems.includes(entry.systemVersion)),
     'Every released package must declare the supported systemVersion.',
   );
   requireCondition(
