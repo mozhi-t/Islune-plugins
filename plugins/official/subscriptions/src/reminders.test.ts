@@ -44,6 +44,23 @@ function scheduler(...rows: Partial<typeof sample & { trial_end_date: string }>[
 }
 
 describe('subscription notifications', () => {
+  it('uses the next charge when no start date was recorded', () => {
+    const { run } = scheduler(
+      { start_date: '' },
+      {
+        id: 'recurring',
+        start_date: '',
+        auto_renew: 1,
+        next_billing_date: '2026-08-06',
+      },
+    );
+    const notices = run();
+    expect(notices.map((n) => n.id)).toEqual(['manual', 'recurring']);
+    for (const notice of notices) {
+      expect(notice.body).toContain('2026-09-06');
+      expect(notice.at).toBe('2026-09-03T01:00:00.000Z');
+    }
+  });
   it('does no work without permission, ignores stopped or expired services and honors zero lead time', () => {
     const { run, scan, merge } = scheduler(
       {},

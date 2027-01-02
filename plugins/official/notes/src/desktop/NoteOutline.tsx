@@ -212,7 +212,7 @@ export const NoteOutline = memo(function NoteOutline({
 
   useEffect(() => {
     if (!enabled) return;
-    const workspace = host.current?.closest('.notes-workspace');
+    const workspace = host.current?.closest('.notes-workspace, .phone-notes');
     const scroller = workspace?.querySelector<HTMLElement>('.notes-main');
     const editor = workspace?.querySelector<HTMLElement>('.notes-editor .tiptap');
     if (!scroller || !editor) return;

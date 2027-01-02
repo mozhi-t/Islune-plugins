@@ -49,14 +49,14 @@
         "type": "documents",
         "table": "documents",
         "actions": ["read", "create"],
-        "name": "documents",
+        "name": "笔记",
         "id": "resource-documents"
       },
       {
         "type": "tags",
         "table": "tags",
         "actions": ["read", "create"],
-        "name": "tags",
+        "name": "标签",
         "id": "resource-tags"
       }
     ]
@@ -64,6 +64,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
+    "mobileUi": "ui/mobile.html",
     "actions": ["list_records", "save_record", "delete_record"],
     "surface": "embedded"
   },

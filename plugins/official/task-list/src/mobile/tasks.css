@@ -1,0 +1,349 @@
+.phone-tasks {
+  --task-priority-0: var(--muted);
+  --task-priority-1: #c84650;
+  --task-priority-2: #a56300;
+  --task-priority-3: var(--accent);
+}
+.phone-tasks .task-nav {
+  width: 100%;
+  padding: 0 11px;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 46px;
+}
+.phone-tasks .task-nav.selected {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.phone-tasks .task-sidebar-divider {
+  margin: 12px 4px;
+}
+.phone-tasks .task-category-nav {
+  min-height: 0;
+  overflow: visible;
+}
+.phone-tasks .task-category-item .task-nav {
+  padding-right: 48px;
+}
+.phone-tasks .task-category-item .task-category-more,
+.phone-tasks .task-category-heading .islune-button {
+  width: 42px;
+  min-width: 42px;
+  min-height: 44px;
+  top: 1px;
+  padding: 0;
+  opacity: 1;
+}
+.phone-task-list {
+  max-width: 840px;
+  padding: 6px var(--phone-gutter) 24px;
+  margin: auto;
+}
+.phone-task-group + .phone-task-group {
+  margin-top: 18px;
+}
+.phone-task-list h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 2;
+}
+.phone-task-list h2 small {
+  color: var(--muted);
+  margin-left: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.phone-tasks .task-list-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 60px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--border);
+}
+.phone-task-list[data-density='compact'] .task-list-row {
+  padding-block: 3px;
+  min-height: 50px;
+}
+.phone-tasks .task-list-row.is-focused {
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+.phone-tasks .task-checkbox,
+.phone-tasks .task-list-row-more.islune-button {
+  display: flex;
+  flex: none;
+  width: 42px;
+  min-width: 42px;
+  min-height: 44px;
+  margin: 0;
+  justify-content: center;
+  padding: 0;
+}
+.phone-tasks .task-checkbox [data-slot='checkbox-control'] {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--task-priority);
+}
+.phone-tasks .task-checkbox[data-selected='true'] [data-slot='checkbox-control'] {
+  background: var(--task-priority);
+}
+.phone-tasks .task-list-row-body {
+  flex: 1;
+  min-width: 0;
+}
+.phone-tasks .task-text {
+  width: 100%;
+  display: block;
+  border: none;
+  text-align: start;
+  background: transparent;
+  color: var(--foreground);
+  padding: 6px 0;
+  line-height: 1.5;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.phone-tasks .is-complete .task-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.phone-tasks .task-list-row-meta {
+  font-size: 12px;
+  line-height: 1.55;
+  display: flex;
+  align-items: center;
+  gap: 2px 9px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.phone-tasks .task-list-row-labels {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.phone-tasks .task-list-row-labels:empty {
+  display: none;
+}
+.phone-tasks .overdue {
+  color: var(--danger);
+}
+.phone-task-hint {
+  color: var(--muted);
+  margin: 7px 0 12px;
+  font-size: 13px;
+}
+.phone-task-period,
+.phone-task-quadrants header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.phone-task-period {
+  margin: -4px auto 0;
+}
+.phone-task-quadrants,
+.phone-task-year {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.phone-task-quadrants > section {
+  min-width: 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 6px 10px 12px;
+}
+.phone-task-quadrants header h2 {
+  flex: 1;
+}
+.phone-task-quadrants .phone-task-group h2 {
+  color: var(--muted);
+  font-size: 12px;
+}
+.phone-task-year {
+  grid-template-columns: repeat(auto-fit, minmax(min(45%, 154px), 1fr));
+}
+.phone-task-year > button {
+  padding: 8px 3px;
+  display: block;
+  text-align: left;
+  border: 0;
+  background: var(--surface);
+  color: inherit;
+  border-radius: var(--radius);
+}
+.phone-task-year strong {
+  font-size: 14px;
+  margin-left: 6px;
+}
+.phone-task-year button > span,
+.phone-task-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.phone-task-year button > span {
+  font-size: 11px;
+  line-height: 1.8;
+  min-height: 11em;
+  margin-top: 8px;
+  align-content: start;
+}
+.phone-task-year span[data-count='true'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.phone-task-calendar {
+  padding-bottom: 12px;
+}
+.phone-task-calendar > span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 2;
+}
+.phone-task-calendar button {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  color: var(--foreground);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius);
+}
+.phone-task-calendar button[data-muted='true'] {
+  color: var(--muted);
+}
+.phone-task-calendar i {
+  position: absolute;
+  bottom: 5px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.phone-task-calendar button[aria-current='date'],
+.phone-task-year span[data-today='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.phone-task-calendar button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+  font-weight: 650;
+}
+.islune-sheet-content.phone-task-form:not(.islune-sheet-side) {
+  width: min(100vw, 640px);
+  max-width: 100vw;
+  height: min(90dvh, 760px);
+  max-height: calc(100dvh - 12px);
+}
+.phone-task-form:not(.islune-sheet-side) .islune-sheet-dialog {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.phone-task-form:not(.islune-sheet-side) .islune-sheet-header {
+  flex: none;
+  padding: 0 12px 6px 18px;
+}
+@media (max-height: 420px) {
+  .islune-sheet-content.phone-task-form:not(.islune-sheet-side) {
+    height: calc(100dvh - 12px);
+  }
+}
+.phone-task-form .task-form {
+  gap: 17px;
+}
+.phone-task-form .task-priority-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.phone-task-form .task-priority-picker > [data-slot='label'] {
+  grid-column: 1/-1;
+}
+.phone-task-form .task-priority-choice {
+  min-height: 46px;
+  justify-content: center;
+  margin: 0;
+  padding: 5px 2px;
+  background-color: var(--default);
+  color: var(--foreground);
+}
+.phone-task-form .task-priority-choice [data-slot='radio-content'] {
+  width: 100%;
+  justify-content: center;
+  gap: 5px;
+  align-items: center;
+}
+.phone-task-form .task-toggle-row {
+  min-height: 46px;
+  font-size: 14px;
+}
+.phone-task-dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 343px) {
+  .phone-task-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.phone-task-rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 5px;
+  border-block: 1px solid var(--border);
+}
+.phone-task-form .task-new-subtask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.phone-task-form .task-new-subtask > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.phone-task-form .task-reminders .select__trigger {
+  min-height: 44px;
+  height: auto;
+}
+.phone-task-form .task-custom-interval {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.phone-task-form .task-weekdays {
+  container-type: inline-size;
+  gap: 2px;
+}
+.phone-task-form .task-checkbox-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+@container (min-width: 332px) {
+  .phone-task-form .task-checkbox-options {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.phone-task-form :is(.task-weekdays, .task-subtask) [data-slot='checkbox-content'] {
+  width: 100%;
+  min-height: 44px;
+  gap: 5px;
+}
+.phone-task-form .task-weekdays [data-slot='checkbox-content'] {
+  min-height: 46px;
+  justify-content: center;
+}
+.phone-task-form .islune-checkbox:not([data-selected]) [data-slot='checkbox-control'] {
+  border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+.phone-task-form .task-subtask button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.phone-category-form .islune-sheet-body {
+  padding: 16px;
+}

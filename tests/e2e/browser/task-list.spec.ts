@@ -870,6 +870,11 @@ test('dropdown supports keyboard submenus and Escape restores trigger focus', as
 test('custom repeat uses number fields and weekday selection, and details expand in place', async ({
   page,
 }) => {
+  // Let the form settle before clicking. A retry with block:end can dismiss the bottom sheet.
+  async function clickField(target: Locator) {
+    await target.scrollIntoViewIfNeeded();
+    await target.click({ scroll: 'none' });
+  }
   await page.getByRole('button', { name: '新建任务', exact: true }).click();
   await expect(page.locator('[data-slot="sheet-dialog"]')).toBeInViewport({ ratio: 1 });
   await page.getByRole('textbox', { name: '任务描述', exact: true }).fill('自定义重复任务');
@@ -878,22 +883,24 @@ test('custom repeat uses number fields and weekday selection, and details expand
   await expect(calendar).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(calendar).toBeHidden();
-  await page.getByText('是否重复', { exact: true }).click();
-  await page.getByRole('button', { name: '重复规则' }).click();
+  await clickField(page.getByText('是否重复', { exact: true }));
+  await clickField(page.getByRole('button', { name: '重复规则' }));
   await page.keyboard.press('End');
   await expect(page.getByRole('option', { name: '自定义', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   const interval = page.locator('[data-slot="number-field"]').filter({ hasText: '每隔' });
   await interval.locator('input').fill('2');
   await interval.locator('input').press('Tab');
-  await page.getByRole('button', { name: '周期' }).click();
+  const cycle = page.getByRole('button', { name: '周期' });
+  await expect(cycle).toBeFocused();
+  await clickField(cycle);
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('option', { name: '周', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.locator('.task-weekdays').getByText('一', { exact: true }).click();
-  await page.locator('.task-weekdays').getByText('五', { exact: true }).click();
+  await clickField(page.locator('.task-weekdays').getByText('一', { exact: true }));
+  await clickField(page.locator('.task-weekdays').getByText('五', { exact: true }));
   await expect(page.getByRole('switch', { name: '是否通知' })).not.toBeChecked();
-  await page.getByRole('button', { name: '备注与更多信息' }).click();
+  await clickField(page.getByRole('button', { name: '备注与更多信息' }));
   await page.getByRole('textbox', { name: '任务备注' }).fill('保留说明');
   await page.getByRole('button', { name: '保存任务' }).click();
   const saved = await page.evaluate(() =>

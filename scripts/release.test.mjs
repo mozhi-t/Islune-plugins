@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { batchTag, releaseNotes, sha256, validateBatch } from './release.mjs';
+import { batchTag, releaseNotes, samePackageTarget, sha256, validateBatch } from './release.mjs';
 
 const example = new URL('../releases/2026-12-13-example/', import.meta.url);
 const read = (name) => readFile(new URL(name, example), 'utf8');
@@ -63,7 +63,10 @@ test('the signed catalog accepts new plugins with explicit release entries and r
   const id = 'official.library';
   const extra = { ...catalog.plugins[0], id };
   const next = { ...catalog, plugins: [...catalog.plugins, extra] };
-  const expanded = { ...batch, plugins: [...batch.plugins, { ...batch.plugins[0], id }] };
+  const expanded = {
+    ...batch,
+    plugins: [...batch.plugins, { ...batch.plugins[0], id }],
+  };
   assert.throws(() => validateBatch(batch, next, batch.releaseDate, previous), /is new/);
   assert.ok(validateBatch(expanded, next, batch.releaseDate, previous).entries.has(id));
   assert.throws(() =>
@@ -77,7 +80,10 @@ test('the signed catalog accepts new plugins with explicit release entries and r
 });
 
 test('a release needs the supported system version and a strictly higher package version', () => {
-  const same = { ...batch, plugins: [{ ...batch.plugins[0], version: '1.0.1' }] };
+  const same = {
+    ...batch,
+    plugins: [{ ...batch.plugins[0], version: '1.0.1' }],
+  };
   assert.throws(
     () =>
       validateBatch(same, { ...catalog, plugins: previous.plugins }, batch.releaseDate, previous),
@@ -91,6 +97,43 @@ test('a release needs the supported system version and a strictly higher package
     assert.throws(() => validateBatch(batch, invalid, batch.releaseDate, previous));
   }
 });
+test('platform restrictions are part of a versioned release and default to both devices', () => {
+  const withPlatforms = (id, platforms) => ({
+    ...catalog,
+    plugins: catalog.plugins.map((item) => (item.id === id ? { ...item, platforms } : item)),
+  });
+  const check = (id, platforms) =>
+    validateBatch(batch, withPlatforms(id, platforms), batch.releaseDate, previous);
+  assert.doesNotThrow(() => check('official.whiteboard', ['desktop']));
+  const unchanged = catalog.plugins.find(
+    (item) => !batch.plugins.some((entry) => entry.id === item.id),
+  ).id;
+  assert.doesNotThrow(() => check(unchanged, ['mobile', 'desktop']));
+  assert.throws(() => check(unchanged, ['mobile']), /must increase/);
+  for (const platforms of [[], ['desktop', 'desktop'], ['android'], null]) {
+    assert.throws(() => check('official.whiteboard', platforms));
+  }
+});
+test('reusing a signed archive must preserve its actual device support', () => {
+  const next = { id: 'example.test', version: '1.0.1', systemVersion: '1.1' };
+  const phone = { ...next, platforms: ['mobile'] };
+  const desktop = { ...next, platforms: ['desktop'] };
+  assert.ok(samePackageTarget({ ...next, platforms: ['mobile', 'desktop'] }, next));
+  assert.ok(samePackageTarget(desktop, desktop));
+  for (const prior of [
+    undefined,
+    next,
+    phone,
+    { ...next, platforms: null },
+    { ...next, platforms: ['desktop', 'desktop'] },
+  ]) {
+    assert.equal(samePackageTarget(prior, desktop), false);
+  }
+  assert.equal(samePackageTarget(desktop, next), false);
+  assert.equal(samePackageTarget({ ...phone, version: '1.0.0' }, phone), false);
+  assert.equal(samePackageTarget({ ...phone, systemVersion: '1.0' }, phone), false);
+});
+
 test('official package sources have no historical workspace payload', async () => {
   for (const source of ['../scripts/release.mjs', '../packages/plugin-cli/src/cli.mjs'])
     assert.doesNotMatch(

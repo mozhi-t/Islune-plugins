@@ -8,6 +8,7 @@ import { Markdown } from '@tiptap/markdown';
 import { TextStyle, Color } from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
 import { NoteSuperscript, NoteSubscript } from './NoteScriptMarks';
+import { exportMarkdownDocument, markdownFileName } from './note-markdown';
 import { save } from '@islune/official-plugin-tools/host-dialog';
 import {
   surface,
@@ -27,7 +28,7 @@ export async function exportMarkdownNote(id: string) {
   if (!note) throw new Error('笔记已不存在');
   const title = text(note, 'title') || '未命名笔记';
   const path = await save({
-    defaultPath: `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')}.md`,
+    defaultPath: markdownFileName(title),
     filters: [{ name: 'Markdown', extensions: ['md'] }],
   });
   if (!path) return false;
@@ -59,7 +60,7 @@ export async function exportMarkdownNote(id: string) {
   try {
     await surface.files.exportMarkdown({
       path,
-      content: `# ${title}\n\n${editor.getMarkdown()}`,
+      content: exportMarkdownDocument(title, editor.getMarkdown()),
       attachmentIds: extractAttachmentIds(note.content),
     });
   } finally {

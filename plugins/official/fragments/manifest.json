@@ -46,7 +46,7 @@
           "read",
           "create"
         ],
-        "name": "items",
+        "name": "碎片笔记",
         "id": "resource-items"
       },
       {
@@ -55,7 +55,7 @@
         "actions": [
           "read"
         ],
-        "name": "tags",
+        "name": "标签",
         "id": "resource-tags"
       }
     ]
@@ -63,6 +63,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
+    "mobileUi": "ui/mobile.html",
     "actions": [
       "list_records",
       "save_record",

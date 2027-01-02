@@ -1,235 +1,47 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
-import type { JSONContent } from '@tiptap/react';
-import {
-  ChevronDown,
-  Clock3,
-  Copy,
-  Ellipsis,
-  Hash,
-  LayoutGrid,
-  Menu,
-  Pencil,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
-import {
-  Button,
-  Empty,
-  FloatingMenu,
-  FloatingMenuItem,
-  FloatingMenuSeparator,
-  PageLoading,
-  confirmDialog,
-} from '@islune/ui';
+import { Menu, Ellipsis, Clock3, Hash } from 'lucide-react';
+import { Button, Empty, PageLoading } from '@islune/ui';
 import { PageHeader } from '../../../../../packages/official-plugin-tools/src/desktop/components/PageHeader';
 import { QueryError } from '../../../../../packages/official-plugin-tools/src/desktop/components/QueryState';
 import {
-  surface,
-  db,
   jsonArray,
   number,
   text,
-  type Row,
 } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
-import { useAppStore } from '../../../../../packages/official-plugin-tools/src/desktop/stores/app';
-import { usePluginOptions } from '../../../../../packages/official-plugin-tools/src/desktop/pages/plugins/plugin-management';
 import { FragmentEditor, FragmentImages } from './FragmentEditor';
+import { fragmentTrashCountdown, readFragment } from './fragment-model';
 import {
-  fragmentPlugin,
-  fragmentTrashCountdown,
-  fragmentTrashRetentionDays,
-  fragmentText,
-  readFragment,
-  type FragmentDraft,
-  fragmentValues,
-} from './fragment-model';
+  useFragments,
+  FragmentNavigation,
+  FragmentMenu,
+  formatTime,
+  FragmentBody,
+} from '../shared/feed';
+import '../shared/records.css';
 import './fragments.css';
 
-import { loadFeed, loadTags, type FeedPage } from './fragment-queries';
-
 export default function Fragments() {
-  const client = useQueryClient();
-  const notify = useAppStore((s) => s.notify);
-  const [params] = useSearchParams();
-  const [tag, setTag] = useState<string | null>(null);
-  const [trash, setTrash] = useState(false);
-  const [editing, setEditing] = useState<Row | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [instantTagMotion, setInstantTagMotion] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ row: Row; anchor: HTMLElement } | null>(null);
-  const [pending, setPending] = useState(false);
-  const [trashNow, setTrashNow] = useState(Date.now);
-  useEffect(() => {
-    if (!trash) return;
-    const update = () => setTrashNow(Date.now());
-    update();
-    const timer = setInterval(update, 60_000);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, [trash]);
-  const options = usePluginOptions(fragmentPlugin);
-  const sort = trash ? 'newest' : options.sort;
-  const limit = Number(options.pageSize ?? 50);
-  const feed = useInfiniteQuery({
-    queryKey: ['records', fragmentPlugin, 'feed', { tag, trash, sort, limit }],
-    initialPageParam: null as FeedPage['nextCursor'],
-    queryFn: ({ pageParam }) => loadFeed(db.select, { tag, trash, sort, limit, cursor: pageParam }),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
-  const tree = useQuery({
-    queryKey: ['records', fragmentPlugin, 'tagTree'],
-    queryFn: () => loadTags(db.select),
-  });
-  const retentionDays = Number(options.trashRetentionDays ?? fragmentTrashRetentionDays);
-  const targetId = params.get('id');
-  const target = useQuery({
-    queryKey: ['records', fragmentPlugin, 'target', targetId],
-    enabled: !!targetId,
-    queryFn: async () => {
-      const rows = await db.select(fragmentPlugin, 'items', { where: { id: targetId }, limit: 1 });
-      return rows[0] ?? null;
-    },
-  });
-  const rows = [
-    ...new Map(
-      (feed.data?.pages.flatMap((p) => p.items) ?? []).map((row) => [row.id, row]),
-    ).values(),
-  ];
-  if (target.data && !trash && !tag && !rows.some((row) => row.id === target.data!.id))
-    rows.unshift(target.data);
-  const focused = useRef<string | null>(null);
-  useEffect(() => {
-    if (targetId && !focused.current && rows.some((r) => r.id === targetId)) {
-      document
-        .getElementById(`fragment-${targetId}`)
-        ?.scrollIntoView({ block: 'center', behavior: 'instant' });
-      focused.current = targetId;
-    }
-  }, [targetId, rows.length]);
-  const refresh = async () => {
-    await client.invalidateQueries({ queryKey: ['records'] });
-    void client.invalidateQueries({ queryKey: ['search'] });
-  };
-  async function save(draft: FragmentDraft, separate: boolean, row?: Row) {
-    const values = fragmentValues(draft);
-    if (row && !separate)
-      await db.update(
-        fragmentPlugin,
-        'items',
-        row.id,
-        values,
-        draft.baseVersion ?? number(row, 'version'),
-      );
-    else await db.insert(fragmentPlugin, 'items', values);
-    if (!row || separate) {
-      setTag(null);
-      setTrash(false);
-    }
-    await refresh();
-    notify('笔记已保存');
-  }
-  async function action(operation: 'delete' | 'restore' | 'purge', row: Row) {
-    if (pending) return;
-    if (
-      operation === 'purge' &&
-      !(await confirmDialog({
-        title: '永久删除笔记',
-        description: '永久删除后无法从回收站还原。',
-        confirmLabel: '永久删除',
-        variant: 'danger',
-      }))
-    )
-      return;
-    setPending(true);
-    try {
-      await surface.database({ operation, payload: { table: 'items', where: { id: row.id } } });
-      if (editing?.id === row.id) setEditing(null);
-      await refresh();
-      notify(
-        operation === 'restore'
-          ? '笔记已还原'
-          : operation === 'purge'
-            ? '笔记已永久删除'
-            : '笔记已移入回收站',
-      );
-    } catch (e) {
-      notify((e as Error).message, 'error');
-    } finally {
-      setPending(false);
-    }
-  }
-  function select(path: string | null, deleted = false) {
-    setTag(path);
-    setTrash(deleted);
-    setSidebarOpen(false);
-    setEditing(null);
-  }
-  function tagBranch(parentId: string | null): ReactNode {
-    return tree.data
-      ?.filter((t) => t.parentId === parentId)
-      .map((t) => {
-        const children = tree.data!.some((c) => c.parentId === t.id);
-        const expanded = !collapsed.has(t.id);
-        return (
-          <li key={t.id}>
-            <div className={`fragment-tag-row ${tag === t.path ? 'is-selected' : ''}`}>
-              {children ? (
-                <Button
-                  variant="ghost"
-                  className="fragment-tag-toggle"
-                  aria-label={`${expanded ? '收起' : '展开'} ${t.path}`}
-                  aria-expanded={expanded}
-                  aria-controls={`fragment-tag-children-${t.id}`}
-                  data-instant={instantTagMotion === t.id}
-                  onClick={(event) => {
-                    setInstantTagMotion(event.detail === 0 ? t.id : null);
-                    setCollapsed((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(t.id)) next.delete(t.id);
-                      else next.add(t.id);
-                      return next;
-                    });
-                  }}
-                >
-                  <ChevronDown size={14} className="fragment-tag-chevron" />
-                </Button>
-              ) : (
-                <Hash size={15} className="fragment-tag-hash" />
-              )}
-              <button
-                type="button"
-                aria-current={tag === t.path ? 'true' : undefined}
-                title={`#${t.path}`}
-                onClick={() => select(t.path)}
-              >
-                <span>{t.name}</span>
-                <span className="fragment-tag-count">{t.count}</span>
-              </button>
-            </div>
-            {children && (
-              <div
-                id={`fragment-tag-children-${t.id}`}
-                className="fragment-tag-children"
-                data-open={expanded}
-                data-instant={instantTagMotion === t.id}
-                aria-hidden={!expanded}
-                inert={!expanded}
-              >
-                <div className="fragment-tag-children-clip">
-                  <ul>{tagBranch(t.id)}</ul>
-                </div>
-              </div>
-            )}
-          </li>
-        );
-      });
-  }
+  const state = useFragments();
+  const {
+    feed,
+    rows,
+    tree,
+    trash,
+    tag,
+    select,
+    pending,
+    retentionDays,
+    trashNow,
+    targetId,
+    options,
+    capture,
+    editing,
+    setEditing,
+    setMenu,
+    sidebarOpen,
+    setSidebarOpen,
+    save,
+    refresh,
+  } = state;
   return (
     <>
       <PageHeader title="碎片笔记" />
@@ -250,40 +62,14 @@ export default function Fragments() {
           aria-expanded={sidebarOpen}
           onClick={() => setSidebarOpen((v) => !v)}
         >
-          <Menu size={17} />
+          <Menu size={19} />
           {trash ? '回收站' : tag ? `#${tag}` : '全部笔记'}
         </Button>
         <aside
           className={`fragments-sidebar ${sidebarOpen ? 'is-open' : ''}`}
           aria-label="笔记标签"
         >
-          <button
-            type="button"
-            className={`fragment-view ${!tag && !trash ? 'is-selected' : ''}`}
-            aria-current={!tag && !trash ? 'page' : undefined}
-            onClick={() => select(null)}
-          >
-            <LayoutGrid size={16} />
-            全部笔记
-          </button>
-          <div className="fragments-tags-heading">全部标签</div>
-          <QueryError error={tree.error} retry={tree.refetch} />
-          <ul className="fragments-tag-tree">{tagBranch(null)}</ul>
-          {tree.data?.length === 0 && (
-            <p className="fragment-tag-hint">
-              在正文中输入 # 创建标签
-              <br />用 / 建立子标签
-            </p>
-          )}
-          <button
-            type="button"
-            className={`fragment-view ${trash ? 'is-selected' : ''}`}
-            aria-current={trash ? 'page' : undefined}
-            onClick={() => select(null, true)}
-          >
-            <Trash2 size={16} />
-            回收站
-          </button>
+          <FragmentNavigation feed={state} />
         </aside>
         <section
           className="fragments-feed"
@@ -299,6 +85,7 @@ export default function Fragments() {
           ) : (
             <FragmentEditor
               draftKey="draft.fragments.new"
+              focus={capture}
               placeholder={String(options.placeholder ?? '现在的想法是…')}
               submitShortcut={options.submitShortcut !== false}
               tags={tree.data ?? []}
@@ -420,140 +207,7 @@ export default function Fragments() {
           )}
         </section>
       </div>
-      <FloatingMenu
-        open={!!menu}
-        onOpenChange={(v) => {
-          if (!v) setMenu(null);
-        }}
-        anchor={menu?.anchor ?? null}
-        placement="bottom-end"
-        label="笔记操作"
-      >
-        {!trash && (
-          <FloatingMenuItem
-            onSelect={() => {
-              if (menu) setEditing(menu.row);
-            }}
-          >
-            <Pencil size={15} />
-            编辑
-          </FloatingMenuItem>
-        )}
-        <FloatingMenuItem
-          onSelect={() => {
-            if (menu)
-              void navigator.clipboard
-                .writeText(fragmentText(readFragment(menu.row).doc))
-                .then(() => notify('已复制笔记'))
-                .catch((e) => notify(e.message, 'error'));
-          }}
-        >
-          <Copy size={15} />
-          复制
-        </FloatingMenuItem>
-        {trash && (
-          <FloatingMenuItem
-            onSelect={() => {
-              if (menu) void action('restore', menu.row);
-            }}
-          >
-            <RotateCcw size={15} />
-            还原
-          </FloatingMenuItem>
-        )}
-        <FloatingMenuSeparator />
-        <FloatingMenuItem
-          className="fragment-danger"
-          onSelect={() => {
-            if (menu) void action(trash ? 'purge' : 'delete', menu.row);
-          }}
-        >
-          <Trash2 size={15} />
-          {trash ? '永久删除' : '删除'}
-        </FloatingMenuItem>
-      </FloatingMenu>
+      <FragmentMenu feed={state} />
     </>
   );
-}
-function formatTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return value;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-export function FragmentBody({
-  node,
-  onTag,
-}: {
-  node: JSONContent;
-  onTag: (path: string) => void;
-}): ReactNode {
-  if (node.type === 'text') {
-    let content: ReactNode = node.text;
-    for (const mark of node.marks ?? [])
-      switch (mark.type) {
-        case 'bold':
-          content = <strong>{content}</strong>;
-          break;
-        case 'italic':
-          content = <em>{content}</em>;
-          break;
-        case 'underline':
-          content = <u>{content}</u>;
-          break;
-        case 'strike':
-          content = <s>{content}</s>;
-          break;
-        case 'link': {
-          const url = String(mark.attrs?.href ?? '');
-          if (/^(https?:\/\/|mailto:)/i.test(url))
-            content = (
-              <a
-                href={url}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void surface.links
-                    .open({ url })
-                    .catch((error) => useAppStore.getState().notify(error.message, 'error'));
-                }}
-              >
-                {content}
-              </a>
-            );
-          break;
-        }
-      }
-    return content;
-  }
-  if (node.type === 'fragmentTag')
-    return (
-      <button
-        type="button"
-        className="fragment-tag"
-        onClick={() => onTag(String(node.attrs?.path))}
-      >
-        #{node.attrs?.path}
-      </button>
-    );
-  const children = node.content?.map((child, i) => (
-    <Fragment key={i}>
-      <FragmentBody node={child} onTag={onTag} />
-    </Fragment>
-  ));
-  switch (node.type) {
-    case 'paragraph':
-      return <p>{children?.length ? children : <br />}</p>;
-    case 'bulletList':
-      return <ul>{children}</ul>;
-    case 'orderedList':
-      return <ol start={node.attrs?.start}>{children}</ol>;
-    case 'listItem':
-      return <li>{children}</li>;
-    case 'blockquote':
-      return <blockquote>{children}</blockquote>;
-    case 'hardBreak':
-      return <br />;
-    default:
-      return <>{children}</>;
-  }
 }

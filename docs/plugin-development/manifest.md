@@ -1,5 +1,7 @@
 # Manifest 与插件安装包
 
+桌面与 Android 的界面选择、清单字段和构建示例见[手机适配指南](mobile.md)。
+
 `.islune-plugin` 是 ZIP，根目录必须包含 `manifest.json` 和逻辑入口 WASM。可包含 `database/schema.json`、`ui/`、图标和 README。共享契约在 `@islune/plugin-protocol`，原生宿主使用同包 JSON Schema 再检查路径、命名空间及扩展引用。
 
 Manifest 必填：`id`（反向域名）、`name`、`version`（SemVer）、`systemVersion: "1.1"`、`apiVersion: "1.x"`、`dbNamespace`、`entrypoints.wasm`、`permissions`、`contributes`。扩展组包括 pages、sidebar、widgets、commands、settings、search、resources、events。可执行扩展声明 WASM 导出的 `entrypoint`。Widget 声明 `defaultSize: {w,h}`。
@@ -17,3 +19,20 @@ Manifest 必填：`id`（反向域名）、`name`、`version`（SemVer）、`sys
 ## 签名
 
 CLI 支持 `pack --sign-key publisher.pem --key-id publisher`，使用 Ed25519 对按 UTF-8 字节序排序的 `{包内路径: SHA256}` JSON 签名。`signature.json` 包含 algorithm、keyId、files 和 signature。宿主仅接受用户预先信任的公钥，拒绝未知签名者或任何文件不匹配；公钥不从安装包获取。未签名包必须明确确认来源。
+
+### 官方插件的本地开发签名
+
+团队联调使用独立的开发密钥，私钥保存在仓库外。先按仓库说明构建插件，把 PowerShell 变量 `$key` 设为团队开发密钥 PEM 的本机路径。以下命令从插件仓库根目录执行，按各自的清单打包四个支持手机的插件。
+
+```powershell
+pnpm build
+if ($LASTEXITCODE -ne 0) { throw '构建失败' }
+foreach ($name in 'notes', 'task-list', 'fragments', 'subscriptions') {
+  pnpm plugin pack "plugins/official/$name" --sign-key "$key" --key-id islune-official-dev-public-key
+  if ($LASTEXITCODE -ne 0) { throw "打包失败 $name" }
+}
+```
+
+从各插件的 `dist` 目录取出生成的 `.islune-plugin`。在 Islune 的「设置 → 关于 → 开发者选项」开启「开发者模式」，再从「设置 → 插件管理」导入。确认签名标识为 `islune-official-dev-public-key`。Android 端导入这些包无需开启第三方插件安装。
+
+打包沿用源清单中的 `official.*` 标识、数据命名空间和版本号。版本号由开发者决定，升级已有插件时必须高于已安装版本。开发签名仅供团队联调，公开版本使用[正式发布流程](../releasing.md)。

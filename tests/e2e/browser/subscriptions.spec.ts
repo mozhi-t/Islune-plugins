@@ -736,6 +736,7 @@ test.describe('subscription management', () => {
       auto_renew: 1,
       billing_interval: 3,
       reminder_days: 1,
+      start_date: '',
       notes: '订阅套餐',
     });
   });

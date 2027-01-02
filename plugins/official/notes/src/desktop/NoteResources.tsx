@@ -1,3 +1,4 @@
+import { getPluginDevice } from '@islune/plugin-sdk/ui';
 import { Select } from '@islune/ui';
 import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -40,7 +41,7 @@ export function NoteResources({
   onInsert,
 }: {
   noteId: string;
-  onInsert?: (reference: NoteResourceRef, href: string) => void;
+  onInsert?: (label: string, href: string) => void;
 }) {
   const outgoing = useRecords('official.notes', 'links', {
     where: { source_id: noteId },
@@ -69,7 +70,7 @@ export function NoteResources({
       .map((row) => ({
         pluginId: row.pluginId,
         resourceType: row.resourceType,
-        label: row.pluginName + ' · ' + row.name,
+        label: row.pluginName === row.name ? row.name : row.pluginName + ' · ' + row.name,
         path: resourcePage(row),
         icon: Link2,
       })),
@@ -153,7 +154,7 @@ export function NoteResources({
           target_type: reference.resourceType,
           target_id: reference.resourceId,
         });
-      onInsert?.(reference, noteResourceHref(reference));
+      onInsert?.(target.label, noteResourceHref(reference));
       setOpen(false);
       notify('资源关联已保存');
     } catch (error) {
@@ -162,6 +163,13 @@ export function NoteResources({
       setAdding(null);
     }
   }
+  const matches = (picker.data || []).filter(
+    (row) =>
+      !(target.pluginId === 'official.notes' && row.id === noteId) &&
+      `${text(row, 'title')} ${text(row, 'name')} ${text(row, 'content')}`
+        .toLocaleLowerCase()
+        .includes(search.toLocaleLowerCase()),
+  );
   function resourceLabel(reference: NoteResourceRef) {
     const query = metadata.get(refKey(reference));
     const row = query?.data;
@@ -250,7 +258,7 @@ export function NoteResources({
         </h3>
         <Button
           type="button"
-          variant="ghost"
+          variant={getPluginDevice() === 'mobile' ? 'outline' : 'ghost'}
           aria-label="添加引用"
           onClick={() => {
             void providers.refetch();
@@ -327,9 +335,10 @@ export function NoteResources({
         description="引用保留来源链接，不会复制其他插件的内部记录。"
       >
         <div
+          className="notes-resource-filters"
           style={{
             display: 'grid',
-            gridTemplateColumns: '110px minmax(0,1fr)',
+            gridTemplateColumns: 'var(--notes-resource-columns, 110px minmax(0,1fr))',
             alignItems: 'center',
             gap: 10,
             marginBottom: 15,
@@ -361,47 +370,37 @@ export function NoteResources({
         <QueryError error={picker.error} retry={picker.refetch} />
         <div style={{ maxHeight: '45vh', overflow: 'auto' }}>
           {picker.isPending && <p className="muted">正在读取资源…</p>}
-          {(picker.data || [])
-            .filter(
-              (row) =>
-                !(target.pluginId === 'official.notes' && row.id === noteId) &&
-                `${text(row, 'title')} ${text(row, 'content')}`
-                  .toLocaleLowerCase()
-                  .includes(search.toLocaleLowerCase()),
-            )
-            .map((row) => (
-              <div
-                key={row.id}
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  alignItems: 'center',
-                  padding: '10px 0',
-                  borderBottom: '1px solid var(--border)',
-                }}
+          {matches.map((row) => (
+            <div
+              key={row.id}
+              style={{
+                display: 'flex',
+                gap: 10,
+                alignItems: 'center',
+                padding: '10px 0',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <target.icon size={15} />
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 12 }}>
+                {text(row, 'title') ||
+                  text(row, 'name') ||
+                  text(row, 'content').slice(0, 80) ||
+                  '未命名'}
+              </span>
+              <Button
+                type="button"
+                busy={adding === row.id}
+                disabled={!!adding}
+                onClick={() => void add(row)}
               >
-                <target.icon size={15} />
-                <span style={{ flex: 1, fontSize: 12 }}>
-                  {text(row, 'title') || text(row, 'content').slice(0, 80) || '未命名'}
-                </span>
-                <Button
-                  type="button"
-                  busy={adding === row.id}
-                  disabled={!!adding}
-                  onClick={() => void add(row)}
-                >
-                  {onInsert ? '插入引用' : '添加关联'}
-                </Button>
-              </div>
-            ))}
-          {picker.isSuccess &&
-            !(picker.data || []).some(
-              (row) =>
-                !(target.pluginId === 'official.notes' && row.id === noteId) &&
-                `${text(row, 'title')} ${text(row, 'content')}`
-                  .toLocaleLowerCase()
-                  .includes(search.toLocaleLowerCase()),
-            ) && <Empty title="没有匹配的资源" description="创建对应内容或调整搜索条件后再试。" />}
+                {onInsert ? '插入引用' : '添加关联'}
+              </Button>
+            </div>
+          ))}
+          {picker.isSuccess && !matches.length && (
+            <Empty title="没有匹配的资源" description="创建对应内容或调整搜索条件后再试。" />
+          )}
         </div>
       </Dialog>
     </ResourceSection>

@@ -106,9 +106,9 @@ export function readNote(value: unknown, document: string): NoteDocument {
   throw new Error('不支持的笔记格式，原始数据已保留');
 }
 export function noteToEditor(value: unknown, document: string): JSONContent {
-  return noteDocumentToEditor(readNote(value, document));
+  return noteDocumentToEditor(readNote(value, document), document);
 }
-export function noteDocumentToEditor(note: NoteDocument): JSONContent {
+export function noteDocumentToEditor(note: NoteDocument, document: string): JSONContent {
   function node(block: NoteBlock): JSONContent {
     return {
       type: block.type,
@@ -129,7 +129,11 @@ export function noteDocumentToEditor(note: NoteDocument): JSONContent {
   }
   return {
     type: 'doc',
-    content: note.blocks.length ? note.blocks.map(node) : [{ type: 'paragraph' }],
+    // An unnumbered placeholder triggers a delayed UniqueID edit that can
+    // overwrite a stored draft before it returns from the host.
+    content: note.blocks.length
+      ? note.blocks.map(node)
+      : [{ type: 'paragraph', attrs: { blockId: editorBlockId(document, '0') } }],
   };
 }
 export function noteBlocks(note: NoteDocument): NoteBlock[] {

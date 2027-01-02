@@ -1,0 +1,78 @@
+.sub-distribution.islune-button {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px -6px -6px auto;
+  padding: 6px;
+  gap: 24px;
+  color: var(--text);
+  min-width: 0;
+}
+/* Give the loading ring and the four-row legend the same footprint. */
+@container (width >= 775px) {
+  .sub-distribution.islune-button {
+    min-height: 120px;
+  }
+}
+.sub-donut {
+  width: 102px;
+  background: var(--default);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, transparent 68%, #000 70%);
+}
+.sub-legend {
+  display: grid;
+  line-height: 1.25;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 170px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 450;
+  text-align: start;
+}
+.sub-legend-row,
+.sub-legend-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 15px;
+}
+.sub-legend-heading {
+  color: var(--muted);
+  justify-content: space-between;
+}
+.sub-legend-row i {
+  display: block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.sub-legend-row span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-legend-row strong {
+  font-weight: 550;
+}
+.sub-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 42px;
+  gap: 12px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sub-details span {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: end;
+}
+.sub-details > div:last-child {
+  border-bottom: 0;
+}

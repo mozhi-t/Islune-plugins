@@ -8,11 +8,12 @@ import {
 } from 'react';
 import { virtualRange } from '@islune/ui/virtual-range';
 import { NoteRowMotion } from './NoteRowMotion';
-import { noteTreeRowHeight as rowHeight, type TreeEntry } from './note-tree';
+import { type TreeEntry } from './note-tree';
 const focusable = 'button:not(:disabled), input:not(:disabled), [tabindex="0"]';
 
 export function NotesTreeViewport({
   items,
+  rowHeight,
   activeKey,
   revealKey,
   foldVersion,
@@ -20,6 +21,7 @@ export function NotesTreeViewport({
   render,
 }: {
   items: TreeEntry[];
+  rowHeight: number;
   activeKey?: string;
   revealKey?: string;
   foldVersion: number;
@@ -55,7 +57,7 @@ export function NotesTreeViewport({
       observer.disconnect();
       element.removeEventListener('scroll', update);
     };
-  }, [items.length, virtual]);
+  }, [items.length, virtual, rowHeight]);
 
   useLayoutEffect(() => {
     const element = host.current;
@@ -67,7 +69,7 @@ export function NotesTreeViewport({
       element.scrollTop = top + rowHeight - element.clientHeight;
     if (virtual)
       setRange(virtualRange(items.length, element.scrollTop, element.clientHeight, rowHeight, 6));
-  }, [revealKey, indices, items.length, virtual]);
+  }, [revealKey, indices, items.length, virtual, rowHeight]);
 
   useLayoutEffect(() => {
     const pending = pendingFocus.current;

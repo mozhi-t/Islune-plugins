@@ -114,6 +114,9 @@ function markerDetails(view: EditorView, block: HTMLElement) {
 
 export const NoteBlocks = Extension.create({
   name: 'noteBlocks',
+  addOptions() {
+    return { blockMarkers: true };
+  },
   addGlobalAttributes() {
     return [
       {
@@ -162,10 +165,12 @@ export const NoteBlocks = Extension.create({
   },
   addProseMirrorPlugins() {
     const editor = this.editor;
+    const { blockMarkers } = this.options;
     return [
       new Plugin({
         key: new PluginKey('noteBlockMarkers'),
         view(view) {
+          if (!blockMarkers) return {};
           const owner = view.dom.ownerDocument;
           let target: HTMLElement | null = null;
           let button: HTMLButtonElement | null = null;

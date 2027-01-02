@@ -30,18 +30,19 @@ async function call<T>(command: string, args: Record<string, unknown> = {}): Pro
   }
 }
 export const surface = createSurfaceClient(call, flushAll);
+// Surface requests are scoped to the active plugin by the host. Keep the shared adapter signature.
 export const db = {
-  transaction: (pluginId: string, operations: import('@islune/plugin-sdk').DatabaseStep[]) =>
+  transaction: (_pluginId: string, operations: import('@islune/plugin-sdk').DatabaseStep[]) =>
     surface.database<import('@islune/plugin-sdk').DatabaseReceipt[]>({
       operation: 'transaction',
       payload: { operations },
     }),
-  select: (pluginId: string, table: string, options: Record<string, unknown> = {}) =>
+  select: (_pluginId: string, table: string, options: Record<string, unknown> = {}) =>
     surface.database<Row[]>({ operation: 'select', payload: { table, ...options } }),
-  insert: (pluginId: string, table: string, values: Record<string, unknown>) =>
+  insert: (_pluginId: string, table: string, values: Record<string, unknown>) =>
     surface.database<Row>({ operation: 'insert', payload: { table, values } }),
   update: (
-    pluginId: string,
+    _pluginId: string,
     table: string,
     id: string,
     values: Record<string, unknown>,
@@ -56,7 +57,7 @@ export const db = {
         ...(expectedVersion === undefined ? {} : { expectedVersion }),
       },
     }),
-  remove: (pluginId: string, table: string, id: string) =>
+  remove: (_pluginId: string, table: string, id: string) =>
     surface.database<Row>({ operation: 'delete', payload: { table, where: { id } } }),
 };
 export const settings = {

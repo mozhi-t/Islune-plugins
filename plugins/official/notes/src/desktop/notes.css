@@ -847,7 +847,8 @@ button[data-note-tip]:disabled {
   border-radius: var(--radius);
   corner-shape: var(--ui-corner-shape);
   font-size: 13px;
-  background: white;
+  background: var(--field-background);
+  color: var(--field-foreground);
 }
 .notes-inline-rename:focus-visible {
   outline: none;

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { EditorContent, Node, mergeAttributes, useEditor, type JSONContent } from '@tiptap/react';
+import { EditorContent, Node, mergeAttributes, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { TextSelection } from '@tiptap/pm/state';
 import { open } from '@islune/official-plugin-tools/host-dialog';
@@ -81,6 +81,7 @@ export function FragmentEditor({
   focus = false,
   placeholder = '现在的想法是…',
   submitShortcut = true,
+  phone = false,
   onSave,
   onCancel,
   onReload,
@@ -92,6 +93,7 @@ export function FragmentEditor({
   focus?: boolean;
   placeholder?: string;
   submitShortcut?: boolean;
+  phone?: boolean;
   onSave: (draft: FragmentDraft, separate: boolean) => Promise<void>;
   onCancel?: () => void;
   onReload?: () => void;
@@ -396,7 +398,12 @@ export function FragmentEditor({
         </div>
       )}
       <footer className="fragment-composer-footer">
-        <div className="fragment-tools" role="toolbar" aria-label="笔记格式">
+        <div
+          className="fragment-tools"
+          onMouseDown={phone ? (event) => event.preventDefault() : undefined}
+          role="toolbar"
+          aria-label="笔记格式"
+        >
           <Button
             variant="ghost"
             aria-label="插入标签"
@@ -470,20 +477,31 @@ export function FragmentEditor({
             {characterCount}
           </span>
           {editing && (
-            <Button variant="ghost" disabled={busy} onClick={() => void discard(onCancel)}>
+            <Button
+              variant={phone ? 'outline' : 'ghost'}
+              disabled={busy}
+              onClick={() => void discard(onCancel)}
+            >
               取消
             </Button>
           )}
           <Button
             variant="primary"
             className="fragment-send"
+            isIconOnly={phone}
             aria-label={editing ? '保存笔记' : '记录笔记'}
-            title={editing ? '保存修改 · Ctrl+Enter' : '记录 · Ctrl+Enter'}
+            title={
+              phone || !submitShortcut
+                ? undefined
+                : editing
+                  ? '保存修改 · Ctrl+Enter'
+                  : '记录 · Ctrl+Enter'
+            }
             busy={busy}
             disabled={!ready || (!characterCount && !attachments.length)}
             onClick={() => void submitRef.current()}
           >
-            <Send size={17} />
+            <Send size={phone ? 19 : 17} aria-hidden="true" />
           </Button>
         </div>
       </footer>
