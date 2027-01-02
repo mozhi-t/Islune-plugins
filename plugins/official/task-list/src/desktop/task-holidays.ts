@@ -1,3 +1,5 @@
+import { getPluginDevice } from '@islune/plugin-sdk';
+import { surface } from '../../../../../packages/official-plugin-tools/src/desktop/services/core';
 import { queryOptions, useQueries } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -43,12 +45,9 @@ function expiresAt(fetchedAt: number) {
   return +date;
 }
 
-async function load(year: number, memory?: HolidaySchedule): Promise<HolidaySchedule> {
-  const stored = read(year);
-  const cached = memory && (!stored || memory.fetchedAt > stored.fetchedAt) ? memory : stored;
-  const now = Date.now();
-  if (cached && cached.fetchedAt <= now && now < expiresAt(cached.fetchedAt)) return cached;
-
+async function requestCalendar(year: number) {
+  if (getPluginDevice() === 'mobile')
+    return surface.service({ operation: 'holidays.china', payload: { year } });
   const response = await fetch(`${source}/${year}.json`, {
     signal: AbortSignal.timeout(8000),
     cache: 'no-cache',
@@ -56,7 +55,16 @@ async function load(year: number, memory?: HolidaySchedule): Promise<HolidaySche
     referrerPolicy: 'no-referrer',
   });
   if (!response.ok) throw new Error(`Holiday schedule request failed (${response.status})`);
-  const data = schedule.parse(await response.json());
+  return response.json();
+}
+
+async function load(year: number, memory?: HolidaySchedule): Promise<HolidaySchedule> {
+  const stored = read(year);
+  const cached = memory && (!stored || memory.fetchedAt > stored.fetchedAt) ? memory : stored;
+  const now = Date.now();
+  if (cached && cached.fetchedAt <= now && now < expiresAt(cached.fetchedAt)) return cached;
+
+  const data = schedule.parse(await requestCalendar(year));
   if (data.year !== year || !data.days.some((day) => day.date.startsWith(`${year}-`))) {
     throw new Error('Holiday schedule does not match the requested year');
   }

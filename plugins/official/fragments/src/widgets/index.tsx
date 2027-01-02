@@ -115,17 +115,14 @@ function FragmentsWidget({ id, settings }: { id: string; settings: Record<string
   if (id === 'random-fragment') {
     const row = rows[random % rows.length];
     return (
-      <>
+      <div className="fragment-review">
         <Link to={`/fragments?id=${encodeURIComponent(row.id)}`}>
-          <div className="idea-preview" style={{ whiteSpace: 'pre-wrap' }}>
-            {text(row, 'content').slice(0, 500)}
-          </div>
+          <div className="idea-preview">{text(row, 'content').slice(0, 500)}</div>
           <small className="muted" style={{ fontSize: 10 }}>
             {text(row, 'created_at').slice(0, 10)}
           </small>
         </Link>
         <Button
-          style={{ marginTop: 12 }}
           onClick={() =>
             setRandom(
               (value) => value + 1 + Math.floor(Math.random() * Math.max(1, rows.length - 1)),
@@ -134,7 +131,7 @@ function FragmentsWidget({ id, settings }: { id: string; settings: Record<string
         >
           <RefreshCw size={12} /> 换一个
         </Button>
-      </>
+      </div>
     );
   }
   return (

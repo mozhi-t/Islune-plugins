@@ -1,15 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useRenewals } from '../shared/useRenewals';
 import { Button, Calendar, I18nProvider, parseDate } from '@islune/ui';
 import { AppIcon } from '../AppIcon';
 import { formatMinor } from '../calculations';
 import type { Settlement } from '../useSettlement';
 import { RateNotice } from './RateNotice';
-import {
-  monthSummary,
-  shortDate,
-  type Subscription,
-  type SubscriptionEvent,
-} from '../subscriptions';
+import { shortDate, type Subscription, type SubscriptionEvent } from '../subscriptions';
 import { useRevealMore } from './useRevealMore';
 
 // The calendar is prepared off-screen for the next slide. Keep its event list
@@ -65,22 +60,11 @@ export function RenewalCalendar({
   settlement: Settlement;
 }) {
   const { exchange, loading } = settlement;
-  const [focus, setFocus] = useState(today);
-  const [selected, setSelected] = useState('');
-  const month = focus.slice(0, 7);
-  const summary = useMemo(() => {
-    try {
-      const { events, totals } = monthSummary(items, month, today, exchange);
-      const days = new Map<string, SubscriptionEvent[]>();
-      for (const event of events) {
-        if (!days.has(event.date)) days.set(event.date, []);
-        days.get(event.date)!.push(event);
-      }
-      return { events, totals, days };
-    } catch (error) {
-      return error as Error;
-    }
-  }, [items, month, today, exchange]);
+  const { focus, setFocus, selected, setSelected, month, summary } = useRenewals(
+    items,
+    today,
+    settlement,
+  );
   if (summary instanceof Error)
     return (
       <p role="alert" className="sub-error">

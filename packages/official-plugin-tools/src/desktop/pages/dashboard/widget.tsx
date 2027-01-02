@@ -1,11 +1,12 @@
 import './widget-views.css';
+import { getPluginDevice } from '@islune/plugin-sdk/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, FileText, Shapes } from 'lucide-react';
 import { Button, Field, Input } from '@islune/ui';
 import { NumberStepper } from '../../components/NumberStepper';
-import { surface, number, text, type Row } from '../../services/core';
+import { surface, text, type Row } from '../../services/core';
 export interface WidgetInstance {
   widgetId: string;
   pluginId: string;
@@ -41,10 +42,13 @@ export function useRowLimit(settings: Record<string, unknown>, height: number, f
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
-  return Math.min(
-    limit(settings, fallback),
-    Math.max(1, Math.floor((viewport - 12) / (viewport > 145 && height <= 34 ? 35 : height))),
-  );
+  const rowHeight =
+    getPluginDevice() === 'mobile'
+      ? Math.max(48, height)
+      : viewport > 145 && height <= 34
+        ? 35
+        : height;
+  return Math.min(limit(settings, fallback), Math.max(1, Math.floor((viewport - 12) / rowHeight)));
 }
 export function WidgetError({ error, retry }: { error: Error; retry: () => unknown }) {
   return (

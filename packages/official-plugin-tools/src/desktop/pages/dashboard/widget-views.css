@@ -1,7 +1,8 @@
 /* Both generations of embedded widgets share the host tile's gradient. Chromium
    fills a transparent frame when its canvas scheme differs from the iframe's,
-   even for just the time it takes to deliver the theme message. */
-:root[data-widget-frame] {
+   even for just the time it takes to deliver the theme message. Include html
+   to outrank the SDK's :root[data-theme] regardless of bundle order. */
+html:root[data-widget-frame] {
   color-scheme: only light;
   background: transparent;
   > body {
@@ -308,4 +309,42 @@
 .reduce-motion .widget-body[data-view] * {
   animation: none !important;
   transition: none !important;
+}
+
+:root[data-islune-device='mobile'][data-widget-frame] #root > .widget-body[data-view] {
+  padding-inline: 4px;
+  touch-action: manipulation;
+  .page-stack,
+  .agenda-lines,
+  .thought-stack {
+    gap: 4px;
+  }
+  .page-slip,
+  .thought-stack > a,
+  .agenda-entry,
+  .agenda-text,
+  .bill-entry {
+    min-height: 44px;
+  }
+  .agenda-entry {
+    gap: 2px;
+  }
+  .agenda-check {
+    display: grid;
+    place-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-inline-start: -4px;
+    touch-action: manipulation;
+  }
+  .agenda-check [data-slot='checkbox-control'] {
+    width: 21px;
+    height: 21px;
+  }
+  .quick-capture textarea {
+    font-size: 16px;
+  }
+  .capture-actions button {
+    min-height: 40px;
+  }
 }

@@ -263,7 +263,9 @@ const TreeRow = memo(function TreeRow({
 
 export function NotesSidebar({
   id,
+  rowHeight = noteTreeRowHeight,
   visible: sidebarVisible,
+  searchRequest,
   reduced,
   rows,
   allRows = rows,
@@ -285,7 +287,9 @@ export function NotesSidebar({
   onImport,
 }: {
   id: string;
+  rowHeight?: number;
   visible: boolean;
+  searchRequest: number;
   reduced: boolean;
   rows: Row[];
   allRows?: Row[];
@@ -324,6 +328,22 @@ export function NotesSidebar({
   const [optimistic, setOptimistic] = useState<TreeEntry[] | null>(null);
   const host = useRef<HTMLElement>(null);
   const initialized = useRef(false);
+  const lastSearch = useRef(0);
+  useEffect(() => {
+    if (!sidebarVisible || searchRequest === lastSearch.current) return;
+    if (sidebarView !== 'directory') {
+      setSidebarView('directory');
+      return;
+    }
+    // Let the drawer leave its hidden/inert state before focusing the search field.
+    const frame = requestAnimationFrame(() => {
+      lastSearch.current = searchRequest;
+      host.current
+        ?.querySelector<HTMLInputElement>('input[type="search"]')
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [sidebarVisible, searchRequest, sidebarView]);
   const committing = useRef(false);
   const cancelled = useRef(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -351,8 +371,8 @@ export function NotesSidebar({
       coordinateGetter: (event, { currentCoordinates }) => {
         const delta = (
           {
-            ArrowDown: [0, noteTreeRowHeight],
-            ArrowUp: [0, -noteTreeRowHeight],
+            ArrowDown: [0, rowHeight],
+            ArrowUp: [0, -rowHeight],
             ArrowLeft: [-noteTreeIndent, 0],
             ArrowRight: [noteTreeIndent, 0],
           } as Record<string, number[]>
@@ -373,7 +393,7 @@ export function NotesSidebar({
         if (!mounted) return;
         if (Array.isArray(value?.expanded)) setExpanded(value.expanded);
         if (typeof value?.ratio === 'number') setRatio(Math.min(80, Math.max(25, value.ratio)));
-        if (value?.view === 'outline') setSidebarView('outline');
+        if (value?.view === 'outline' && !lastSearch.current) setSidebarView('outline');
         initialized.current = true;
       })
       .catch(() => {
@@ -584,7 +604,7 @@ export function NotesSidebar({
           ...(visible.length > 100
             ? {
                 position: 'absolute',
-                top: slot.startsWith('before:') ? -2 : noteTreeRowHeight - 2,
+                top: slot.startsWith('before:') ? -2 : rowHeight - 2,
                 left: 0,
                 right: 0,
                 zIndex: 2,
@@ -775,6 +795,7 @@ export function NotesSidebar({
             }}
           >
             <NotesTreeViewport
+              rowHeight={rowHeight}
               items={visible}
               foldVersion={foldVersion}
               animate={sidebarVisible && !reduced}
@@ -911,7 +932,7 @@ export function NotesSidebar({
                 key={block.id}
                 onClick={() => {
                   const target = window.document.querySelector<HTMLElement>(
-                    `.notes-workspace [data-block-id="${CSS.escape(block.id)}"]`,
+                    `:is(.notes-workspace, .phone-notes) [data-block-id="${CSS.escape(block.id)}"]`,
                   );
                   target?.scrollIntoView({
                     block: 'center',

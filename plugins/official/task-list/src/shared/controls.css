@@ -1,0 +1,250 @@
+.task-nav > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.task-nav small {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.task-nav.selected {
+  background: var(--selection);
+}
+.task-sidebar-divider {
+  flex-shrink: 0;
+  height: 1px;
+  background: var(--border, #ebebec);
+  margin: 19px 6px;
+}
+.task-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.task-category-heading button {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.task-category-nav {
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+}
+.task-category-item {
+  position: relative;
+}
+.task-category-item .task-nav {
+  padding-right: 37px;
+}
+.task-category-more {
+  position: absolute;
+  right: 3px;
+  top: 5px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  opacity: 0;
+}
+.task-category-item:focus-within .task-category-more {
+  opacity: 1;
+}
+.task-priority-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  flex-shrink: 0;
+  background: var(--task-priority-0, #73777e);
+}
+.task-priority-1 {
+  background: #c84650;
+}
+.task-priority-2 {
+  background: #a56300;
+}
+.task-priority-3 {
+  background: var(--accent);
+}
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.task-date-picker,
+.task-time-field {
+  width: 100%;
+}
+.task-date-clear {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+}
+.task-priority-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.task-priority-picker > [data-slot='label'] {
+  flex-basis: 100%;
+}
+.task-priority-choice {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: var(--radius);
+  corner-shape: var(--ui-corner-shape);
+  background: var(--default);
+}
+.task-priority-choice[data-selected='true'] {
+  box-shadow: inset 0 0 0 1px light-dark(#b7bcc3, var(--muted));
+}
+.task-radio-1 {
+  --task-priority: #c84650;
+}
+.task-radio-2 {
+  --task-priority: #a56300;
+}
+.task-radio-3 {
+  --task-priority: #086ad8;
+}
+.task-radio-0 {
+  --task-priority: #73777e;
+}
+.task-priority-choice [data-slot='radio-control'] {
+  border-width: 1px;
+  border-color: var(--task-priority);
+}
+.task-priority-choice[data-selected='true'] [data-slot='radio-control'] {
+  background: var(--task-priority);
+}
+.task-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 550;
+}
+.task-form .task-weekdays {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.task-weekdays [data-slot='checkbox-content'] {
+  align-items: center;
+  gap: 7px;
+}
+.task-reminders {
+  width: 100%;
+}
+.task-custom-interval {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.task-repeat-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.task-form-divider {
+  height: 1px;
+  background: var(--border);
+}
+.task-details {
+  font-size: 12px;
+  color: var(--muted);
+}
+.task-details [slot='trigger'] {
+  padding-inline: 0;
+}
+.task-details p {
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.task-subtask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.task-subtask .islune-checkbox {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-subtask [data-slot='label'] {
+  min-width: 0;
+  white-space: normal;
+}
+.task-subtask button {
+  margin-left: auto;
+}
+.task-series-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-series-actions p,
+.task-series-scope,
+.task-trash-policy {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.task-trash-policy {
+  margin: -10px 0 25px;
+}
+.task-trash-countdown {
+  font-variant-numeric: tabular-nums;
+}
+.task-checkbox-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  width: 100%;
+}
+.task-color-picker {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+.task-color-area {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.task-category-color {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.task-category-color-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.task-category-color > [data-slot='label'] {
+  font-size: 13px;
+  font-weight: 550;
+}

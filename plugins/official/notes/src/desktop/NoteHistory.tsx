@@ -1,3 +1,4 @@
+import { usePluginBack } from '@islune/plugin-sdk/ui';
 import { noteActions } from './note-actions';
 import type { CSSProperties } from 'react';
 import { Select } from '@islune/ui';
@@ -137,6 +138,13 @@ export function NoteHistory({
   const [showChanges, setShowChanges] = useState(true);
   const [changeIndex, setChangeIndex] = useState(-1);
   const [restoring, setRestoring] = useState(false);
+  usePluginBack(
+    () => {
+      if (!restoring) onClose();
+      return true;
+    },
+    { capture: true },
+  );
   const [restoreError, setRestoreError] = useState('');
   const [restoreDone, setRestoreDone] = useState(false);
   const panel = useRef<HTMLElement>(null);

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { getPluginDevice } from '@islune/plugin-sdk/ui';
 import { Button, Checkbox, Popover } from '@islune/ui';
 import { RotateCcw } from 'lucide-react';
 import { NumberStepper } from '../../../../../packages/official-plugin-tools/src/desktop/components/NumberStepper';
@@ -200,11 +201,12 @@ export function NoteImageResize({
         cancel();
       } else if (
         element.contains(document.activeElement) ||
-        popover.current?.contains(document.activeElement)
+        popover.current?.contains(document.activeElement) ||
+        (event.target instanceof Node && popover.current?.contains(event.target))
       ) {
         event.preventDefault();
         event.stopPropagation();
-        trigger.current?.focus({ preventScroll: true });
+        if (getPluginDevice() !== 'mobile') trigger.current?.focus({ preventScroll: true });
         setOpen(false);
       }
     };
@@ -345,6 +347,10 @@ export function NoteImageResize({
 
   function openSettings() {
     onSelect();
+    // Restore the scroll pane when the popover closes. Returning focus to
+    // ProseMirror on Android would immediately reopen the text keyboard.
+    if (getPluginDevice() === 'mobile')
+      box.current?.closest<HTMLElement>('.notes-main')?.focus({ preventScroll: true });
     setSize(measure());
     setOpen(true);
   }

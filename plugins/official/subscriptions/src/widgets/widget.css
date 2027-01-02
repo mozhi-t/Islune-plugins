@@ -139,8 +139,24 @@
       display: none;
     }
   }
-  @media (width<155px) {
-    .sub-widget-count .sub-icon:nth-child(n + 3) {
+  .sub-widget-count .sub-widget-logos {
+    flex: 1;
+    min-width: 0;
+    container: count-logos / inline-size;
+  }
+  /* The first icon needs 24px. Each additional icon overlaps the previous one by 4px. */
+  @container count-logos (width < 64px) {
+    .sub-icon:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @container count-logos (width < 44px) {
+    .sub-icon:nth-child(n + 2) {
+      display: none;
+    }
+  }
+  @container count-logos (width < 24px) {
+    .sub-icon {
       display: none;
     }
   }
