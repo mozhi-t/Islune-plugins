@@ -398,6 +398,9 @@ test('手机碎片笔记可以点按编辑并保留标签导航', async ({ page 
   await open(page, 'fragments');
   const record = page.getByRole('button', { name: '记录笔记' });
   await expect(record).toBeInViewport();
+  await expect(record).toHaveText('');
+  await expect(record.locator('svg.lucide-send')).toBeVisible();
+  expect((await record.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   await expect(record).not.toHaveAttribute('title', /Ctrl/);
   const composer = page.getByRole('textbox', { name: '碎片笔记内容' });
   await composer.fill('随手记录');
@@ -411,6 +414,7 @@ test('手机碎片笔记可以点按编辑并保留标签导航', async ({ page 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: '编辑笔记', exact: true }).first().tap();
   const save = page.getByRole('button', { name: '保存笔记' });
+  await expect(save.locator('svg.lucide-send')).toBeVisible();
   await expect(save).toHaveClass(/button--outline/);
   await expect(page.getByRole('button', { name: '取消', exact: true })).toHaveClass(
     /button--outline/,
@@ -452,6 +456,7 @@ test('订阅卡片仅给续费操作加线框，更多菜单与分类标签保�
     );
   });
   await open(page, 'subscriptions');
+  await page.getByRole('button', { name: '卡片视图', exact: true }).tap();
   const renew = page.getByRole('button', { name: '为示例订阅续费' });
   await expect(renew).toHaveClass(/button--outline/);
   await expect(renew).toHaveCSS('border-style', 'solid');
@@ -645,6 +650,15 @@ test('任务侧栏平滑移入，窄屏可以设置日期、重复和通知并�
   await page.getByRole('button', { name: '新建任务' }).tap();
   const form = page.locator('#task-form');
   await expect(form).toBeVisible();
+  const sheet = page.locator('.phone-task-form');
+  await expect(sheet).not.toHaveClass(/islune-sheet-side/);
+  await expect(sheet.locator('[data-slot="sheet-handle"]')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = (await sheet.locator('.islune-sheet-dialog').boundingBox())!;
+      return Math.abs(box.y + box.height - page.viewportSize()!.height);
+    })
+    .toBeLessThan(2);
   await form.locator('textarea').first().fill('手机创建带日期的任务');
   // The calendar supplies the selected day. Clearing it must remove the optional time too.
   await expect(form.getByLabel('任务日期')).not.toHaveValue('');
@@ -689,7 +703,7 @@ test('任务侧栏平滑移入，窄屏可以设置日期、重复和通知并�
 
 test('自定义每周重复可以直接点星期文字，周期间隔和所选日期随任务保存', async ({ page }) => {
   await open(page, 'task-list');
-  // Scroll the form before tapping. A retry with inline:end can dismiss the side sheet.
+  // Scroll the form itself before tapping so the outer sheet stays snapped open.
   async function tapField(target: Locator) {
     await target.scrollIntoViewIfNeeded();
     await target.tap({ scroll: 'none' });
@@ -747,7 +761,8 @@ test('轻触子任务文字只切换完成状态，删除按钮单独操作', as
   await expect(form).toBeVisible();
 });
 
-test('订阅概况并排显示扣费和占比，堆叠只遮住卡片底缘，展开后可以操作', async ({ page }) => {
+test('订阅概况并排显示扣费和占比，列表每项独占一行且可直接编辑和续订', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.setFixedTime(new Date('2026-09-03T05:00:00Z'));
   await page.addInitScript(() => {
     sessionStorage.setItem('defaults', JSON.stringify({ defaultView: 'list' }));
@@ -772,13 +787,18 @@ test('订阅概况并排显示扣费和占比，堆叠只遮住卡片底缘，�
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const list = page.locator('.phone-service-list');
   const cards = list.locator('.phone-service');
-  const titles = list.locator('.phone-stack-heading');
-  await expect(list).toHaveAttribute('data-layout', 'stack');
-  await expect(titles).toHaveCount(3);
-  await expect(titles.nth(1)).toContainText('年付');
-  await expect(titles.nth(1)).toContainText('¥16.00');
-  await expect(titles.first()).toHaveAttribute('aria-expanded', 'false');
-  await expect(titles.last()).toHaveAttribute('aria-expanded', 'true');
+  const rows = list.locator('.phone-service-row');
+  const names = list.locator('.phone-service-name');
+  const initial = ['Spotify', 'Netflix', '自定义服务'];
+  await expect(list).toHaveAttribute('data-layout', 'list');
+  await expect(names).toHaveText(initial);
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText('年付');
+  await expect(rows.nth(1)).toContainText('¥16.00');
+  await expect(rows.first()).toHaveAccessibleDescription(/月付.*15\.00/);
+  await expect(list.locator('time,[role="progressbar"],.phone-service-info')).toHaveCount(0);
+  await expect(button('为Spotify续费')).toHaveCount(0);
+  await expect(list.getByRole('button', { name: /更多操作$/ })).toHaveCount(3);
   const total = page.locator('.phone-cost .phone-sub-total');
   const chart = button('查看月均费用分类占比');
   await expect(total).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -794,43 +814,48 @@ test('订阅概况并排显示扣费和占比，堆叠只遮住卡片底缘，�
     expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
     expect(Math.abs(left.y + left.height / 2 - right.y - right.height / 2)).toBeLessThan(2);
     expect(right.x + right.width).toBeLessThanOrEqual(width);
-    const first = (await cards.first().boundingBox())!;
-    const top = (await titles.first().boundingBox())!;
-    const next = (await cards.nth(1).boundingBox())!;
-    expect(next.y).toBeLessThan(first.y + first.height);
-    expect(next.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
-    expect(top.height).toBeGreaterThanOrEqual(44);
+    const layout = await cards.evaluateAll((items) =>
+      items.map((item) => {
+        const bounds = item.getBoundingClientRect();
+        const row = item.querySelector('.phone-service-row')!.getBoundingClientRect();
+        const menu = item.querySelector('.phone-icon')!.getBoundingClientRect();
+        return {
+          x: bounds.left,
+          width: bounds.width,
+          top: bounds.top,
+          bottom: bounds.bottom,
+          height: bounds.height,
+          rowEnd: row.right,
+          menuStart: menu.left,
+          target: menu.width,
+        };
+      }),
+    );
+    for (const [i, row] of layout.entries()) {
+      expect(row.x).toBeCloseTo(left.x, 0);
+      expect(row.width).toBeCloseTo(layout[0].width, 0);
+      expect(row.height).toBeGreaterThanOrEqual(48);
+      expect(row.height).toBeLessThanOrEqual(68);
+      expect(row.rowEnd).toBeLessThanOrEqual(row.menuStart + 1);
+      expect(row.target).toBeGreaterThanOrEqual(44);
+      if (i) expect(row.top - layout[i - 1].bottom).toBeGreaterThanOrEqual(6);
+    }
   }
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 390, height: 816 });
   await chart.tap();
   const dialog = page.getByRole('dialog', { name: '月均费用占比 · CNY' });
   await expect(dialog).toContainText('音乐音频');
   await expect(dialog).toContainText('视频娱乐');
   await dialog.getByRole('button', { name: '关闭' }).tap();
-  await expect(button('为Spotify续费')).toBeHidden();
-  await titles.first().tap();
-  await expect(button('为Spotify续费')).toBeVisible();
   await button('Spotify更多操作').tap();
-  await expect(page.getByText('续订一个周期', { exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByRole('menuitem', { name: '续订一个周期' }).tap();
+  const renew = page.getByRole('dialog', { name: '续费一个周期？' });
+  await expect(renew).toContainText('Spotify');
+  await renew.getByRole('button', { name: '取消' }).tap();
   await button('编辑Spotify').tap();
   await expect(page.getByRole('dialog', { name: '编辑订阅' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: '取消' }).tap();
-  await titles.first().tap();
-  await expect(button('为Spotify续费')).toBeHidden();
-  for (const theme of ['light', 'dark']) {
-    await page.locator('html').evaluate((el, value) => el.setAttribute('data-theme', value), theme);
-    for (const view of ['卡片视图', '堆叠视图']) {
-      await button(view).tap();
-      const colors = await cards.evaluateAll((els) =>
-        els.map((el) => getComputedStyle(el).backgroundImage),
-      );
-      expect(
-        colors.every((s) => s.includes('radial-gradient') && s.includes('linear-gradient')),
-      ).toBe(true);
-      expect(new Set(colors).size).toBe(3);
-    }
-  }
+  await expect(names).toHaveText(initial);
   await button('查看 7 天内到期的订阅').tap();
   await expect(page.getByRole('heading', { name: /即将到期/ })).toBeVisible();
   await button('筛选订阅').tap();
@@ -838,6 +863,221 @@ test('订阅概况并排显示扣费和占比，堆叠只遮住卡片底缘，�
   await expect(cards).toHaveCount(0);
   await button('查看全部订阅').tap();
   await expect(cards).toHaveCount(3);
+});
+
+async function openSubscriptions(page: Page, count: number) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.setFixedTime(new Date('2026-09-03T05:00:00Z'));
+  await page.addInitScript((size) => {
+    sessionStorage.setItem(
+      'services',
+      JSON.stringify(
+        Array.from({ length: size }, (_, i) => ({
+          id: 's' + i,
+          name: '订阅' + i,
+          price_minor: 1500 + i,
+          currency: 'CNY',
+          category: '工具',
+          status: 'active',
+          billing_cycle: 'month',
+          next_billing_date: '2026-09-' + String(4 + i).padStart(2, '0'),
+          auto_renew: i % 2,
+        })),
+      ),
+    );
+  }, count);
+  await open(page, 'subscriptions');
+}
+
+test('订阅列表和卡片双向切换都有动效，保留微光渐变、排序和工具栏位置', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await openSubscriptions(page, 8);
+  const list = page.locator('.phone-service-list');
+  const cards = list.locator('.phone-service');
+  const toolbar = page.locator('.phone-services .phone-sub-section');
+  const y = (await toolbar.boundingBox())!.y;
+  const initial = Array.from({ length: 8 }, (_, i) => '订阅' + i);
+  const listHeight = (await cards.first().boundingBox())!.height;
+  await expect(list.locator('.phone-service-name')).toHaveText(initial);
+  for (const theme of ['light', 'dark']) {
+    await page.locator('html').evaluate((el, value) => el.setAttribute('data-theme', value), theme);
+    for (const mode of ['cards', 'list']) {
+      const compact = mode === 'list';
+      await toolbar.getByRole('button', { name: compact ? '列表视图' : '卡片视图' }).tap();
+      await expect(list).toHaveAttribute('data-layout', mode);
+      expect(
+        await cards
+          .first()
+          .evaluate((el) =>
+            el
+              .getAnimations()
+              .some((animation) =>
+                (animation.effect as KeyframeEffect)
+                  .getKeyframes()
+                  .some((frame) => frame.transform && frame.opacity !== undefined),
+              ),
+          ),
+      ).toBe(true);
+      await expect(
+        list.locator(compact ? '.phone-service-name' : '.phone-service-title strong'),
+      ).toHaveText(initial);
+      await expect(list.locator('time')).toHaveCount(compact ? 0 : initial.length);
+      await expect
+        .poll(() => cards.evaluateAll((items) => items.every((el) => !el.getAnimations().length)))
+        .toBe(true);
+      expect((await toolbar.boundingBox())!.y).toBeCloseTo(y, 0);
+      const colors = await cards.evaluateAll((els) =>
+        els.map((el) => getComputedStyle(el).backgroundImage),
+      );
+      expect(
+        colors.every((s) => s.includes('radial-gradient') && s.includes('linear-gradient')),
+      ).toBe(true);
+      const height = (await cards.first().boundingBox())!.height;
+      if (compact) expect(height).toBeCloseTo(listHeight, 0);
+      else expect(height).toBeGreaterThan(listHeight * 1.5);
+    }
+  }
+});
+
+test('短列表拖动及滚轮不会旋转、移动或重排订阅，连续切换后仍可直接操作', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openSubscriptions(page, 2);
+  const services = page.locator('.phone-service');
+  const names = page.locator('.phone-service-name');
+  const initial = ['订阅0', '订阅1'];
+  await expect(names).toHaveText(initial);
+  const first = (await services.first().boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    for (let step = 0; step <= 6; step++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: step ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: first.x + 84, y: first.y + 21 + 14 * step }],
+      });
+    }
+    expect(await services.first().boundingBox()).toEqual(first);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await cdp.detach();
+  }
+  await page.mouse.move(first.x + 55, first.y + 25);
+  await page.mouse.wheel(0, 128);
+  await expect(names).toHaveText(initial);
+  await expect(services.first()).toHaveCSS('transform', 'none');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const name of ['卡片视图', '列表视图', '卡片视图', '列表视图']) {
+    await page.getByRole('button', { name, exact: true }).tap();
+  }
+  await expect
+    .poll(() =>
+      services.evaluateAll((items) => items.every((el) => el.getAnimations().length === 0)),
+    )
+    .toBe(true);
+  expect(await services.first().boundingBox()).toEqual(first);
+  await expect(names).toHaveText(initial);
+  await page.getByRole('button', { name: '订阅1更多操作' }).tap();
+  await expect(page.getByText('编辑订阅', { exact: true })).toBeVisible();
+});
+
+test('缓存页面暂停读取后保留选中的视图，恢复时重新读取，权限撤销仍会提示', async ({ page }) => {
+  await openSubscriptions(page, 2);
+  await page.getByRole('button', { name: '卡片视图', exact: true }).tap();
+  const list = page.locator('.phone-service-list');
+  await expect(list).toHaveAttribute('data-layout', 'cards');
+  await page.evaluate(() => {
+    sessionStorage.setItem('paused', 'true');
+    window.postMessage({ type: 'islune-plugin-refresh' }, '*');
+  });
+  const reads = () =>
+    page.evaluate(
+      () => (window as Window & { subscriptionTables: string[] }).subscriptionTables.length,
+    );
+  await expect.poll(reads).toBeGreaterThanOrEqual(2);
+  await page.evaluate(() => {
+    sessionStorage.removeItem('paused');
+    window.postMessage({ type: 'islune-plugin-refresh' }, '*');
+  });
+  await expect.poll(reads).toBeGreaterThanOrEqual(3);
+  await expect(list).toHaveAttribute('data-layout', 'cards');
+  await page.evaluate(() => {
+    sessionStorage.setItem('deny', 'select');
+    window.postMessage({ type: 'islune-plugin-refresh' }, '*');
+  });
+  await expect(page.getByText('订阅权限已撤销')).toBeVisible();
+  await expect(list).toHaveCount(0);
+});
+
+test('订阅列表在短屏自然滚动，追加一批后能操作最后一行', async ({ page }) => {
+  await openSubscriptions(page, 20);
+  const cards = page.locator('.phone-service');
+  const panel = page.getByRole('tabpanel', { name: '订阅总览' });
+  await expect(cards).toHaveCount(16);
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    for (let step = 0; step <= 10; step++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: step ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: 106, y: 530 - step * 23 }],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(80);
+  } finally {
+    await cdp.detach();
+  }
+  await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(cards).toHaveCount(20);
+  await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(cards.last()).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('.phone-service-name')).toHaveText(
+    Array.from({ length: 20 }, (_, i) => '订阅' + i),
+  );
+  await page.getByRole('button', { name: '编辑订阅19', exact: true }).tap();
+  await expect(page.getByRole('dialog', { name: '编辑订阅' })).toBeVisible();
+});
+
+test('窄屏大额订阅保持一行，金额和菜单完整保留，名称仍可辨认', async ({ page }) => {
+  const name = '月度云服务和数据存储';
+  await page.addInitScript((name) => {
+    sessionStorage.setItem(
+      'services',
+      JSON.stringify([
+        {
+          id: 'cloud',
+          name,
+          price_minor: 1010101001010101,
+          currency: 'USD',
+          billing_cycle: 'month',
+          status: 'active',
+          next_billing_date: '2099-01-01',
+          auto_renew: 1,
+        },
+      ]),
+    );
+  }, name);
+  await open(page, 'subscriptions');
+  const row = page.getByRole('button', { name: '编辑' + name, exact: true });
+  await expect(row).toHaveAccessibleDescription(/月付.*10,101,010,010,101\.01/);
+  for (const width of [320, 362, 414]) {
+    await page.setViewportSize({ width, height: 760 });
+    // On resize the summary can reflow above the list. Measure all three in the same frame.
+    const [title, amount, menu] = await row.evaluate((button) =>
+      ['.phone-service-name', '.phone-service-cost strong', '[aria-haspopup="menu"]'].map(
+        (selector) => {
+          const { x, y, width, height } = button
+            .closest('li')!
+            .querySelector(selector)!
+            .getBoundingClientRect();
+          return { x, y, width, height };
+        },
+      ),
+    );
+    expect(title.width).toBeGreaterThan(44);
+    expect(title.x + title.width).toBeLessThanOrEqual(amount.x);
+    expect(amount.x + amount.width).toBeLessThanOrEqual(menu.x + 1);
+    expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+    expect(Math.abs(title.y + title.height / 2 - amount.y - amount.height / 2)).toBeLessThan(2);
+  }
 });
 
 test('手机订阅长名称、多币种和月历不会横向溢出，搜索和切换布局保留筛选', async ({ page }) => {
@@ -866,7 +1106,6 @@ test('手机订阅长名称、多币种和月历不会横向溢出，搜索和�
   await open(page, 'subscriptions');
   const cards = page.locator('.phone-service');
   await expect(cards).toHaveCount(2);
-  await page.locator('.phone-stack-heading').first().tap();
   for (const [width, height] of [
     [320, 640],
     [390, 800],
@@ -877,7 +1116,7 @@ test('手机订阅长名称、多币种和月历不会横向溢出，搜索和�
       .poll(() =>
         page
           .locator(
-            '.phone-sub-inner,.phone-service,.phone-stack-heading,.phone-sub-total,.phone-stack-price',
+            '.phone-sub-inner,.phone-service,.phone-service-row,.phone-sub-total,.phone-service-cost',
           )
           .evaluateAll((elements) => elements.every((e) => e.scrollWidth <= e.clientWidth + 1)),
       )
@@ -902,7 +1141,7 @@ test('手机订阅长名称、多币种和月历不会横向溢出，搜索和�
   await expect(cards).toHaveCount(2);
 });
 
-test('堆叠卡片支持键盘和减少动态效果，分类明细在窄屏完整显示大额数字', async ({ page }) => {
+test('订阅列表支持键盘和减少动态效果，分类明细在窄屏完整显示大额数字', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-03T05:00:00Z'));
   await page.addInitScript(() => {
     sessionStorage.setItem(
@@ -926,20 +1165,18 @@ test('堆叠卡片支持键盘和减少动态效果，分类明细在窄屏完�
   await open(page, 'subscriptions');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const first = page.locator('.phone-service').first();
-  const head = first.locator('.phone-stack-heading');
-  await expect(page.locator('.phone-stack-heading').nth(1)).toContainText('季付');
-  await expect(page.locator('.phone-stack-heading').last()).toContainText('已暂停');
-  await head.press('Space');
-  await expect(head).toHaveAttribute('aria-expanded', 'true');
-  await expect(button('编辑美团')).toBeVisible();
-  expect(
-    await first
-      .locator('[data-slot="disclosure-content"]')
-      .evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length),
-  ).toBe(0);
-  await head.press('Enter');
-  await expect(head).toBeFocused();
-  await expect(button('编辑美团')).toBeHidden();
+  await expect(page.locator('.phone-service-row').nth(1)).toContainText('季付');
+  await expect(page.locator('.phone-service-row').last()).toContainText('已暂停');
+  await expect(first.locator('.phone-service-cost strong')).toHaveText('¥129,999.99');
+  await expect(button('暂停的服务更多操作')).toBeVisible();
+  await button('卡片视图').tap();
+  expect(await first.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await button('列表视图').tap();
+  expect(await first.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await button('编辑美团').press('Enter');
+  await expect(page.getByRole('dialog', { name: '编辑订阅' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: '取消' }).tap();
+  await expect(button('美团更多操作')).toBeVisible();
   await button('查看月均费用分类占比').tap();
   const line = page.locator('.sub-details > div').first();
   await expect(line).toContainText('生活服务');
@@ -1154,7 +1391,7 @@ async function settingsPanel(page: Page, plugin: string) {
   await expect(page.locator('.phone-settings')).toBeVisible();
 }
 
-test('订阅默认布局在手机上显示堆叠，保存时兼容已有列表偏好', async ({ page }) => {
+test('订阅默认布局使用桌面端的列表选项，沿用原来的偏好值', async ({ page }) => {
   await settingsPanel(page, 'subscriptions');
   const panel = page.locator('.phone-settings');
   await panel
@@ -1162,8 +1399,8 @@ test('订阅默认布局在手机上显示堆叠，保存时兼容已有列表�
     .filter({ hasText: '默认布局' })
     .locator('.islune-select')
     .tap();
-  await expect(page.getByRole('option', { name: '列表', exact: true })).toHaveCount(0);
-  await page.getByRole('option', { name: '堆叠', exact: true }).tap();
+  await expect(page.getByRole('option', { name: '卡片', exact: true })).toBeVisible();
+  await page.getByRole('option', { name: '列表', exact: true }).tap();
   await panel.getByRole('button', { name: '保存', exact: true }).tap();
   await expect(panel.getByRole('status')).toHaveText('已保存');
   expect(JSON.parse((await page.locator('html').getAttribute('data-saved-options'))!)).toEqual({

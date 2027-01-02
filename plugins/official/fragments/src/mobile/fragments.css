@@ -54,9 +54,10 @@
   gap: 8px;
 }
 .phone-feed .fragment-send.islune-button {
-  min-height: 42px;
-  width: auto;
-  padding-inline: 16px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
 }
 .phone-feed .fragment-card {
   padding: 5px 13px 15px;

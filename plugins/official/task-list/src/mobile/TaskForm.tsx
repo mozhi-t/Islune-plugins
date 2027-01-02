@@ -64,7 +64,7 @@ export function MobileTaskForm({ state }: { state: TaskState }) {
   return (
     <Sheet
       title={draft?.id ? '编辑任务' : '新建任务'}
-      placement="right"
+      placement={draft?.id ? 'right' : 'bottom'}
       open={open}
       dismissable={!busy}
       onOpenChange={(next) => {

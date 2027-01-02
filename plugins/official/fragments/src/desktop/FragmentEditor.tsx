@@ -488,6 +488,7 @@ export function FragmentEditor({
           <Button
             variant="primary"
             className="fragment-send"
+            isIconOnly={phone}
             aria-label={editing ? '保存笔记' : '记录笔记'}
             title={
               phone || !submitShortcut
@@ -500,7 +501,7 @@ export function FragmentEditor({
             disabled={!ready || (!characterCount && !attachments.length)}
             onClick={() => void submitRef.current()}
           >
-            {phone ? editing ? '保存' : '记录' : <Send size={17} />}
+            <Send size={phone ? 19 : 17} aria-hidden="true" />
           </Button>
         </div>
       </footer>

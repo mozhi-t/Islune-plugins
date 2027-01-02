@@ -1,12 +1,11 @@
-import { useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDownUp,
   ChevronRight,
   Ellipsis,
   Funnel,
-  Layers,
   LayoutGrid,
-  Pencil,
+  List,
   Plus,
   Search as SearchIcon,
   X,
@@ -14,7 +13,6 @@ import {
 import { usePluginBack } from '@islune/plugin-sdk/ui';
 import {
   Button,
-  Disclosure,
   Empty,
   FloatingMenu,
   FloatingMenuItem,
@@ -123,9 +121,9 @@ function Summary({ state, filter }: { state: SubscriptionState; filter: (key: st
   );
 }
 
-function Service({ state, item, last }: Props & { item: Subscription; last: boolean }) {
+function Service({ state, item }: Props & { item: Subscription }) {
   const { active, name, due, expired, category, auto_renew } = item;
-  const [expanded, setExpanded] = useState<boolean>();
+  const priceId = useId();
   const price = formatMinor(item.price_minor, item.currency);
   const cycle = cycleLabel(item);
   const payment =
@@ -142,11 +140,8 @@ function Service({ state, item, last }: Props & { item: Subscription; last: bool
           : auto_renew
             ? '自动续费'
             : '手动续费';
-  const caption = (
-    <small>
-      {category} · {status}
-    </small>
-  );
+  const label = expired ? '已到期' : active && !item.trial ? payment : status;
+  const edit = () => state.edit(item);
   const menu = (
     <Button
       className="phone-icon"
@@ -159,92 +154,72 @@ function Service({ state, item, last }: Props & { item: Subscription; last: bool
       <Ellipsis size={19} />
     </Button>
   );
-  const details = (
-    <>
-      <div className="phone-service-info">
-        <div>
-          {state.list ? (
-            caption
-          ) : (
-            <>
-              <strong>{price}</strong>
-              <small> / {cycle}</small>
-            </>
-          )}
-          <div className="phone-service-time">
-            <time dateTime={due || undefined}>
-              {shortDate(due, state.today)}
-              {due && (active || expired) ? ' ' + eventLabel(item) : ''}
-            </time>
-            <span data-urgent={item.days !== null && item.days <= 1}>{daysLabel(item.days)}</span>
-          </div>
-        </div>
-        {!auto_renew && (isSoon(item) || expired) && (
-          <Button
-            variant="outline"
-            aria-label={'为' + name + '续费'}
-            onClick={() => void state.renew(item)}
-          >
-            续费
-          </Button>
-        )}
-        {state.list && (
-          <>
-            <Button
-              variant="ghost"
-              className="phone-icon"
-              aria-label={'编辑' + name}
-              onClick={() => state.edit(item)}
-            >
-              <Pencil size={17} />
-            </Button>
-            {menu}
-          </>
-        )}
-      </div>
-      {active && due && (
-        <ProgressBar aria-label={name + '本期进度'} value={item.progress}>
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-        </ProgressBar>
-      )}
-    </>
-  );
   return (
     <li className="phone-service" style={brandStyle(name)} data-inactive={!active || undefined}>
       {state.list ? (
-        <Disclosure isExpanded={expanded ?? last} onExpandedChange={setExpanded}>
-          <Disclosure.Heading>
-            <Button variant="ghost" className="phone-stack-heading" slot="trigger">
-              <AppIcon name={name} size={38} />
-              <span className="phone-stack-name">
-                <span>{name}</span>
-                {(!active || item.trial) && <small>{expired ? '已到期' : status}</small>}
-              </span>
-              <span className="phone-stack-price" data-long={price.length > 11 || undefined}>
-                <small>{payment}</small>
-                <strong>{price}</strong>
-              </span>
-            </Button>
-          </Disclosure.Heading>
-          <Disclosure.Content>
-            <Disclosure.Body>{details}</Disclosure.Body>
-          </Disclosure.Content>
-        </Disclosure>
+        <>
+          <Button
+            className="phone-service-row"
+            variant="ghost"
+            aria-label={'编辑' + name}
+            aria-describedby={priceId + '-period ' + priceId}
+            data-amount={price.length > 16 ? 'wide' : price.length > 11 ? 'long' : undefined}
+            onClick={edit}
+          >
+            <AppIcon name={name} size={34} />
+            <span className="phone-service-name">{name}</span>
+            <span className="phone-service-cost">
+              <small id={priceId + '-period'}>{label}</small>
+              <strong id={priceId}>{price}</strong>
+            </span>
+          </Button>
+          {menu}
+        </>
       ) : (
         <>
           <div className="phone-service-title">
-            <Button variant="ghost" aria-label={'编辑' + name} onClick={() => state.edit(item)}>
+            <Button variant="ghost" aria-label={'编辑' + name} onClick={edit}>
               <AppIcon name={name} size={42} />
               <span>
                 <strong>{name}</strong>
-                {caption}
+                <small>
+                  {category} · {status}
+                </small>
               </span>
             </Button>
             {menu}
           </div>
-          {details}
+          <div className="phone-service-info">
+            <div>
+              <strong>{price}</strong>
+              <small> / {cycle}</small>
+              <div className="phone-service-time">
+                <time dateTime={due || undefined}>
+                  {shortDate(due, state.today)}
+                  {due && (active || expired) ? ' ' + eventLabel(item) : ''}
+                </time>
+                <span data-urgent={item.days !== null && item.days <= 1}>
+                  {daysLabel(item.days)}
+                </span>
+              </div>
+            </div>
+            {!auto_renew && (isSoon(item) || expired) && (
+              <Button
+                variant="outline"
+                aria-label={'为' + name + '续费'}
+                onClick={() => void state.renew(item)}
+              >
+                续费
+              </Button>
+            )}
+          </div>
+          {active && due && (
+            <ProgressBar aria-label={name + '本期进度'} value={item.progress}>
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+          )}
         </>
       )}
     </li>
@@ -259,6 +234,35 @@ function Services({ state: s }: Props) {
   const filtered = s.filter !== 'all';
   const heading = filtered ? filters[s.filter as keyof typeof filters] : '我的订阅';
   const { limit, more, hasMore, showMore } = useRevealMore(visible.length, 16);
+  const services = useRef<HTMLUListElement>(null);
+  const previousLayout = useRef(list);
+  useLayoutEffect(() => {
+    const changed = previousLayout.current !== list;
+    previousLayout.current = list;
+    const root = services.current;
+    if (!changed || !root || s.reduced) return;
+    // Animate the visible rows only. Layout and hit targets stay at their natural size.
+    const easing = getComputedStyle(root).getPropertyValue('--phone-ease').trim();
+    const offset = list ? '10px' : '-10px';
+    const viewport = root.closest('.phone-scroll')!.getBoundingClientRect();
+    const rows = [];
+    for (const row of root.children) {
+      const rect = row.getBoundingClientRect();
+      if (rect.top >= viewport.bottom) break;
+      if (rect.bottom > viewport.top) rows.push(row);
+    }
+    const animations = rows.map((row, index) =>
+      row.animate(
+        [
+          { opacity: 0.25, transform: 'translateY(' + offset + ')' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 220, delay: Math.min(index, 4) * 12, easing, fill: 'backwards' },
+      ),
+    );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [list, s.reduced]);
+
   function closeSearch() {
     s.setQuery('');
     setSearching(false);
@@ -355,10 +359,10 @@ function Services({ state: s }: Props) {
             <Button
               className="phone-icon"
               variant="ghost"
-              aria-label={list ? '卡片视图' : '堆叠视图'}
+              aria-label={list ? '卡片视图' : '列表视图'}
               onClick={() => s.setView(list ? 'cards' : 'list')}
             >
-              {list ? <LayoutGrid size={18} /> : <Layers size={19} />}
+              {list ? <LayoutGrid size={18} /> : <List size={19} />}
             </Button>
           </div>
           {searching && (
@@ -373,12 +377,13 @@ function Services({ state: s }: Props) {
             </div>
           )}
           <ul
+            ref={services}
             className="phone-service-list"
-            data-layout={list ? 'stack' : 'cards'}
+            data-layout={list ? 'list' : 'cards'}
             aria-label="我的订阅"
           >
-            {visible.slice(0, limit).map((item, index) => (
-              <Service key={item.id} item={item} state={s} last={index === visible.length - 1} />
+            {visible.slice(0, limit).map((item) => (
+              <Service key={item.id} item={item} state={s} />
             ))}
           </ul>
           {!visible.length && (
@@ -398,6 +403,11 @@ function Services({ state: s }: Props) {
 export default function Subscriptions() {
   const state = useSubscriptionPage('list');
   const { editor, records, calendar } = state;
+  // Android can park a page while a refetch is starting. Keep the last
+  // successful view mounted until the host resumes it and requests fresh data.
+  const paused =
+    records.isRefetchError && 'code' in records.error && records.error.code === 'INACTIVE';
+  const error = paused ? null : records.error;
   return (
     <I18nProvider locale="zh-CN">
       <PhonePage className="phone-subscriptions">
@@ -407,7 +417,7 @@ export default function Subscriptions() {
             className="phone-add-service"
             aria-label="添加订阅"
             onClick={() => state.edit()}
-            disabled={!!records.error}
+            disabled={!!error}
           >
             <Plus size={18} />
             添加订阅
@@ -427,8 +437,8 @@ export default function Subscriptions() {
         </div>
         {records.isPending ? (
           <PageLoading label="正在加载订阅" />
-        ) : records.error ? (
-          <QueryError error={records.error} retry={records.refetch} />
+        ) : error ? (
+          <QueryError error={error} retry={records.refetch} />
         ) : (
           <div className="phone-sub-panels" data-calendar={calendar} data-reduced={state.reduced}>
             <div

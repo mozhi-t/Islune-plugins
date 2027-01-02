@@ -40,6 +40,8 @@ Object.assign(window, {
       if (command !== 'database_request') throw new Error(`Unsupported command: ${command}`);
       tables.push(payload.table);
       if (payload.table !== 'services') throw new Error('只能访问订阅表');
+      if (sessionStorage.getItem('paused') === 'true' && operation === 'select')
+        throw Object.assign(new Error('插件页面已在后台暂停'), { code: 'INACTIVE' });
       if (sessionStorage.getItem('deny') === operation) throw new Error('订阅权限已撤销');
       const rows: Row[] = JSON.parse(sessionStorage.getItem('services') ?? '[]');
       const { offset = 0, limit = 1000 } = payload;
