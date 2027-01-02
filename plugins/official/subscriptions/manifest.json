@@ -36,14 +36,14 @@
         "type": "services",
         "table": "services",
         "actions": ["read", "create"],
-        "name": "services",
+        "name": "订阅",
         "id": "resource-services"
       },
       {
         "type": "categories",
         "table": "categories",
         "actions": ["read", "create"],
-        "name": "categories",
+        "name": "分类",
         "id": "resource-categories"
       }
     ]
@@ -51,6 +51,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
+    "mobileUi": "ui/mobile.html",
     "actions": ["list_records", "save_record", "delete_record"],
     "surface": "embedded"
   },

@@ -37,7 +37,7 @@
           "read",
           "create"
         ],
-        "name": "events",
+        "name": "日程",
         "id": "resource-events"
       },
       {
@@ -47,7 +47,7 @@
           "read",
           "create"
         ],
-        "name": "tasks",
+        "name": "任务",
         "id": "resource-tasks"
       },
       {
@@ -57,7 +57,7 @@
           "read",
           "create"
         ],
-        "name": "categories",
+        "name": "分类",
         "id": "resource-categories"
       }
     ]
@@ -65,6 +65,7 @@
   "entrypoints": {
     "wasm": "engine.wasm",
     "ui": "ui/index.html",
+    "mobileUi": "ui/mobile.html",
     "actions": [
       "list_records",
       "save_record",

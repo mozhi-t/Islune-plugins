@@ -1,0 +1,609 @@
+.phone-subscriptions {
+  font-variant-numeric: tabular-nums;
+}
+.phone-subscriptions .phone-header {
+  padding-inline: var(--phone-gutter);
+}
+.phone-subscriptions .phone-heading {
+  margin-left: 0;
+}
+.phone-add-service.islune-button {
+  gap: 5px;
+  padding-inline: 12px;
+}
+.phone-sub-tabs {
+  padding: 4px var(--phone-gutter) 12px;
+}
+.phone-sub-tabs [data-slot='tabs-tab'] {
+  min-height: 42px;
+}
+.phone-sub-tabs > * {
+  width: 100%;
+}
+.phone-sub-panels {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: clip;
+}
+.phone-sub-panels > .phone-scroll {
+  position: absolute;
+  inset: 0;
+  transition: transform 240ms var(--phone-ease);
+}
+.phone-sub-panels > .phone-scroll:last-child {
+  transform: translate3d(100%, 0, 0);
+}
+.phone-sub-panels[data-calendar='true'] > .phone-scroll:first-child {
+  transform: translate3d(-100%, 0, 0);
+}
+.phone-sub-panels[data-calendar='true'] > .phone-scroll:last-child {
+  transform: translate3d(0, 0, 0);
+}
+.phone-sub-panels[data-reduced='true'] > .phone-scroll,
+.reduce-motion .phone-sub-panels > .phone-scroll {
+  transition: none;
+}
+.phone-sub-inner {
+  max-width: 800px;
+  padding: 3px var(--phone-gutter) 24px;
+  margin-inline: auto;
+}
+.phone-cost-overview {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 4vw, 32px);
+  padding-block: 12px;
+}
+.phone-sub-total {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.phone-sub-total > strong {
+  display: block;
+  font-size: clamp(24px, 8vw, 36px);
+  font-weight: 650;
+  line-height: 1.3;
+  margin: 4px 0;
+  letter-spacing: -0.025em;
+}
+.phone-sub-total > strong[data-long] {
+  font-size: clamp(18px, 5.7vw, 28px);
+}
+.phone-sub-total > small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+}
+.phone-sub-total small span {
+  font-size: 12px;
+}
+.phone-sub-currency,
+.phone-sub-section,
+.phone-service-title,
+.phone-service-info,
+.phone-sub-picker-head,
+.phone-sub-picker-filter,
+.phone-sub-name,
+.phone-sub-renew,
+.sub-rate-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.phone-sub-currency {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.phone-sub-currency .islune-select {
+  width: 88px;
+  flex: none;
+}
+.phone-sub-currency > span,
+.phone-sub-total > span,
+.phone-subscriptions small,
+.phone-service-time,
+.phone-sub-empty,
+.phone-subscriptions .muted,
+.phone-subscriptions .sub-rate-notice {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 450;
+  color: var(--muted);
+}
+.phone-subscriptions .sub-rate-notice {
+  font-size: 12px;
+  padding-top: 8px;
+  gap: 14px;
+}
+.phone-cost-counts {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.phone-cost-counts .islune-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.phone-cost-counts strong {
+  color: var(--foreground);
+  font-weight: 640;
+}
+.phone-cost .sub-distribution.islune-button {
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  height: auto;
+  margin: 0;
+  padding: 0 0 0 clamp(10px, 4vw, 32px);
+  gap: 8px;
+  justify-content: center;
+}
+.phone-cost .sub-distribution::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 6px 0;
+  border-inline-start: 1px solid var(--border);
+}
+.phone-cost .sub-donut {
+  width: clamp(56px, 16vw, 80px);
+}
+.phone-cost .sub-legend {
+  width: auto;
+}
+.phone-cost .sub-legend-heading {
+  gap: 2px;
+}
+@media (max-width: 619px) {
+  .phone-cost .sub-legend-row {
+    display: none;
+  }
+}
+@media (min-width: 620px) {
+  .phone-cost .sub-distribution.islune-button {
+    flex-direction: row;
+    gap: 18px;
+  }
+  .phone-cost .sub-legend {
+    width: 160px;
+  }
+}
+.phone-sub-section {
+  gap: 2px;
+  margin-block: 8px;
+  min-height: 44px;
+}
+.phone-sub-section h2 {
+  font-size: 17px;
+  font-weight: 640;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.phone-sub-empty {
+  text-align: center;
+  padding: 35px 0;
+  font-size: 15px;
+}
+.phone-sub-search {
+  margin-bottom: 14px;
+}
+.phone-sub-search > *,
+.phone-sub-search .sub-search,
+.phone-sub-picker .sub-search {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.phone-sub-search input,
+.phone-sub-picker input {
+  min-width: 0;
+}
+.phone-service-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.phone-service {
+  --sub-hue: var(--sub-brand);
+  --sub-tint: color-mix(in srgb, var(--sub-hue) 12%, var(--surface));
+  --sub-soft: color-mix(in srgb, var(--sub-hue) 5%, var(--surface));
+  --sub-ink: color-mix(in srgb, var(--text) 76%, var(--sub-tint));
+  min-width: 0;
+  color: var(--text);
+  border-radius: var(--radius);
+  corner-shape: var(--ui-corner-shape);
+  background:
+    radial-gradient(
+      ellipse 88% 120% at 0 0,
+      color-mix(in srgb, var(--sub-hue) 17%, transparent),
+      transparent 95%
+    ),
+    linear-gradient(115deg, var(--sub-tint), var(--sub-soft) 88%);
+}
+.phone-service small,
+.phone-service .phone-service-time {
+  color: var(--sub-ink);
+}
+.phone-service-title > button:first-child {
+  display: flex;
+  align-items: center;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.phone-service-title > button > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.phone-service-title strong,
+.phone-service-info strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.phone-service-title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-service-info {
+  padding-top: 9px;
+}
+.phone-service-info > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.phone-service-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-top: 3px;
+  font-size: 12px;
+}
+.phone-service-time [data-urgent='true'] {
+  color: color-mix(in srgb, var(--danger) 45%, var(--text));
+  font-weight: 600;
+}
+.phone-service-list[data-layout='cards'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 278px), 1fr));
+  gap: 14px;
+}
+.phone-service-list[data-layout='cards'] .phone-service {
+  padding: 12px 14px 15px;
+}
+/* Only the empty lip overlaps. All visible headers remain independent touch targets. */
+.phone-service-list[data-layout='stack'] {
+  --stack-lip: 20px;
+  --stack-gutter: clamp(12px, 3.6vw, 18px);
+}
+[data-layout='stack'] .phone-service {
+  --sub-tint: color-mix(in srgb, var(--sub-hue) 16%, var(--surface));
+  --sub-soft: color-mix(in srgb, var(--sub-hue) 31%, var(--surface));
+  position: relative;
+  --sub-glow: rgb(255 255 255 / 21%);
+  background:
+    radial-gradient(ellipse 78% 150% at 94% 0, var(--sub-glow), transparent),
+    linear-gradient(115deg, var(--sub-tint), var(--sub-soft));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sub-hue) 25%, transparent);
+}
+:root[data-theme='dark'] [data-layout='stack'] .phone-service {
+  --sub-soft: color-mix(in srgb, var(--sub-hue) 36%, var(--surface));
+  --sub-glow: rgb(255 255 255 / 7%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+.phone-service[data-inactive] {
+  --sub-hue: color-mix(in srgb, var(--sub-brand) 32%, var(--muted));
+}
+[data-layout='stack'] .phone-service:not(:last-child) {
+  padding-bottom: var(--stack-lip);
+}
+[data-layout='stack'] .phone-service + .phone-service {
+  margin-top: calc(-1 * var(--stack-lip));
+}
+.phone-service [data-slot='disclosure-heading'] {
+  margin: 0;
+}
+.phone-stack-heading.islune-button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  height: auto;
+  padding: 12px var(--stack-gutter);
+  gap: clamp(8px, 2.5vw, 12px);
+  text-align: start;
+  font-size: clamp(14px, 4vw, 17px);
+  font-weight: 650;
+  line-height: 1.4;
+  color: inherit;
+  outline-offset: -3px;
+}
+.phone-stack-name {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+}
+.phone-stack-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-stack-heading[aria-expanded='true'] {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 4px;
+}
+.phone-stack-heading[aria-expanded='true'] .phone-stack-name {
+  flex-basis: max-content;
+  max-width: calc(100% - 50px);
+  align-self: center;
+}
+.phone-stack-heading[aria-expanded='true'] .phone-stack-name > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.phone-stack-price {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-self: center;
+  margin-inline-start: auto;
+  max-width: 52%;
+  gap: 1px 8px;
+  justify-content: flex-end;
+  align-items: baseline;
+  text-align: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.phone-stack-price strong {
+  font-weight: inherit;
+}
+.phone-stack-price[data-long] strong {
+  font-size: 0.9em;
+}
+.phone-service [data-slot='disclosure-body'] {
+  padding: 0 var(--stack-gutter) 16px;
+}
+[data-layout='stack'] .phone-service-info {
+  padding-top: 0;
+  gap: 2px;
+}
+[data-layout='stack'] .phone-service-time {
+  font-size: 13px;
+}
+@media (max-width: 371px) {
+  [data-layout='stack'] .phone-service-info:has(.button--outline) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  [data-layout='stack'] .phone-service-info:has(.button--outline) > div {
+    flex-basis: 100%;
+  }
+}
+.sub-details > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 10px;
+}
+.sub-details strong::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 7px;
+  background: var(--sub-slice);
+}
+.sub-details b {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: end;
+}
+.sub-details > div > span:first-of-type {
+  text-align: start;
+}
+.phone-service [role='progressbar'] {
+  margin-top: 14px;
+}
+.phone-service [data-slot='progress-bar-track'] {
+  height: 4px;
+  background: color-mix(in srgb, var(--sub-brand) 16%, var(--surface));
+}
+.phone-service [data-slot='progress-bar-fill'] {
+  background: color-mix(in srgb, var(--sub-brand) 60%, var(--text));
+}
+:root.high-contrast .phone-service {
+  --sub-ink: var(--text);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+:root.high-contrast .phone-service [data-slot='progress-bar-fill'] {
+  background: var(--text);
+}
+.phone-subscriptions .sub-remove {
+  color: var(--danger);
+}
+.phone-sub-calendar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.phone-renew-list .phone-sub-total {
+  padding-block: 12px;
+}
+.phone-renewals[data-slot='calendar'] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+}
+.phone-renewals [data-slot='calendar-header'] {
+  padding: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.phone-renewals [data-slot='calendar-heading'] {
+  margin-right: auto;
+  font-size: 17px;
+}
+.phone-renewals [data-slot='calendar-header'] button {
+  min-width: 40px;
+  min-height: 44px;
+  padding-inline: 7px;
+}
+.phone-renewals [data-slot='calendar-grid'] {
+  width: 100%;
+  margin-top: 8px;
+}
+.phone-renewals td {
+  padding: 0;
+}
+.phone-renewals [data-slot='calendar-cell'] {
+  width: 100%;
+  height: 44px;
+  max-width: none;
+  position: relative;
+  border-radius: var(--radius);
+}
+.phone-renewals [data-slot='calendar-cell'] i {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.phone-renew-list .phone-sub-event.islune-button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  min-height: 60px;
+  height: auto;
+  gap: 9px;
+  text-align: start;
+  white-space: normal;
+}
+.phone-sub-event > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.phone-sub-event :is(b, strong) {
+  overflow-wrap: anywhere;
+}
+.phone-sub-event b {
+  max-width: 40%;
+}
+.phone-sub-picker-head form,
+.phone-sub-picker-filter > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.phone-sub-picker-filter {
+  margin-block: 12px 20px;
+}
+.phone-sub-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 12px 4px;
+}
+.phone-sub-apps .islune-button {
+  width: 100%;
+  align-items: center;
+  height: auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 3px;
+  justify-content: flex-start;
+}
+.phone-sub-apps .islune-button > span:last-child {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.phone-sub-form .phone-sub-fields {
+  display: flex;
+  gap: 16px;
+  flex-direction: column;
+}
+.phone-sub-name input {
+  flex: 1;
+  min-width: 0;
+}
+.phone-sub-name button {
+  padding: 0 5px;
+}
+.phone-sub-fields input[type='date'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.phone-sub-price-fields {
+  display: grid;
+  gap: 14px 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.phone-sub-price-fields > :first-child {
+  grid-column: 1/-1;
+}
+.phone-sub-form .form-grid,
+.phone-sub-form .phone-sub-fields > .form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.phone-sub-renew {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.phone-sub-form .phone-sub-extra [slot='trigger'] {
+  width: 100%;
+  justify-content: space-between;
+}
+/* Keep the focus ring inside the animated clip, aligned with the fields above. */
+.phone-sub-form .phone-sub-extra [data-slot='disclosure-content'] {
+  margin-inline: -5px;
+}
+.phone-sub-form .phone-sub-extra [data-slot='disclosure-body'] {
+  padding-inline: 5px;
+  padding-bottom: 5px;
+}
+.phone-sub-form :is(input, textarea, .select__trigger, .numeric-field-group) {
+  scroll-margin-block: 10px;
+}
