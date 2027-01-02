@@ -45,6 +45,31 @@ const manifestSchema = await json(
   join(root, 'packages/plugin-protocol/schemas/manifest.schema.json'),
 );
 const supportedSystems = manifestSchema.properties.systemVersion.enum;
+function validPlatforms(platforms) {
+  return (
+    platforms === undefined ||
+    (Array.isArray(platforms) &&
+      platforms.length > 0 &&
+      platforms.length <= 2 &&
+      new Set(platforms).size === platforms.length &&
+      platforms.every((target) => target === 'desktop' || target === 'mobile'))
+  );
+}
+
+// The package may omit both default targets. Compare the actual supported devices
+// when reusing a release, even if the old catalog listed them in a different order.
+export function samePackageTarget(first, second) {
+  const targets = (item) => [...(item.platforms ?? ['desktop', 'mobile'])].sort().join(',');
+  return (
+    first !== undefined &&
+    first.id === second.id &&
+    first.version === second.version &&
+    first.systemVersion === second.systemVersion &&
+    validPlatforms(first.platforms) &&
+    validPlatforms(second.platforms) &&
+    targets(first) === targets(second)
+  );
+}
 const currentCatalog = await json(join(root, catalogFile));
 export const pluginIds = [...validateCatalog(currentCatalog, currentCatalog.releaseTag).keys()];
 
@@ -77,6 +102,7 @@ export function validateCatalog(catalog, expectedTag) {
           isText(item.nameEn, 300) &&
           isText(item.description, 4000) &&
           (item.systemVersion === undefined || supportedSystems.includes(item.systemVersion)) &&
+          validPlatforms(item.platforms) &&
           isStable(item.version) &&
           isStable(item.minimumHostVersion),
       ),
@@ -157,7 +183,7 @@ export function validateBatch(batch, catalog, date, previousCatalog) {
         const prior = previous.get(id);
         const order = semver.compare(entry.version, prior.version);
         requireCondition(
-          changed.has(id) ? order > 0 : order === 0 && entry.systemVersion === prior.systemVersion,
+          changed.has(id) ? order > 0 : samePackageTarget(prior, entry),
           id + ' must increase its version exactly when listed in the release manifest.',
         );
       }
@@ -284,12 +310,9 @@ async function stage(date, directory, previousTag) {
         const manifest = await json(join(source, 'manifest.json'));
         const pkg = await json(join(source, 'package.json'));
         requireCondition(
-          manifest.id === id &&
-            manifest.version === version &&
-            pkg.version === version &&
-            manifest.systemVersion === entry.systemVersion,
+          pkg.version === version && samePackageTarget(manifest, entry),
           id +
-            ' source manifest, systemVersion and package.json must match the official catalog before releasing.',
+            ' source manifest, platforms, systemVersion and package.json must match the official catalog before releasing.',
         );
         run(
           'pack',
@@ -305,9 +328,7 @@ async function stage(date, directory, previousTag) {
       } else {
         const prior = previous.get(id);
         requireCondition(
-          prior?.version === version &&
-            prior.asset === asset &&
-            prior.systemVersion === entry.systemVersion,
+          samePackageTarget(prior, entry) && prior.asset === asset,
           'The previous release does not contain the requested archive for ' + id + '.',
         );
         bytes = await archiveBytes(join(directory, asset));

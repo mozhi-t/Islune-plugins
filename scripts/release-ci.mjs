@@ -8,6 +8,7 @@ import {
   catalogFile,
   pluginFile,
   requireCondition,
+  samePackageTarget,
   sha256,
   validateBatch,
   validateCatalog,
@@ -43,11 +44,7 @@ function validateCatalogEdit(base, head) {
     const old = validateCatalog(previous, previous.releaseTag);
     requireCondition(
       old.size === entries.size &&
-        [...entries].every(
-          ([id, item]) =>
-            old.get(id)?.version === item.version &&
-            old.get(id)?.systemVersion === item.systemVersion,
-        ),
+        [...entries].every(([id, item]) => samePackageTarget(old.get(id), item)),
       'Change official plugin versions in a dated release commit.',
     );
   }
@@ -215,16 +212,18 @@ async function draft(tag, directory, notes) {
       metadata.version === tag &&
       Array.isArray(metadata.plugins) &&
       metadata.plugins.length === entries.size &&
-      metadata.plugins.every((item) =>
-        [
-          'id',
-          'name',
-          'nameEn',
-          'version',
-          'description',
-          'minimumHostVersion',
-          'systemVersion',
-        ].every((field) => entries.get(item.id)?.[field] === item[field]),
+      metadata.plugins.every(
+        (item) =>
+          JSON.stringify(entries.get(item.id)?.platforms) === JSON.stringify(item.platforms) &&
+          [
+            'id',
+            'name',
+            'nameEn',
+            'version',
+            'description',
+            'minimumHostVersion',
+            'systemVersion',
+          ].every((field) => entries.get(item.id)?.[field] === item[field]),
       ) &&
       metadata.officialCatalogSha256 === sha256(catalogBytes),
     'The release manifest and catalog disagree.',

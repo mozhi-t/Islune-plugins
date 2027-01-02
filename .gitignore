@@ -11,3 +11,5 @@ dist/
 **/ui/plugin-ui.css
 **/ui/assets/
 **/ui/excalidraw/
+**/ui/plugin-ui.mobile.js
+**/ui/plugin-ui.mobile.css

@@ -10,7 +10,6 @@ import type {
   ResourceFilter,
   ResourceProvider,
   ResourceRef,
-  UiNode,
 } from '@islune/plugin-protocol';
 export type {
   DatabaseMigration,
@@ -37,6 +36,7 @@ export type {
 import { PluginApiError } from './error';
 
 export { PluginApiError };
+export { getPluginDevice, type PluginDevice } from './device';
 export { invokePlugin, web, resourcePage, type PluginWebHost } from './web';
 
 export type HostTransport = (request: string) => string;
